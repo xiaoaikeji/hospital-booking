@@ -20,6 +20,7 @@ class Appointment < ApplicationRecord
   belongs_to :user
   belongs_to :doctor
   belongs_to :department
+  before_create :capture_booked_department
   belongs_to :patient, optional: true
   belongs_to :payer_user, class_name: "User", optional: true
   belongs_to :completed_by_admin, class_name: "Admin", optional: true
@@ -27,6 +28,22 @@ class Appointment < ApplicationRecord
 
   scope :current, -> { where(deleted_at: nil) }
   scope :wechat_receipts, -> { where(payment_channel: "wechat_jsapi", payment_status: "paid") }
+
+  def roster_department_name
+    return "原科室待核实 · #{department_name}" unless booked_department_id
+
+    [ booked_parent_name, department_name ].compact.join(" → ")
+  end
+
+  # Some callers still create a booking with a disease as its directory entry.
+  def capture_booked_department
+    entry = Department.lock("FOR SHARE").find(department_id)
+    root = entry
+    root = Department.lock("FOR SHARE").find(root.parent_id) while root.parent_id
+    self.booked_department_id = root.id
+    self.booked_parent_name = root.name if root.id != entry.id
+  end
+  private :capture_booked_department
 
   def self.readable_by_admin(admin)
     admin.enabled? ? all : none

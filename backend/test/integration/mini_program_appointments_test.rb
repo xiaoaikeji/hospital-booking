@@ -38,6 +38,33 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  test "the front desk filters by the booked root after a disease changes department" do
+    disease = Department.create!(name: "鼻炎", parent: @department)
+    @doctor.departments = [ disease ]
+    submit(disease_id: disease.id)
+    assert_response :created
+    current = Appointment.sole
+    legacy = current.dup
+    legacy.update!(department: disease, department_name: disease.name, order_no: Appointment.generate_order_no,
+      daily_number: 2, idempotency_key: SecureRandom.uuid)
+    disease.update!(parent: @other_department)
+    submit(department_id: @other_department.id, disease_id: disease.id, patient_name: "虚构乙")
+    assert_response :created
+    third = Appointment.find_by!(order_no: response.parsed_body.fetch("order_no"))
+
+    sign_in Admin.create!(username: "history_operator", role: "operator")
+    { @department => [ legacy, current ], @other_department => [ third ] }.each do |root, expected|
+      get admins_reservations_path, params: { department_id: root.id }
+      assert_equal expected.map(&:order_no).sort, css_select("tbody tr td:nth-child(2) a").map(&:text).map(&:strip).sort
+      assert_select "tbody tr", text: /#{root.name} → 鼻炎/, count: expected.size
+    end
+    assert_equal "鼻炎", legacy.reload.department_name
+    legacy.update_columns(booked_department_id: nil, booked_parent_name: nil)
+    get admins_reservations_path, params: { department_id: "unverified" }
+    assert_select "tbody tr", count: 1, text: /原科室待核实 · 鼻炎/
+    assert_select "td a", text: legacy.order_no
+  end
+
   test "owning account and admin read the original snapshots after profile and directory edits and the visit end" do
     @owner.verify_mobile!("10000000001")
     hospital = Setting.create!(key: "hospital", settings: { "company_name" => "虚构门诊部", "address" => "示例路 1 号" })

@@ -1,7 +1,7 @@
 module Api
   module MiniProgram
     class AppointmentsController < BaseController
-      INDEX_FIELDS = %i[order_no doctor_name department_name patient_name appointment_date slot_label status].freeze
+      INDEX_FIELDS = %i[order_no doctor_name patient_name appointment_date slot_label status].freeze
       DETAIL_FIELDS = %i[patient_mobile patient_gender patient_age paid_amount_cents hospital_snapshot remark].freeze
       before_action :load_appointment, except: %i[index create reminder]
 
@@ -122,7 +122,7 @@ module Api
       end
 
       def summary(record)
-        record.slice(*INDEX_FIELDS).merge(
+        record.slice(*INDEX_FIELDS).merge(department_name: record.roster_department_name,
           fee: record.fee_in_yuan, status_label: record.status_label, refund_status: record.refund_status,
           refund_label: record.refund_label, payment_status: record.payment_status, payment_closing: record.payment_closing?,
           payment_checking: record.payment_checking?, payment_started: record.payment_data["prepay_attempted"] == true,

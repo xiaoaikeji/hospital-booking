@@ -22,7 +22,7 @@ const orderNo = '20261130090000000001'
 const NO_BOOKABLE_DEPARTMENT = '该医生暂无可预约科室'
 const bookingError = (code, message) => Object.assign(new Error(message), { code, statusCode: 422 })
 
-async function openForm(initial = days(night(4)), { departmentIds = ['1'], sourceDepartment } = {}) {
+async function openForm(initial = days(night(4)), { departmentIds = ['1'], sourceDepartment, sourceDisease, diseases = ref([]) } = {}) {
   const schedule = ref(initial)
   const now = ref(Date.parse('2026-11-30T07:00:00+08:00'))
   const selectedDate = ref('')
@@ -53,7 +53,7 @@ async function openForm(initial = days(night(4)), { departmentIds = ['1'], sourc
     return true
   }
   const form = bookingForm.runInNewContext({
-    patientLabel: ref('就诊人'), bookingDiseases: ref([]),
+    patientLabel: ref('就诊人'), bookingDiseases: diseases,
     ref, computed,
     watch() {},
     onLoad(handler) { mount = handler },
@@ -62,7 +62,7 @@ async function openForm(initial = days(night(4)), { departmentIds = ['1'], sourc
     onUnload() {},
     directoryDemoMode: false,
     demoMode: false,
-    findBookingDoctor: id => ({ id, department_ids: departmentIds }),
+    findBookingDoctor: id => ({ id, department_ids: departmentIds, disease_ids: diseases.value.map(item => item.id) }),
     bookingDepartments: ref(departmentIds.map(id => ({ id, name: '科室' + id }))),
     useBookingCalendar: () => ({ schedule, selectedDate, selectedDay, refresh() {}, now, refreshClock() {} }),
     bookingSlotKey, bookingSlots,
@@ -95,7 +95,7 @@ async function openForm(initial = days(night(4)), { departmentIds = ['1'], sourc
     uni: { hideKeyboard() {}, pageScrollTo() {}, showToast({ title }) { messages.push(title) },
       async navigateTo({ url }) { navigation.push(url) } },
   })
-  await mount({ id: doctorId, date, department_id: sourceDepartment })
+  await mount({ id: doctorId, date, department_id: sourceDepartment, disease_id: sourceDisease })
   form.setTime({ doctorId, date, slot: bookingSlots(schedule.value[0], doctorId)[0] })
   return { ...form, schedule, now, messages, resume, suspend, checks, submissions, navigation, configurationRefreshes, bindings: () => bindings,
     respondToCheck: value => { checkResponse = value },
@@ -357,6 +357,28 @@ test('the original form uses a valid source department or asks the patient to pi
   direct.setDepartment({ detail: { value: '1' } })
   await direct.confirmBooking()
   assert.equal(direct.submissions[0].department_id, '2')
+})
+
+test('a disabled or moved disease requires an explicit new choice and retains the draft', async () => {
+  for (const moved of [true, false]) {
+    const diseases = ref([{ id: '17', name: '鼻炎', parent_id: '1' }])
+    const form = await openForm(undefined, { departmentIds: ['1', '2'], sourceDepartment: '1', sourceDisease: '17', diseases })
+    assert.equal(form.departmentName.value, '科室1 → 鼻炎')
+    form.name.value = '虚构甲'
+    form.phone.value = '10000000001'
+    form.symptoms.value = '示例症状'
+    diseases.value = moved ? [{ ...diseases.value[0], parent_id: '2' }] : []
+    await form.confirmBooking()
+    assert.equal(form.submissions.length, 0)
+    assert.equal(form.chooseDepartment.value, true)
+    form.setDepartment({ detail: { value: 1 } })
+    await form.confirmBooking()
+    const [draft] = form.submissions
+    assert.equal(draft.department_id, '2')
+    assert.equal(draft.disease_id, undefined)
+    assert.deepEqual([draft.patient_name, draft.patient_mobile, draft.remark, draft.time_slot],
+      ['虚构甲', '10000000001', '示例症状', 'NIGHT'])
+  }
 })
 
 test('a doctor remains viewable while booking entries with no department are stopped', async () => {

@@ -32,16 +32,19 @@ const departments = computed(() => fromDemo.value ? [] :
 const sourceDepartment = computed(() => departments.value.find(department => department.id === bookingParams.value?.department_id))
 const disease = computed(() => bookingDiseases.value.find(entry => entry.id === bookingParams.value?.disease_id &&
   entry.parent_id === sourceDepartment.value?.id && doctor.value?.disease_ids?.includes(entry.id)))
-const department = computed(() => sourceDepartment.value ||
-  (departments.value.length === 1 && !bookingParams.value?.department_id ? departments.value[0] : departments.value.find(item => item.id === departmentChoice.value)))
+const invalidDisease = computed(() => !!bookingParams.value?.disease_id && !disease.value)
+const department = computed(() => invalidDisease.value ? undefined : sourceDepartment.value ||
+  departments.value.find(item => item.id === departmentChoice.value))
 const departmentName = computed(() => fromDemo.value
   ? (bookingParams.value?.department === '1' ? doctor.value?.department : '')
   : [department.value?.name, disease.value?.name].filter(Boolean).join(' → '))
-const chooseDepartment = computed(() => !bookingParams.value?.disease_id && !sourceDepartment.value &&
-  (departments.value.length > 1 || (departments.value.length && !!bookingParams.value?.department_id)))
+const chooseDepartment = computed(() => departments.value.length > 0 && (invalidDisease.value || !sourceDepartment.value))
 const departmentIndex = computed(() => Math.max(0, departments.value.findIndex(item => item.id === departmentChoice.value)))
 function setDepartment(event) {
-  departmentChoice.value = departments.value[Number(event.detail.value)]?.id || ''
+  const choice = departments.value[Number(event.detail.value)]
+  if (!choice || formLocked.value) return
+  bookingParams.value = { ...bookingParams.value, department_id: '', disease_id: '' }
+  departmentChoice.value = choice.id
 }
 const { schedule, selectedDate, selectedDay, refresh, now, refreshClock } = useBookingCalendar(() => fromDemo.value)
 const date = computed(() => selectedDay.value?.date || '')
@@ -88,6 +91,9 @@ let visibilityRevision = 0
 onLoad(async options => {
   if (!await canOpenBooking('form', options)) return
   bookingParams.value = options
+  if (!options.department_id && !options.disease_id && departments.value.length === 1) {
+    departmentChoice.value = departments.value[0].id
+  }
   selectedDate.value = options.date || ''
   refresh()
   refreshPatients()
@@ -317,7 +323,7 @@ async function confirmBooking() {
         await submitDemoBooking()
       } else {
         if (!pendingBooking.value) {
-          if (bookingParams.value?.disease_id && !disease.value) return notify('该病种已不可预约，请重新选择')
+          if (invalidDisease.value) return notify('该病种已不可预约，请重新选择科室')
           if (!department.value) return notify('请选择科室')
           pendingBooking.value = {
             ...selectionData(selection), department_id: department.value.id, disease_id: disease.value?.id, idempotency_key: newBookingKey(),
@@ -397,7 +403,13 @@ async function handleBookingError(error) {
     reselectSlot(error.message)
     refreshAppConfiguration()
   } else {
-    if (error.code === 'fee_changed' || error.code === 'department_unavailable') refreshAppConfiguration()
+    if (error.code === 'department_unavailable') {
+      bookingParams.value = { ...bookingParams.value, department_id: '', disease_id: '' }
+      departmentChoice.value = ''
+      await refreshAppConfiguration({ fresh: true })
+      return notify(departments.value.length ? '原挂号选择已失效，请重新选择科室' : NO_BOOKABLE_DEPARTMENT)
+    }
+    if (error.code === 'fee_changed') refreshAppConfiguration()
     if (error.code === 'patient_not_found') refreshPatients()
     notify(createdNo.value ? '已创建预约，点击查看详情' : error.message || '提交失败，请重试')
   }
@@ -422,7 +434,7 @@ async function handleBookingError(error) {
         </view>
         <picker v-if="chooseDepartment" :range="departments" range-key="name" :value="departmentIndex" :disabled="formLocked" @change="setDepartment">
           <view class="row department-row" aria-role="button">
-            <view>科室<text class="required">*</text></view><text>{{ departmentName || '请选择科室' }} ›</text>
+            <view>科室<text class="required">*</text></view><text>{{ departmentName || (invalidDisease ? '病种已失效，请重新选择科室' : '请选择科室') }} ›</text>
           </view>
         </picker>
         <view v-else-if="departmentName || !fromDemo" class="row">

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_110200) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -81,6 +81,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_110200) do
 
   create_table "appointments", force: :cascade do |t|
     t.date "appointment_date", null: false
+    t.bigint "booked_department_id"
+    t.string "booked_parent_name", limit: 100
     t.datetime "booking_end_at", precision: nil
     t.datetime "booking_start_at", precision: nil
     t.datetime "cancel_requested_at", precision: nil
@@ -132,6 +134,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_110200) do
     t.bigint "user_id", null: false
     t.index ["appointment_date", "daily_number"], name: "index_appointments_on_appointment_date_and_daily_number", unique: true, where: "(daily_number IS NOT NULL)"
     t.index ["appointment_date"], name: "index_appointments_on_appointment_date"
+    t.index ["booked_department_id"], name: "index_appointments_on_booked_department_id"
     t.index ["completed_by_admin_id"], name: "index_appointments_on_completed_by_admin_id"
     t.index ["department_id"], name: "index_appointments_on_department_id"
     t.index ["doctor_id", "appointment_date"], name: "index_appointments_on_doctor_id_and_appointment_date"
@@ -672,6 +675,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_110200) do
   add_foreign_key "app_authorizations", "apps"
   add_foreign_key "appointments", "admins", column: "completed_by_admin_id"
   add_foreign_key "appointments", "departments"
+  add_foreign_key "appointments", "departments", column: "booked_department_id"
   add_foreign_key "appointments", "doctors"
   add_foreign_key "appointments", "patients", on_delete: :nullify
   add_foreign_key "appointments", "users"

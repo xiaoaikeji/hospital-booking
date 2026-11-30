@@ -13,9 +13,8 @@ module Admins
 
     def index
       @filters = list_filters
-      booked = Department.where(id: list_scope.select(:department_id))
-      root_ids = booked.select("COALESCE(parent_id, id)")
-      @department_options = Department.where(id: root_ids).order(:name, :id).pluck(:id, :name).to_h
+      @department_options = Department.where(id: list_scope.select(:booked_department_id)).order(:name, :id).pluck(:id, :name).to_h
+      @department_options["unverified"] = "原科室待核实" if list_scope.exists?(booked_department_id: nil)
       @doctor_options = Doctor.where(id: list_scope.select(:doctor_id)).order(:name, :id).pluck(:name, :id)
       ids = list_scope.distinct.pluck(:source_appid).sort
       names = App.where(appid: ids).pluck(:appid, :nickname).to_h
@@ -192,13 +191,20 @@ module Admins
         date_range: date_range,
         status: params[:status].presence_in(Appointment::STATUS_LABELS.keys),
         refund_status: refund_status,
-        department_id: (params[:department_id].to_i if params[:department_id].is_a?(String) && params[:department_id].match?(/\A[1-9]\d{0,17}\z/)),
+        department_id: department_filter,
         doctor_id: (params[:doctor_id].to_i if params[:doctor_id].is_a?(String) && params[:doctor_id].match?(/\A[1-9]\d{0,17}\z/)),
         source_appid: (params[:source_appid].presence if params[:source_appid].is_a?(String) && params[:source_appid].size <= 100),
         visibility: params[:visibility].presence_in(%w[removed]),
         date_type: params[:date_type].presence_in(%w[created]),
         q: (params[:q].strip.first(40).presence if params[:q].is_a?(String))
       }.compact
+    end
+
+    def department_filter
+      value = params[:department_id]
+      return "unverified" if value == "unverified"
+
+      value.to_i if value.is_a?(String) && value.match?(/\A[1-9]\d{0,17}\z/)
     end
 
     def filter_dates = @filters[:date_range] ? list_date_range(@filters[:date_range]) : legacy_period
@@ -223,7 +229,7 @@ module Admins
       end
       records = records.where(@filters.slice(:status, :doctor_id, :source_appid))
       if (department_id = @filters[:department_id])
-        records = records.where(department_id: Department.where(id: department_id).or(Department.where(parent_id: department_id)).select(:id))
+        records = records.where(booked_department_id: department_id == "unverified" ? nil : department_id)
       end
       if @filters[:refund_status] == "requested"
         records = records.where("appointments.refund_data @> ?", { items: [ { status: "requested" } ] }.to_json)
@@ -233,7 +239,7 @@ module Admins
       if (query = @filters[:q])
         term = ActiveRecord::Relation::QueryAttribute.new("q", "%#{Appointment.sanitize_sql_like(query)}%", ActiveRecord::Type::String.new)
         bind = Arel::Nodes::BindParam.new(term)
-        predicates = %i[order_no patient_name patient_mobile doctor_name department_name].map { |field| Appointment.arel_table[field].matches(bind) }
+        predicates = %i[order_no patient_name patient_mobile doctor_name department_name booked_parent_name].map { |field| Appointment.arel_table[field].matches(bind) }
         records = records.where(predicates.reduce(&:or))
       end
       records

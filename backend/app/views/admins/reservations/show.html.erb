@@ -70,7 +70,7 @@
       <div class="card-header"><h2 class="card-title" id="reservation-info-title">预约信息</h2></div>
       <div class="card-body">
         <%= render "admins/shared/field_rows", fields: {
-          "预约医生" => reservation.doctor_name, "科室" => reservation.department_name,
+          "预约医生" => reservation.doctor_name, "科室" => reservation.roster_department_name,
           "预约时间" => "#{reservation.appointment_date.iso8601} · #{reservation.slot_label}",
           "预约日号" => reservation.daily_number || "—", "预约来源" => "#{App::PROVIDERS.fetch(reservation.source_platform)}小程序",
           "就诊医院" => reservation.hospital_snapshot["company_name"], "就诊地址" => reservation.hospital_snapshot["address"],
