@@ -29,22 +29,34 @@
       </div>
     </section>
 
-    <section class="border-top mt-3 pt-3" aria-label="首页就诊提醒">
-      <%= render "rule_switch", form: f, field: "visit_reminder_enabled", label: "首页就诊提醒", help: "患者首页展示该账号最早一笔未结束的待就诊预约。" %>
-      <%= f.label :visit_reminder_text, "提醒文案", class: "form-label mt-3" %>
-      <%= f.text_area :visit_reminder_text, value: @settings.reminder_text, class: "form-control", rows: 2, maxlength: 1000, required: true %>
-      <button type="button" class="btn mt-2" data-bs-toggle="offcanvas" data-bs-target="#reminder-variables">插入变量</button>
+    <section class="border-top mt-3 pt-3" aria-labelledby="appointment-reminder-title">
+      <h3 class="h3 mb-3" id="appointment-reminder-title">首页就诊提醒</h3>
+      <%= render "rule_switch", form: f, field: "visit_reminder_enabled", label: "启用提醒", help: "患者首页展示该账号最早一笔未结束的待就诊预约。" %>
+      <div class="row g-3 mt-0">
+        <div class="col-12 col-md-6">
+          <%= f.label :visit_reminder_text, "提醒文案", class: "form-label required" %>
+          <%= f.text_area :visit_reminder_text, value: @settings.reminder_text, class: "form-control", rows: 2, maxlength: 1000, required: true %>
+          <button type="button" class="btn btn-sm mt-2" data-bs-toggle="offcanvas" data-bs-target="#reminder-variables" aria-controls="reminder-variables"><%= render "layouts/admins/icon", name: :code %>插入变量</button>
+        </div>
+        <div class="col-12 col-md-6 d-flex flex-column">
+          <div class="form-label">示例预览</div>
+          <div id="reminder-preview" class="flex-fill rounded border bg-surface-secondary p-3 text-break"
+            data-fields="<%= Appointments::VisitReminder::FIELDS.to_json %>"></div>
+        </div>
+      </div>
       <%= render "admins/shared/notification_variables", fields: Appointments::VisitReminder::FIELDS, drawer_id: "reminder-variables", show_examples: true %>
-      <div class="mt-2 text-secondary">示例预览</div>
-      <div id="reminder-preview" class="text-break" data-fields="<%= Appointments::VisitReminder::FIELDS.to_json %>"></div>
     </section>
-    <section class="border-top mt-3 pt-3" aria-label="在线咨询">
-      <h3 class="h3">在线咨询</h3>
+    <section class="border-top mt-3 pt-3" aria-labelledby="appointment-consultation-title">
+      <h3 class="h3 mb-3" id="appointment-consultation-title">在线咨询</h3>
       <%= render "rule_switch", form: f, field: "consult_requires_login", label: "咨询前登录", help: "启用后，游客咨询前先登录。" %>
-      <% { "consult_corp_id" => "企业ID", "consult_url" => "微信客服链接" }.each do |field, label| %>
-        <%= f.label field, label, class: "form-label mt-2" %>
-        <%= f.text_field field, value: @settings.consultation[field], class: "form-control" %>
-      <% end %>
+      <div class="row g-3 mt-0">
+        <% { "consult_corp_id" => "企业 ID", "consult_url" => "微信客服链接" }.each do |field, label| %>
+          <div class="col-12 col-md-6">
+            <%= f.label field, label, class: "form-label" %>
+            <%= f.text_field field, value: @settings.consultation[field], class: "form-control" %>
+          </div>
+        <% end %>
+      </div>
     </section>
 
     <section class="border-top mt-3 pt-3" aria-labelledby="appointment-capacity-title">
