@@ -13,9 +13,17 @@ module Api
       end
 
       def index
-        page = params[:page].to_s
-        page = page.match?(/\A[1-9]\d{0,7}\z/) ? page.to_i : 1
-        records = @user.appointments.current.newest_first.offset((page - 1) * 20).limit(21).to_a
+        records = @user.appointments.current.newest_first
+        if params.key?(:before)
+          # A removed row can still mark where its owner stopped reading.
+          boundary = @user.appointments.select(:created_at, :id).find_by!(order_no: params.expect(:before))
+          records = records.where("(created_at, id) < (?, ?)", boundary.created_at, boundary.id)
+        else
+          page = params[:page].to_s
+          page = page.match?(/\A[1-9]\d{0,7}\z/) ? page.to_i : 1
+          records = records.offset((page - 1) * 20)
+        end
+        records = records.limit(21).to_a
         render json: { appointments: records.first(20).map { |record| summary(record) }, has_more: records.size > 20 }
       end
 

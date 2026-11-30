@@ -32,17 +32,18 @@ export function useAppointmentRecords(orderNo) {
       : (orderNo && records.value[0]?.status === 'pending_payment' ? now.value + 1000 : Infinity)
     if (Number.isFinite(next)) timer = setTimeout(updateClock, next - now.value)
   }
-  async function getPage(number) {
-    if (!demoMode) return loadAppointmentPage(number)
+  async function getPage(number, before) {
+    if (!demoMode) return loadAppointmentPage(number, before)
     const all = listAppointments(profile.value?.user_no)
-    return { rows: all.slice((number - 1) * 20, number * 20), more: all.length > number * 20 }
+    const start = before ? all.findIndex(row => row.no === before) + 1 : (number - 1) * 20
+    return { rows: all.slice(start, start + 20), more: all.length > start + 20 }
   }
   async function more() {
     if (loading.value || loadingMore.value || !hasMore.value) return
     const started = revision
     loadingMore.value = true
     try {
-      const result = await getPage(page + 1)
+      const result = await getPage(page + 1, records.value[records.value.length - 1].no)
       if (started !== revision) return
       page++
       const seen = new Set(records.value.map(row => row.no))

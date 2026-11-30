@@ -19,6 +19,11 @@ Rails.application.config.filter_parameters += [
   /\A(?:js_)?code\z/i, /\Aq\z/i, /\Afiles?\z/i
 ]
 
+# The authorized settlement audit retains its note. Ordinary HTTP logs only need the field name.
+Rails.application.config.middleware.insert_before Rails::Rack::Logger, Rack::Config do |env|
+  env["action_dispatch.parameter_filter"] = [*env["action_dispatch.parameter_filter"], :settlement_note]
+end
+
 # Rails logs malformed JSON bodies before parameter filters can run.
 module RedactedParameterParseLogging
   private

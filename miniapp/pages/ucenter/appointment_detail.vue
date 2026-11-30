@@ -9,12 +9,6 @@ import { recordStatus, recordStatusLabel, useAppointmentRecords } from './appoin
 
 import { hospitalLocation } from '@/utils/hospital-location.js'
 
-function navigateToVisit() {
-  const hospital = item.value?.hospital
-  const point = hospital && hospitalLocation(hospital)
-  if (point) uni.openLocation({ ...point, name: hospital.company_name || '医院', address: hospital.address || '', scale: 18,
-    fail: () => uni.showToast({ title: '无法打开地图，请重试', icon: 'none' }) })
-}
 const no = ref('')
 const { records, now, error, loading, refresh, replace } = useAppointmentRecords(no)
 const showResult = ref(false)
@@ -42,6 +36,13 @@ function stopPolling() {
 onHide(stopPolling)
 onUnload(stopPolling)
 const item = computed(() => records.value[0])
+const visitPoint = computed(() => item.value?.hospital && hospitalLocation(item.value.hospital))
+function navigateToVisit() {
+  if (!visitPoint.value) return
+  const hospital = item.value.hospital
+  uni.openLocation({ ...visitPoint.value, name: hospital.company_name || '医院', address: hospital.address || '', scale: 18,
+    fail: () => uni.showToast({ title: '无法打开地图，请重试', icon: 'none' }) })
+}
 const pending = computed(() => !demoMode && item.value?.status === 'pending_payment')
 const secondsLeft = computed(() => Math.max(0,
   Math.ceil((item.value?.paymentExpiresAt - (now.value + item.value?.serverOffset)) / 1000)) || 0)
@@ -223,7 +224,9 @@ function viewRecords() {
         <view class="row"><text>本次联系电话</text>{{ item.phone }}</view>
         <view class="row"><text>预约日期</text>{{ item.date }}</view>
         <view class="row"><text>预约时段</text>{{ item.slot }}</view>
-        <view v-if="item.address" class="row" :aria-role="item.hospital && hospitalLocation(item.hospital) ? 'button' : undefined" @tap="navigateToVisit"><text>就诊地址</text><view :class="{ 'address-link': item.hospital && hospitalLocation(item.hospital) }">{{ item.address }}</view></view>
+        <view v-if="item.address || visitPoint" class="row" :aria-role="visitPoint ? 'button' : undefined" @tap="navigateToVisit">
+          <text>就诊地址</text><view :class="{ 'address-link': visitPoint }">{{ item.address || '查看就诊位置' }}</view>
+        </view>
         <view class="row"><text>挂号费</text>¥{{ item.fee }}</view>
         <view v-if="!demoMode && item.fee !== '0' && item.paymentStatus === 'paid'" class="row"><text>实付</text>¥{{ item.paid }}</view>
         <view v-if="!demoMode && item.symptoms" class="row"><text>症状描述</text><view>{{ item.symptoms }}</view></view>

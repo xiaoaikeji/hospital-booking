@@ -341,7 +341,8 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal 21, audit.details["export_count"]
     refute_includes audit.details.to_s, order.patient_name
     patch complete_admins_reservation_path(order.order_no)
-    delete admins_reservation_path(order.order_no)
+    delete admins_reservation_path(order.order_no), params: { settlement_note: "虚构办结备注" }
+    assert_equal "[FILTERED]", request.filtered_parameters["settlement_note"]
     assert_predicate order.reload, :deleted_at?
     get api_mini_program_appointment_path(@mini_program.appid, order.order_no), headers: @owner_headers
     assert_response :not_found
@@ -354,6 +355,29 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     delete admins_reservation_path(order.order_no)
     assert_response :forbidden
+  end
+
+  test "continuing the patient list after a removal still returns the next older appointment" do
+    submit
+    oldest = Appointment.sole
+    20.times do |index|
+      oldest.dup.update!(order_no: Appointment.generate_order_no, daily_number: index + 2,
+        idempotency_key: SecureRandom.uuid, status: "completed", completed_at: Time.current)
+    end
+    get @path, headers: @owner_headers
+    first_page = response.parsed_body.fetch("appointments")
+    assert_equal 20, first_page.size
+    boundary = first_page.last.fetch("order_no")
+    sign_in Admin.create!(username: "roster_review_operator", role: "operator")
+    delete admins_reservation_path(boundary)
+    assert_predicate Appointment.find_by!(order_no: boundary), :deleted_at?
+
+    get @path, params: { before: boundary, page: 2 }, headers: @owner_headers
+    assert_response :success
+    assert_equal [oldest.order_no], response.parsed_body.fetch("appointments").pluck("order_no")
+    assert_equal false, response.parsed_body.fetch("has_more")
+    get @path, params: { before: boundary }, headers: @other_headers
+    assert_response :not_found
   end
 
   test "home reminder finds a family booking beyond page one and observes its original end" do
@@ -370,8 +394,10 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal mom.order_no, response.parsed_body["appointments"].sole.fetch("order_no")
     route = reminder_api_mini_program_appointments_path(@mini_program.appid)
     travel_to @day.in_time_zone.change(hour: 9, min: 10)
+    @settings.update!(settings: @settings.settings.merge("visit_reminder_text" => "{patient} · {slot}"))
     get route, headers: @owner_headers
     assert_includes response.parsed_body.dig("reminder", "text"), "样单妈妈"
+    assert_equal "样单妈妈 · 09:00–09:30", response.parsed_body.dig("reminder", "text")
     get route, headers: @other_headers
     assert_nil response.parsed_body["reminder"]
     travel_to @day.in_time_zone.change(hour: 9, min: 30)
@@ -380,6 +406,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     mom.update!(booking_start_at: nil, booking_end_at: nil, slot_label: "上午 08:00–12:00", refund_status: "partial")
     get route, headers: @owner_headers
     assert_equal mom.order_no, response.parsed_body.dig("reminder", "order_no")
+    assert_equal "样单妈妈 · 上午", response.parsed_body.dig("reminder", "text")
     travel_to @day.in_time_zone.noon
     get route, headers: @owner_headers
     assert_nil response.parsed_body["reminder"]
@@ -409,7 +436,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     sign_in Admin.create!(username: "fixture_stats", role: "operator")
     get admins_reservation_statistics_path, params: { channel: "示例渠道", period: "week", unit: "day" }
     assert_response :success
-    rows = css_select("tbody tr").map { |r| r.css("td").map(&:text) }
+    rows = css_select("tbody tr").map { |row| row.element_children.map { |cell| cell.text.squish } }
     assert_equal [["2026-12-02", "0", "0", "1", "0"], ["2026-11-30", "1", "1", "0", "20"]], rows
     get admins_reservation_statistics_path, params: { channel: "其他渠道" }
     assert_select "tbody tr", count: 0
@@ -437,7 +464,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     %w[day week month quarter half_year year].zip(%w[hour day week month year day]).each do |period, unit|
       get admins_reservation_statistics_path, params: { period: period, unit: unit, doctor_id: @doctor.id, app: "wechat/#{@mini_program.appid}" }
       assert_response :success
-      assert_equal %w[3 2 0 0], css_select("tbody tr").sole.css("td").map(&:text).drop(1)
+      assert_equal %w[3 2 0 0], css_select("tbody tr").sole.css("td").map(&:text)
     end
   end
 

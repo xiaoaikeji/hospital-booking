@@ -27,7 +27,8 @@ module Appointments
       return unless visit
 
       _, _, end_at, order = visit
-      data = { patient: order.patient_name, visit_date: order.appointment_date.iso8601, slot: order.slot_label,
+      slot = order.booking_start_at ? order.slot_label : ScheduleCalendar::SHIFT_LABELS.fetch(order.time_slot)
+      data = { patient: order.patient_name, visit_date: order.appointment_date.iso8601, slot: slot,
         department: order.department_name, doctor: order.doctor_name }
       message = Notifications::Variables.render([{ type: "text", content: { text: settings.reminder_text } }],
         fields: FIELDS, data: data, max_text_bytes: nil).sole

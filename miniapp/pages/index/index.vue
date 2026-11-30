@@ -6,6 +6,7 @@ import { handleTabShow } from '@/utils/guest-tab.js'
 import HomeFirst from './components/home_first.vue'
 
 import { signedIn, profile, demoMode, requestForUser } from '@/store/session.js'
+import { elapsedTime } from '@/store/app-configuration.js'
 import { listAppointments, bookingStatus } from '@/mock/appointments.js'
 
 const reminder = ref(null)
@@ -21,10 +22,11 @@ async function refreshReminder() {
   clearReminder()
   if (!visible || !signedIn.value) return
   const started = revision
-  const sentAt = Date.now()
+  const requestedAt = elapsedTime()
   try {
     let result
     if (demoMode) {
+      const sentAt = Date.now()
       const order = listAppointments(profile.value?.user_no).filter(row => ['confirmed','rejected'].includes(bookingStatus(row, sentAt)))
         .sort((a, b) => a.startsAt - b.startsAt)[0]
       if (!order) return
@@ -33,10 +35,15 @@ async function refreshReminder() {
       result = await requestForUser('appointments/reminder', { expectedStatus: 200 })
     }
     if (started !== revision || !result.reminder) return
-    const remaining = Date.parse(result.reminder.expires_at) - result.server_time
+    const lifetime = Date.parse(result.reminder.expires_at) - result.server_time
+    if (!Number.isFinite(lifetime) || lifetime <= 0) return
+    // A reply near the end of a visit can expire while the phone is waiting for it.
+    const remaining = lifetime - Math.max(0, elapsedTime() - requestedAt)
     if (remaining > 0) {
       reminder.value = result.reminder
       timer = setTimeout(refreshReminder, Math.min(remaining, 2147483647))
+    } else {
+      timer = setTimeout(refreshReminder, Math.min(lifetime, 1000))
     }
   } catch { /* A failed refresh leaves the reminder hidden. */ }
 }

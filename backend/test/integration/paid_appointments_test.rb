@@ -961,7 +961,7 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     get admins_reservation_statistics_path(period: "week", unit: "hour")
     assert_response :success
     assert_equal [["2026-12-02 09:00", "0", "0", "1", "0"], ["2026-11-30 23:00", "1", "1", "0", "20"]],
-      css_select("tbody tr").map { |tr| tr.css("td").map(&:text) }
+      css_select("tbody tr").map { |row| row.element_children.map { |cell| cell.text.squish } }
   end
 
   test "only verified refund exceptions notify once per refund" do

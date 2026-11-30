@@ -11,7 +11,7 @@ const disabledListeners = new Set()
 let pending
 let revision = 0
 
-function elapsedTime() {
+export function elapsedTime() {
   return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now()
 }
 
