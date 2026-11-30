@@ -239,7 +239,10 @@ module Admins
       if (query = @filters[:q])
         term = ActiveRecord::Relation::QueryAttribute.new("q", "%#{Appointment.sanitize_sql_like(query)}%", ActiveRecord::Type::String.new)
         bind = Arel::Nodes::BindParam.new(term)
-        predicates = %i[order_no patient_name patient_mobile doctor_name department_name booked_parent_name].map { |field| Appointment.arel_table[field].matches(bind) }
+        predicates = %i[order_no patient_name patient_mobile doctor_name].map { |field| Appointment.arel_table[field].matches(bind) }
+        path = Arel::Nodes::NamedFunction.new("concat_ws", [ Arel::Nodes.build_quoted(" → "),
+          Appointment.arel_table[:booked_parent_name], Appointment.arel_table[:department_name] ])
+        predicates << path.matches(bind)
         records = records.where(predicates.reduce(&:or))
       end
       records

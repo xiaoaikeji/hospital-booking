@@ -58,6 +58,8 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
       assert_equal expected.map(&:order_no).sort, css_select("tbody tr td:nth-child(2) a").map(&:text).map(&:strip).sort
       assert_select "tbody tr", text: /#{root.name} → 鼻炎/, count: expected.size
     end
+    get admins_reservations_path, params: { q: "#{@department.name} → 鼻炎" }
+    assert_select "tbody tr", count: 2
     assert_equal "鼻炎", legacy.reload.department_name
     legacy.update_columns(booked_department_id: nil, booked_parent_name: nil)
     get admins_reservations_path, params: { department_id: "unverified" }
