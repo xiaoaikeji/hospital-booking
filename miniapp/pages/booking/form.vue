@@ -39,10 +39,12 @@ const departmentName = computed(() => fromDemo.value
   ? (bookingParams.value?.department === '1' ? doctor.value?.department : '')
   : [department.value?.name, disease.value?.name].filter(Boolean).join(' → '))
 const chooseDepartment = computed(() => departments.value.length > 0 && (invalidDisease.value || !sourceDepartment.value))
-const departmentIndex = computed(() => Math.max(0, departments.value.findIndex(item => item.id === departmentChoice.value)))
+const departmentOptions = computed(() => department.value ? departments.value :
+  [{ id: '', name: '请选择科室' }, ...departments.value])
+const departmentIndex = computed(() => Math.max(0, departmentOptions.value.findIndex(item => item.id === department.value?.id)))
 function setDepartment(event) {
-  const choice = departments.value[Number(event.detail.value)]
-  if (!choice || formLocked.value) return
+  const choice = departmentOptions.value[Number(event.detail.value)]
+  if (!choice?.id || formLocked.value) return
   bookingParams.value = { ...bookingParams.value, department_id: '', disease_id: '' }
   departmentChoice.value = choice.id
 }
@@ -432,7 +434,7 @@ async function handleBookingError(error) {
         <view class="row phone-row"><view>本次联系电话<text class="required">*</text></view>
           <input v-model="phone" :disabled="formLocked" aria-label="本次联系电话" :maxlength="21" placeholder="请输入本次联系电话" />
         </view>
-        <picker v-if="chooseDepartment" :range="departments" range-key="name" :value="departmentIndex" :disabled="formLocked" @change="setDepartment">
+        <picker v-if="chooseDepartment" :range="departmentOptions" range-key="name" :value="departmentIndex" :disabled="formLocked" @change="setDepartment">
           <view class="row department-row" aria-role="button">
             <view>科室<text class="required">*</text></view><text>{{ departmentName || (invalidDisease ? '病种已失效，请重新选择科室' : '请选择科室') }} ›</text>
           </view>

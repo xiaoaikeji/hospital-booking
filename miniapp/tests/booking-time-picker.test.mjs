@@ -354,7 +354,7 @@ test('the original form uses a valid source department or asks the patient to pi
   await direct.confirmBooking()
   assert.equal(direct.messages.at(-1), '请选择科室')
   assert.equal(direct.submissions.length, 0)
-  direct.setDepartment({ detail: { value: '1' } })
+  direct.setDepartment({ detail: { value: '2' } })
   await direct.confirmBooking()
   assert.equal(direct.submissions[0].department_id, '2')
 })
@@ -371,7 +371,7 @@ test('a disabled or moved disease requires an explicit new choice and retains th
     await form.confirmBooking()
     assert.equal(form.submissions.length, 0)
     assert.equal(form.chooseDepartment.value, true)
-    form.setDepartment({ detail: { value: 1 } })
+    form.setDepartment({ detail: { value: 2 } })
     await form.confirmBooking()
     const [draft] = form.submissions
     assert.equal(draft.department_id, '2')
@@ -379,6 +379,22 @@ test('a disabled or moved disease requires an explicit new choice and retains th
     assert.deepEqual([draft.patient_name, draft.patient_mobile, draft.remark, draft.time_slot],
       ['虚构甲', '10000000001', '示例症状', 'NIGHT'])
   }
+})
+
+test('a server rejection leaves even a sole replacement department awaiting patient confirmation', async () => {
+  const form = await openForm(undefined, { sourceDepartment: '1' })
+  form.respondToSubmit(() => { throw bookingError('department_unavailable', '请重新选择') })
+  await form.confirmBooking()
+  assert.equal(form.chooseDepartment.value, true)
+  assert.equal(form.departmentName.value, '')
+  form.setDepartment({ detail: { value: 0 } })
+  await form.confirmBooking()
+  assert.equal(form.submissions.length, 1)
+  form.setDepartment({ detail: { value: 1 } })
+  form.respondToSubmit(() => ({ order_no: orderNo, outcome: 'created' }))
+  await form.confirmBooking()
+  assert.equal(form.submissions[1].department_id, '1')
+  assert.equal(form.submissions[1].disease_id, undefined)
 })
 
 test('a doctor remains viewable while booking entries with no department are stopped', async () => {
