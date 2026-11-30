@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -88,6 +88,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.datetime "completed_at", precision: nil
     t.bigint "completed_by_admin_id"
     t.datetime "created_at", null: false
+    t.integer "daily_number"
     t.datetime "deleted_at", precision: nil
     t.bigint "department_id", null: false
     t.string "department_name", limit: 200, null: false
@@ -129,6 +130,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.string "transaction_no", limit: 100
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.index ["appointment_date", "daily_number"], name: "index_appointments_on_appointment_date_and_daily_number", unique: true, where: "(daily_number IS NOT NULL)"
     t.index ["appointment_date"], name: "index_appointments_on_appointment_date"
     t.index ["completed_by_admin_id"], name: "index_appointments_on_completed_by_admin_id"
     t.index ["department_id"], name: "index_appointments_on_department_id"

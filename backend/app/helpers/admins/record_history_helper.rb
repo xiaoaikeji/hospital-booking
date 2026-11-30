@@ -1,6 +1,6 @@
 module Admins::RecordHistoryHelper
   APPOINTMENT_EVENTS = {
-    "appointment.create" => "创建预约", "appointment.checkout" => "发起微信支付",
+    "appointment.remove" => "移除预约", "appointment.create" => "创建预约", "appointment.checkout" => "发起微信支付",
     "appointment.payment_confirmed" => "确认微信收款", "appointment.payment_close_requested" => "申请取消待支付预约",
     "appointment.payment_closed" => "预约已关单", "appointment.hospital_refund" => "医院办理退款",
     "appointment.refund_request" => "申请退号", "appointment.refund_review" => "审核退号或退差价",

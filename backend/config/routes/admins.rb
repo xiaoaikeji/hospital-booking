@@ -89,7 +89,8 @@ namespace :admins do
   get "refund_records", to: "financial_records#index", defaults: { kind: "refunds" }
   resources :system_logs, only: :index
   resources :operation_logs, only: %i[index show]
-  resources :reservations, only: %i[index show], param: :order_no, constraints: { order_no: /[0-9]{20}/ } do
+  resources :reservations, only: %i[index show destroy], param: :order_no, constraints: { order_no: /[0-9]{20}/ } do
+    post :export, on: :collection
     member do
       patch :complete
       post :cancel_pending_payment

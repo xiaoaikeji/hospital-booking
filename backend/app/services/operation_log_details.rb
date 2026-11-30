@@ -51,6 +51,9 @@ class OperationLogDetails
       AppointmentSettings::INVALID, AppointmentSettings::INVALID_CAPACITY, AppointmentSettings::INVALID_SLOT_CAPACITY,
       AppointmentSettings::INVALID_TIME, AppointmentSettings::INVALID_WINDOW, AppointmentSettings::OVERLAPPING_WINDOWS,
       AppointmentSettings::FAILURE, "请选择是否验证账号手机号和启用晚班" ] },
+    "appointment.export" => { "filter_types" => %w[q period date_type date_range status refund_status department_id doctor_id source_appid visibility booking_time],
+      "date_type" => %w[visit created], "export_count" => COUNT },
+    "appointment.remove" => { "order_no" => DECIMAL_ID, "closed_refunds" => :ids, "settlement_note" => /\A.{1,500}\z/m },
     "appointment.complete" => { "order_no" => DECIMAL_ID },
     "appointment.refund_request" => BOOKING_REFUND,
     "appointment.payment_close_requested" => { "order_no" => DECIMAL_ID, "reason" => [ "工作人员申请取消" ] },
@@ -127,6 +130,8 @@ class OperationLogDetails
   }.freeze
 
   LABELS = {
+    "filter_types" => "筛选类型", "export_count" => "导出预约数", "date_type" => "日期类型",
+    "closed_refunds" => "已关闭退款记录", "settlement_note" => "人工办结说明",
     "fields" => "变更字段", "reason" => "原因", "app_id" => "应用编号", "position" => "展示位置",
     "status_value" => "设置状态", "sort_order" => "排序", "fee" => "挂号费（元）", "message_ids" => "补发条目数", "event" => "通知事件",
     "doctor_id" => "医生编号", "schedule_mode" => "排班方式", "schedule_date" => "调整日期",
@@ -173,7 +178,7 @@ class OperationLogDetails
   end
 
   def self.safe_value(key, value, rule)
-    if key == "fields"
+    if key.in?(%w[fields filter_types])
       return unless value.is_a?(Array)
 
       names = value & rule
@@ -184,6 +189,7 @@ class OperationLogDetails
     when Array then value if rule.include?(value)
     when Range then value if value.is_a?(Integer) && rule.cover?(value)
     when Regexp then value if value.is_a?(String) && rule.match?(value)
+    when :ids then value if value.is_a?(Array) && value.all? { |id| id.is_a?(Integer) && id.positive? }
     when :boolean then value if value == true || value == false
     when :count then value.size if value.is_a?(Array)
     when :app_reason then AppConfiguration.audit_reason(value)

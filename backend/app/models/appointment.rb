@@ -29,7 +29,16 @@ class Appointment < ApplicationRecord
   scope :wechat_receipts, -> { where(payment_channel: "wechat_jsapi", payment_status: "paid") }
 
   def self.readable_by_admin(admin)
-    admin.view_financial_records? ? current.or(wechat_receipts) : current
+    admin.enabled? ? all : none
+  end
+
+  # Both success paths hold the booking transaction. Serialize only bookings for this visit date.
+  def assign_daily_number!
+    return daily_number if daily_number?
+
+    day = (appointment_date - Date.new(2000, 1, 1)).to_i
+    self.class.connection.execute("SELECT pg_advisory_xact_lock(71020014, #{day})")
+    update!(daily_number: self.class.where(appointment_date: appointment_date).maximum(:daily_number).to_i + 1)
   end
 
   scope :occupying, -> { where(status: [ *ACTIVE_BOOKING_STATES, "completed" ]) }
@@ -48,6 +57,25 @@ class Appointment < ApplicationRecord
   def pending_payment? = status == "pending_payment" && payment_status == "unpaid"
   def payment_closing? = pending_payment? && (payment_cancel_requested_at.present? || (payment_expires_at && payment_expires_at <= Time.current))
   def payment_checking? = pending_payment? && payment_data["trade_state"].present? && payment_data["trade_state"] != "NOTPAY"
+
+  def removable?
+    return false unless !deleted_at? && status.in?(%w[completed cancelled]) && payment_status.in?(%w[paid closed])
+    return false if payment_status == "closed" && !payment_closed_at?
+    return false unless readable_refund_items == refund_items && refunded_amount_cents.present?
+
+    refund_items.all? do |item|
+      case item["status"]
+      when "rejected" then true
+      when "succeeded" then item["amount_cents"].zero? || item["payer_refund_cents"].present?
+      when "failed" then item["provider_state"] == "CLOSED"
+      else false
+      end
+    end
+  end
+
+  def closed_refund_ids
+    refund_items.select { |item| item["status"] == "failed" && item["provider_state"] == "CLOSED" }.pluck("id")
+  end
 
   def refund_items = refund_data.fetch("items", [])
 

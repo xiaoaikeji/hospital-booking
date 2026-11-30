@@ -562,14 +562,15 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     get admins_payment_records_path(q: order.payment_no)
     assert_select "tbody tr", count: 1
     get admins_reservation_path(order.order_no, ledger: "refunds")
-    assert_select "span", text: "已归档"
+    assert_select "span", text: "已移除"
     assert_select "a[href=?]", admins_refund_records_path, text: /返回列表/
     assert_select "a[href='#refund-2']", text: "退号记录"
     post sync_refund_admins_reservation_path(order.order_no, 1)
     assert_response :not_found
     sign_in Admin.create!(username: "fixture_archived_support", role: "customer_service")
     get admins_reservation_path(order.order_no, ledger: "refunds")
-    assert_response :not_found
+    assert_response :success
+    assert_select "button", text: "移除预约", count: 0
     get patient_path(order), headers: @headers, as: :json
     assert_response :not_found
   end
@@ -872,7 +873,7 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
 
   test "switching templates between payment callbacks preserves the queued snapshot and event identity" do
     start_hospital_notices
-    configure_notice("appointment_confirmed", "简版 {order_no}")
+    configure_notice("appointment_confirmed", "简版 {order_no} {daily_number}")
     order = book!
     settle_payment(order)
     original = Notification.sole
@@ -887,8 +888,8 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     configure_notice("appointment_confirmed", "详版 {order_no} {paid}")
     settle_payment(order)
     assert_equal original.id, Notification.sole.id
-    assert_equal "简版 {order_no}", original.payload.dig("target", "template_name")
-    assert_equal ["简版 #{order.order_no}"], delivered_notices
+    assert_equal "简版 {order_no} {daily_number}".first(20), original.payload.dig("target", "template_name")
+    assert_equal ["简版 #{order.order_no} #{order.reload.daily_number}"], delivered_notices
   end
 
   test "free confirmations retain mixed lines and record empty or invalid snapshots" do
@@ -912,6 +913,32 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_select "tbody td", text: "通知生成或登记失败"
     assert_select "a[href=?]", admins_reservation_path(invalid.order_no)
     assert_select "tbody td", text: "模板无可发内容"
+  end
+
+  test "archive requires explicit settlement of closed failures and forbids unknown cash" do
+    order = book!
+    settle_payment(order)
+    sign_in @operator
+    patch complete_admins_reservation_path(order.order_no)
+    item = { "id" => 1, "kind" => "admin_refund", "amount_cents" => 500, "status" => "processing", "provider_state" => "ABNORMAL" }
+    order.update!(refund_data: { "items" => [item] })
+    remove = ->(note) { delete admins_reservation_path(order.order_no), params: { closed_refunds: "1", settlement_note: note } }
+    remove.call("已核实")
+    refute order.reload.deleted_at?
+    item.merge!("provider_state" => "CLOSED", "status" => "failed")
+    paid = item.merge("id" => 2, "amount_cents" => 300, "status" => "succeeded", "provider_state" => "SUCCESS")
+    order.write_refunds!([item, paid])
+    remove.call("已核实")
+    refute order.reload.deleted_at?
+    paid["payer_refund_cents"] = 300
+    order.write_refunds!([item, paid])
+    remove.call("")
+    refute order.reload.deleted_at?
+    remove.call("最终应退3元，已退清")
+    assert_predicate order.reload, :deleted_at?
+    assert_equal [item, paid], order.refund_items
+    log = order_logs(order, "remove").where(status: "success").sole
+    assert_equal [@operator.id, "最终应退3元，已退清"], [log.actor_id, log.details["settlement_note"]]
   end
 
   test "only verified refund exceptions notify once per refund" do

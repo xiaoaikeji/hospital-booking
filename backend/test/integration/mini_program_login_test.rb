@@ -41,6 +41,24 @@ class MiniProgramLoginTest < ActionDispatch::IntegrationTest
   end
   teardown { remove_wechat_stubs }
 
+  test "only a verified phone grant dispatches a masked group notice once per grant" do
+    settings = Notifications::WecomSettings.new
+    assert settings.save({ revision: settings.revision, webhook_key: "fixture-phone-notice" }, actor: nil, request: nil)
+    HospitalNoticeTemplate.create!(event: "phone_authorized", name: "授权", enabled: true, messages: [
+      { id: "body", type: "text", content: { text: "尾号{phone_tail} 来源{app} 用户{user_no}" } }
+    ])
+    token = login(@a)
+    assert_empty Notification.where(event: "phone_authorized")
+    2.times do
+      bind(@a, token, code: "fixture-repeated-grant")
+      assert_response :success
+    end
+    notice = Notification.where(event: "phone_authorized").sole
+    assert_includes notice.messages.to_s, @phone.last(4)
+    refute_includes notice.messages.to_s, @phone
+    assert_empty Appointment.all
+  end
+
   test "independent devices, cache clearing and application-bound revocation" do
     phone = login(@a, scene: "clinic-share")
     computer = login(@a)

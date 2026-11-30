@@ -96,6 +96,8 @@ class Log < ApplicationRecord
     [ "settings", "appointment.phone_policy" ] => "修改预约手机号验证设置",
     [ "settings", "appointment.night_shift" ] => "修改晚班设置",
     [ "settings", "appointment.update" ] => "修改预约设置",
+    [ "booking", "appointment.remove" ] => "移除预约",
+    [ "booking", "appointment.export" ] => "导出预约名单",
     [ "booking", "appointment.complete" ] => "登记已就诊",
     [ "booking", "appointment.payment_close_requested" ] => "取消待支付预约",
     [ "booking", "appointment.payment_closed" ] => "确认预约关单",

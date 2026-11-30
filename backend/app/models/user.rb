@@ -32,6 +32,10 @@ class User < ApplicationRecord
     mobile if mobile_verified_at?
   end
 
+  def notification_deliverable?(event, generation: 0)
+    event != "phone_authorized" || Appointments::GroupNotice.deliverable?(event, generation: generation)
+  end
+
   def verify_mobile!(number)
     update!(mobile: number, mobile_verified_at: Time.current)
   end

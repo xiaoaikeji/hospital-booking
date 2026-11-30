@@ -93,6 +93,7 @@ module Appointments
           @appointment.update!(status: "confirmed", payment_status: "paid", transaction_no: result.fetch(:transaction_id),
             paid_amount_cents: result.fetch(:paid_cents), paid_at: result.fetch(:paid_at),
             payment_data: @appointment.payment_data.merge("trade_state" => state))
+          @appointment.assign_daily_number!
           @appointment.record_event!("payment_confirmed", **@audit,
             details: { payment_no: @appointment.payment_no, paid_amount_cents: @appointment.paid_amount_cents })
           GroupNotice.publish("appointment_confirmed", @appointment)

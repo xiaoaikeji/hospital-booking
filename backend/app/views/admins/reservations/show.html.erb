@@ -10,6 +10,9 @@
   <% if @editable && reservation.can_complete? %>
     <button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#confirm-completed-visit"><%= render "layouts/admins/icon", name: :check %>登记已就诊</button>
   <% end %>
+  <% if @editable && reservation.removable? %>
+    <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#remove-reservation">移除预约</button>
+  <% end %>
   <%= link_to reservation_list_return_path, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
 <% end %>
 
@@ -24,6 +27,21 @@
     cancel_icon: :close, confirm_icon: :check, confirm_label: "确定登记" %>
 <% end %>
 
+<% if @editable && reservation.removable? %>
+  <% removal_form = capture do %>
+    <%= form_with url: admins_reservation_path(reservation.order_no, @list_context), method: :delete, id: "remove-booking" do |form| %>
+      <% if reservation.closed_refund_ids.any? %>
+        <%= form.hidden_field :closed_refunds, value: reservation.closed_refund_ids.join(",") %>
+        <%= form.label :settlement_note, "微信已关闭退款，请确认应退金额已退清并填写办结说明", class: "form-label required" %>
+        <%= form.text_area :settlement_note, required: true, maxlength: 500, class: "form-control" %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <%= render "admins/shared/confirmation_modal", modal_id: "remove-reservation", form_id: "remove-booking", form_body: removal_form,
+    title: "移除预约", context: reservation.order_no, description: "患者将无法查看此预约。后台可在已移除名单回查。",
+    color: "danger", confirm_label: "确认移除" %>
+<% end %>
+
 <section class="card mb-3" aria-label="预约概要">
   <div class="card-body">
     <div class="row g-3 align-items-center">
@@ -32,7 +50,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2">
           <h2 class="h2 mb-0 text-break"><%= reservation.order_no %></h2>
           <%= reservation_badge(reservation) %>
-          <% if reservation.deleted_at? %><span class="badge bg-secondary-lt">已归档</span><% end %>
+          <% if reservation.deleted_at? %><span class="badge bg-secondary-lt">已移除</span><% end %>
         </div>
         <div class="text-secondary mt-1">创建于 <%= admin_list_time(reservation.created_at) %></div>
         <% if reservation.completed_at %>
@@ -49,7 +67,7 @@
       <div class="card-header"><h2 class="card-title" id="reservation-info-title">预约信息</h2></div>
       <div class="card-body">
         <%= render "admins/shared/field_rows", fields: {
-          "预约医生" => reservation.doctor_name, "科室" => reservation.department_name,
+          "预约日号" => reservation.daily_number || "—", "预约医生" => reservation.doctor_name, "科室" => reservation.department_name,
           "预约时间" => "#{reservation.appointment_date.iso8601} · #{reservation.slot_label}",
           "就诊医院" => reservation.hospital_snapshot["company_name"], "就诊地址" => reservation.hospital_snapshot["address"],
           "预约来源" => "#{App::PROVIDERS.fetch(reservation.source_platform)}小程序", "症状描述" => reservation.remark

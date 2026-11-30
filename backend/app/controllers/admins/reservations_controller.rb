@@ -4,7 +4,7 @@ module Admins
 
     skip_before_action :refresh_storage_configuration
     before_action :require_directory_editor!, except: %i[index show]
-    before_action :load_reservation, except: :index
+    before_action :load_reservation, except: %i[index export]
 
     rescue_from Appointment::InvalidOperation do |error|
       record_rejected_operation
@@ -13,13 +13,51 @@ module Admins
 
     def index
       @filters = list_filters
-      @department_options = Department.where(id: Appointment.current.select(:department_id)).order(:name, :id).pluck(:id, :name).to_h
-      dates = @filters[:date_range] ? list_date_range(@filters[:date_range]) : legacy_period
+      @department_options = Department.where(id: list_scope.select(:department_id)).order(:name, :id).pluck(:id, :name).to_h
+      @doctor_options = Doctor.where(id: list_scope.select(:doctor_id)).order(:name, :id).pluck(:name, :id)
+      ids = list_scope.distinct.pluck(:source_appid).sort
+      names = App.where(appid: ids).pluck(:appid, :nickname).to_h
+      @source_options = ids.map { |id| [names[id].presence || id, id] }
+      dates = filter_dates
       @date_range = @filters[:date_range] || (dates && [ dates.begin, dates.end ].uniq.join(" – "))
       time_filter = ReservationTimeFilter.new(filtered_appointments(dates))
       @time_options = time_filter.options(@filters[:booking_time])
       @pagy, @reservations = pagy(:offset, time_filter.matching(@filters[:booking_time]), limit: 20)
       @list_context = @filters.merge(page: (@pagy.page if @pagy.page > 1)).compact
+    end
+
+    def export
+      @filters = list_filters
+      records = ReservationTimeFilter.new(filtered_appointments(filter_dates)).matching(@filters[:booking_time])
+      audit = { category: "booking", action: "appointment.export", actor: current_admin, request: request }
+      details = { filter_types: @filters.keys.map(&:to_s), date_type: @filters[:date_type] || "visit" }
+      begin
+        file, count = ReservationExport.build(records)
+      rescue StandardError
+        Log.record!(**audit, status: "failed", details: details)
+        return redirect_to admins_reservations_path(@filters), alert: "名单导出失败，请重试", status: :see_other
+      end
+      Log.record!(**audit, details: details.merge(export_count: count))
+      send_data file, filename: "预约名单-#{Date.current}.xlsx", type: ScheduleExport::CONTENT_TYPE
+    end
+
+    def destroy
+      @reservation.with_lock do
+        raise Appointment::InvalidOperation, "该预约仍有待办，请先核对" unless @reservation.removable?
+
+        details = {}
+        ids = @reservation.closed_refund_ids
+        if ids.any?
+          note = params[:settlement_note].to_s.strip
+          unless params[:closed_refunds] == ids.join(",") && note.length.between?(1, 500)
+            raise Appointment::InvalidOperation, "请核实已关闭的退款并填写办结说明"
+          end
+          details = { closed_refunds: ids, settlement_note: note }
+        end
+        @reservation.update!(deleted_at: Time.current)
+        @reservation.record_event!("remove", source: "admin", actor: current_admin, request: request, details: details)
+      end
+      redirect_to admins_reservations_path(list_filters), notice: "已移除预约", status: :see_other
     end
 
     def show
@@ -83,7 +121,7 @@ module Admins
     private
 
     def record_rejected_operation
-      event = { "review_refund" => "refund_review", "return_booking" => "hospital_refund",
+      event = { "destroy" => "remove", "review_refund" => "refund_review", "return_booking" => "hospital_refund",
         "refund_difference" => "hospital_refund", "complete" => "complete",
         "cancel_pending_payment" => "payment_close_requested" }[action_name]
       return unless event
@@ -153,9 +191,16 @@ module Admins
         status: params[:status].presence_in(Appointment::STATUS_LABELS.keys),
         refund_status: refund_status,
         department_id: (params[:department_id].to_i if params[:department_id].is_a?(String) && params[:department_id].match?(/\A[1-9]\d{0,17}\z/)),
+        doctor_id: (params[:doctor_id].to_i if params[:doctor_id].is_a?(String) && params[:doctor_id].match?(/\A[1-9]\d{0,17}\z/)),
+        source_appid: (params[:source_appid].presence if params[:source_appid].is_a?(String) && params[:source_appid].size <= 100),
+        visibility: params[:visibility].presence_in(%w[removed]),
+        date_type: params[:date_type].presence_in(%w[created]),
         q: (params[:q].strip.first(40).presence if params[:q].is_a?(String))
       }.compact
     end
+
+    def filter_dates = @filters[:date_range] ? list_date_range(@filters[:date_range]) : legacy_period
+    def list_scope = @filters[:visibility] == "removed" ? Appointment.where.not(deleted_at: nil) : Appointment.current
 
     def legacy_period
       today = Date.current
@@ -167,20 +212,24 @@ module Admins
     end
 
     def filtered_appointments(dates)
-      records = Appointment.current.newest_first
-      records = records.where(appointment_date: dates) if dates
-      records = records.where(@filters.slice(:status, :department_id))
+      records = list_scope.newest_first
+      if dates && @filters[:date_type] == "created"
+        records = records.where("created_at >= ?", dates.begin.in_time_zone) if dates.begin
+        records = records.where("created_at < ?", dates.end.tomorrow.in_time_zone) if dates.end
+      elsif dates
+        records = records.where(appointment_date: dates)
+      end
+      records = records.where(@filters.slice(:status, :department_id, :doctor_id, :source_appid))
       if @filters[:refund_status] == "requested"
         records = records.where("appointments.refund_data @> ?", { items: [ { status: "requested" } ] }.to_json)
       elsif @filters[:refund_status]
         records = records.where(refund_status: @filters[:refund_status])
       end
-      if (order_no = @filters[:q])
-        records = if /\A[0-9]{1,20}\z/.match?(order_no)
-          records.where("appointments.order_no LIKE ?", "%#{order_no}%")
-        else
-          records.none
-        end
+      if (query = @filters[:q])
+        term = ActiveRecord::Relation::QueryAttribute.new("q", "%#{Appointment.sanitize_sql_like(query)}%", ActiveRecord::Type::String.new)
+        bind = Arel::Nodes::BindParam.new(term)
+        predicates = %i[order_no patient_name patient_mobile doctor_name department_name].map { |field| Appointment.arel_table[field].matches(bind) }
+        records = records.where(predicates.reduce(&:or))
       end
       records
     end

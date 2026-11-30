@@ -54,7 +54,7 @@ module Appointments
       reject!(:selection_changed) unless doctor
       department = doctor.departments.find_by(id: parse_id(@input["department_id"]))
       reject!(:department_unavailable) unless department&.visible_in_booking?
-      reject!(:daily_limit) if @user.appointments.current.occupying.where(appointment_date: @date).count >= DAILY_LIMIT
+      reject!(:daily_limit) if @user.appointments.occupying.where(appointment_date: @date).count >= DAILY_LIMIT
 
       profile = patient || Patient.new(user: @user, name: @input["patient_name"], gender: @input["patient_gender"], age: @input["patient_age"])
       reject!(:invalid_patient) unless profile.valid?
@@ -91,7 +91,10 @@ module Appointments
           patient_mobile: contact, remark: remark,
           fee_cents: fee, payable_amount_cents: fee, **payment_attributes(payment)
         )
-        GroupNotice.publish("appointment_confirmed", record) if record.status == "confirmed"
+        if record.status == "confirmed"
+          record.assign_daily_number!
+          GroupNotice.publish("appointment_confirmed", record)
+        end
         [ record, true ]
       end
       Result.new(appointment, "created")

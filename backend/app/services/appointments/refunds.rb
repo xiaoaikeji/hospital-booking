@@ -11,6 +11,7 @@ module Appointments
 
     def request!(kind:, key:, reason: nil, amount: nil, confirmed_available: nil)
       @appointment.with_lock do
+        raise Appointment::InvalidOperation, "预约已移除" if @appointment.deleted_at?
         unless staff? || (kind == "cancel" && @actor.is_a?(User) && @actor.id == @appointment.user_id)
           raise Appointment::InvalidOperation, "没有办理权限"
         end

@@ -16,7 +16,7 @@
         <% @hospital_skips.each do |entry| %>
           <% details = entry.details.is_a?(Hash) ? entry.details : {} %>
           <% reason = details["reason"].presence_in(["模板无可发内容", "通知生成或登记失败"]) || "登记已跳过" %>
-          <% number = @order_numbers[entry.target_id] %>
+          <% number = @order_numbers[entry.target_id] if entry.target_type == "Appointment" %>
           <% order = render "admins/shared/list_text", text: number || "—", url: (admins_reservation_path(number) if number) %>
           <tr>
             <td class="text-secondary px-2"><%= render "admins/shared/list_text", text: "##{entry.id}" %></td>

@@ -1,7 +1,7 @@
 module Appointments
   class GroupNotice
     EVENTS = {
-      "appointment_confirmed" => "预约成功", "return_requested" => "退号待审核",
+      "phone_authorized" => "手机号授权成功", "appointment_confirmed" => "预约成功", "return_requested" => "退号待审核",
       "appointment_returned" => "退号已办理", "unpaid_cancelled" => "患者取消待支付预约",
       "refund_attention" => "退款失败需处理"
     }.freeze
@@ -36,6 +36,11 @@ module Appointments
     def self.register
       EVENTS.each do |event, label|
         spec = COMMON.merge(event_name: ["事件名称", label])
+        if event == "phone_authorized"
+          spec = { occurred_at: ["授权时间", "2030-05-06 09:15:00"], app: ["来源小程序", "示例小程序"],
+            user_no: ["用户编号", "12345678"], phone_tail: ["手机号尾号", "0123"] }
+        end
+        spec[:daily_number] = ["预约日号", "21"] if event == "appointment_confirmed"
         spec.merge!(REFUND) if %w[return_requested appointment_returned refund_attention].include?(event)
         spec.merge!(HANDLED) if %w[appointment_returned refund_attention].include?(event)
         spec.merge!(CANCELLED) if %w[appointment_returned unpaid_cancelled refund_attention].include?(event)
@@ -68,7 +73,7 @@ module Appointments
 
     # The business transition holds the appointment lock. Persist the snapshot in
     # that transaction; Notification enqueues only after the outer commit.
-    def self.publish(event, order, item = nil)
+    def self.publish(event, order, item = nil, idempotency_key: nil)
       Notification.transaction(requires_new: true) do
         template = HospitalNoticeTemplate.find_by(event: event, enabled: true)
         next unless template
@@ -77,14 +82,14 @@ module Appointments
         next unless key
 
         messages = render(template.messages, fields: Notifications::EventCatalog.fetch(event).fetch("fields"),
-          data: new(event, order, item).values)
+          data: block_given? ? yield : new(event, order, item).values)
         if messages.empty?
           record_skip(event, order, "模板无可发内容")
           next
         end
         target = Notifications::Channels::WecomGroup.target(key).merge("generation" => template.generation, "template_name" => template.name)
         Notifications.dispatch(event: event, subject: order, messages: messages, target: target,
-          idempotency_key: item&.fetch("refund_no") || order.order_no)
+          idempotency_key: idempotency_key || item&.fetch("refund_no") || order.order_no)
       end
     rescue StandardError
       # This optional side effect has its own savepoint. Never log rendered patient data.
@@ -97,7 +102,7 @@ module Appointments
           target: order, status: "skipped", details: { event: event, reason: reason })
       end
     rescue StandardError
-      Rails.logger.warn("医院通知已跳过：#{reason} event=#{event} appointment_id=#{order.id}")
+      Rails.logger.warn("医院通知已跳过：#{reason} event=#{event} subject=#{order.class.name}##{order.id}")
     end
 
     def initialize(event, order, item)
@@ -107,7 +112,7 @@ module Appointments
     def values
       o = @order
       base = {
-        event_name: EVENTS.fetch(@event), occurred_at: Time.current, order_no: o.order_no, status: o.status_label,
+        event_name: EVENTS.fetch(@event), occurred_at: Time.current, order_no: o.order_no, daily_number: o.daily_number, status: o.status_label,
         created_at: o.created_at, platform: "#{App::PROVIDERS[o.source_platform]}小程序",
         hospital: o.hospital_snapshot["company_name"], address: o.hospital_snapshot["address"],
         department: o.department_name, doctor: o.doctor_name, visit_date: o.appointment_date.to_s,

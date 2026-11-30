@@ -92,6 +92,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     sample = lambda do |shift, clock, label|
       starts = Time.zone.parse("#{@day} #{clock}") if clock
       copy = base.dup
+      copy.daily_number = Appointment.where(appointment_date: @day).maximum(:daily_number) + 1
       copy.update!(time_slot: shift, slot_label: label, booking_start_at: starts, booking_end_at: starts && starts + 30.minutes,
         idempotency_key: SecureRandom.uuid, order_no: Appointment.generate_order_no)
       copy.order_no
@@ -311,6 +312,48 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     @doctor.update!(fee: 0)
     submit(remark: "虚构症状", save_patient: true)
     assert_response :created
+  end
+
+  test "roster export includes every match and removed bookings remain admin readable" do
+    submit(patient_name: "样单妈妈", remark: "示例症状")
+    order = Appointment.sole
+    20.times do |i|
+      copy = order.dup
+      copy.update!(order_no: Appointment.generate_order_no, daily_number: i + 2, idempotency_key: SecureRandom.uuid)
+    end
+    sign_in Admin.create!(username: "fixture_roster_operator", role: "operator")
+    filters = { q: "样单妈妈", department_id: @department.id, doctor_id: @doctor.id, source_appid: @mini_program.appid,
+      date_type: "created", date_range: @day.iso8601, booking_time: "09:00–09:30", page: 2 }
+    get admins_reservations_path, params: filters
+    assert_response :success
+    assert_select "tbody tr", count: 1
+    post export_admins_reservations_path, params: filters
+    assert_response :success
+    Zip::File.open_buffer(StringIO.new(response.body)) do |zip|
+      sheet = Nokogiri::XML(zip.read("xl/worksheets/sheet1.xml")).remove_namespaces!
+      rows = sheet.xpath("//sheetData/row").drop(1)
+      assert_equal 21, rows.size
+      expected = [order.order_no, "1", @day.iso8601, order.slot_label, order.doctor_name, order.department_name,
+        "样单妈妈", "38", "10000000002", "示例症状", "待就诊"]
+      assert_includes rows.map { |row| row.xpath("c").map(&:text) }, expected
+    end
+    audit = Log.find_by!(action: "appointment.export")
+    assert_equal 21, audit.details["export_count"]
+    refute_includes audit.details.to_s, order.patient_name
+    patch complete_admins_reservation_path(order.order_no)
+    delete admins_reservation_path(order.order_no)
+    assert_predicate order.reload, :deleted_at?
+    get api_mini_program_appointment_path(@mini_program.appid, order.order_no), headers: @owner_headers
+    assert_response :not_found
+    sign_in Admin.create!(username: "fixture_roster_support", role: "customer_service")
+    get admins_reservations_path, params: { visibility: "removed" }
+    assert_select "td a", text: order.order_no
+    get admins_reservation_path(order.order_no)
+    assert_response :success
+    post export_admins_reservations_path
+    assert_response :forbidden
+    delete admins_reservation_path(order.order_no)
+    assert_response :forbidden
   end
 
   private

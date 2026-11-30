@@ -69,6 +69,19 @@ class MiniProgramAppointmentRacesTest < ActionDispatch::IntegrationTest
     assert_equal 6, @users.first.appointments.where(appointment_date: @day).count
   end
 
+  test "different doctors assign distinct visit numbers and archived visits still fill the daily limit" do
+    results = race([0, draft], [1, draft(doctor_id: @doctors.last.id)])
+    assert_equal [201, 201], results.map(&:first)
+    orders = Appointment.where(user: @users, appointment_date: @day)
+    assert_equal [1, 2], orders.order(:daily_number).pluck(:daily_number)
+    orders.find_by!(user: @users.first).update!(status: "completed", completed_at: Time.current, deleted_at: Time.current)
+    5.times do |i|
+      assert_equal 201, request_booking(0, draft(patient_name: "虚构家属#{i}")).first
+    end
+    status, body = request_booking(0, draft(patient_name: "虚构新家属"))
+    assert_equal [422, "daily_limit"], [status, body["code"]]
+  end
+
   private
 
   def enable_paid_bookings

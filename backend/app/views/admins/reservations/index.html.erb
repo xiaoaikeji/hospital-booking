@@ -5,10 +5,16 @@
 <% filter_url = ->(changes) { admins_reservations_path(@filters.merge(changes).compact) } %>
 <% filtered = @filters.any? %>
 
-<%= render "admins/shared/list_page_header", title: "预约列表", icon: :calendar %>
+<%= render layout: "admins/shared/list_page_header", locals: { title: "预约列表", icon: :calendar } do %>
+  <% if current_admin.maintain_booking_directory? %>
+    <%= button_to "导出", export_admins_reservations_path(@filters), method: :post, class: "btn" %>
+  <% end %>
+<% end %>
 
 <section class="card mb-3 flex-shrink-0" aria-label="预约筛选条件">
   <div class="list-group list-group-flush">
+    <%= render "admins/shared/list_filter_row", label: "记录范围", key: :visibility, include_all: false,
+      options: { nil => "当前名单", "removed" => "已移除" }, selected: @filters[:visibility], filter_url: filter_url %>
     <%= render "admins/shared/list_filter_row", label: "科室", key: :department_id, options: @department_options,
       selected: @filters[:department_id], filter_url: filter_url %>
     <%= render "admins/shared/list_filter_row", label: "预约状态", key: :status, options: Appointment::STATUS_LABELS,
@@ -21,13 +27,25 @@
 <section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="预约记录">
   <div class="card-header flex-shrink-0">
     <%= form_with url: admins_reservations_path, method: :get, class: "row g-2 align-items-center w-100", html: { role: "search", aria: { label: "搜索预约" } } do |form| %>
-      <% @filters.except(:q, :period, :date_range, :booking_time).each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
+      <% @filters.except(:q, :period, :date_range, :booking_time, :date_type, :doctor_id, :source_appid).each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
       <div class="col-12 col-sm-6 col-lg-3">
-        <%= form.search_field :q, value: @filters[:q], class: "form-control", placeholder: "预约号", aria: { label: "预约号" } %>
+        <%= form.search_field :q, value: @filters[:q], class: "form-control", placeholder: "预约号、就诊人、联系电话、医生或科室", aria: { label: "搜索预约" } %>
+      </div>
+      <div class="col-auto">
+        <%= form.select :doctor_id, @doctor_options, { include_blank: "全部医生", selected: @filters[:doctor_id] },
+          class: "form-select", data: { enhanced_select: "single" }, aria: { label: "医生" } %>
+      </div>
+      <div class="col-auto">
+        <%= form.select :source_appid, @source_options, { include_blank: "全部来源小程序", selected: @filters[:source_appid] },
+          class: "form-select", data: { enhanced_select: "single" }, aria: { label: "来源小程序" } %>
+      </div>
+      <div class="col-auto">
+        <%= form.select :date_type, [["就诊日期", ""], ["下单日期", "created"]], { selected: @filters[:date_type] },
+          class: "form-select", data: { enhanced_select: "single" }, aria: { label: "日期类型" } %>
       </div>
       <div class="col-12 col-sm-6 col-lg-4">
         <%= render "admins/shared/date_field", id: "reservation-date-range", name: :date_range, value: @date_range,
-          prefix: "预约日期", selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
+          prefix: "日期", selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
       </div>
       <div class="col-12 col-sm-6 col-lg-2">
         <%= form.select :booking_time, @time_options, { include_blank: "全部时段", selected: @filters[:booking_time] },
