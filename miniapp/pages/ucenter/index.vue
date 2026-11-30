@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { onHide, onShow, onTabItemTap } from '@dcloudio/uni-app'
 import { handleTabShow, requestTabLogin } from '@/utils/guest-tab.js'
 import { demoMode, profile, readProfile, signedIn, signOut, updateProfile } from '@/store/session.js'
-import { pageLinks } from '@/store/app-configuration.js'
+import { checkAppAccess } from '@/utils/app-access.js'
+import { hospitalLocation } from '@/utils/hospital-location.js'
+import { hospitalProfile, pageLinks } from '@/store/app-configuration.js'
 
 const myPage = '/pages/ucenter/index'
 const defaultAvatar = '/static/ucenter/wechat-avatar.svg'
@@ -20,6 +22,7 @@ const avatarInitial = computed(() => profile.value?.avatar_initial || Array.from
 
 onShow(() => {
   handleTabShow(myPage)
+  checkAppAccess()
   if (canEdit.value) {
     failedAvatar.value = ''
     readProfile().catch(() => {}) // An offline refresh keeps the last confirmed profile.
@@ -29,7 +32,8 @@ onTabItemTap(() => requestTabLogin(myPage))
 onHide(closeNickname)
 watch(() => profile.value?.user_no, closeNickname)
 
-const services = computed(() => pageLinks.value.profile_menu)
+const services = computed(() => pageLinks.value.profile_menu.filter(link =>
+  link.link_type !== 'hospital_route' || hospitalLocation(hospitalProfile.value)))
 
 function saveProfile(change) {
   const owner = profile.value?.user_no

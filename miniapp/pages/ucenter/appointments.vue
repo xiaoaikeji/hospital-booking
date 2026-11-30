@@ -4,6 +4,7 @@ let firstVisit = true
 </script>
 
 <script setup>
+import { patientLabel } from '@/store/app-configuration.js'
 import { computed, ref } from 'vue'
 import { onReachBottom, onUnload } from '@dcloudio/uni-app'
 import { demoMode } from '@/store/session.js'
@@ -42,7 +43,7 @@ onUnload(() => clearTimeout(timer))
           <text class="doctor">{{ item.doctor }} · {{ item.department }}</text>
           <text class="state" :class="item.status">{{ item.statusLabel }}</text>
         </view>
-        <view class="record-row"><text class="label">就诊人</text>{{ item.patient.name }}</view>
+        <view class="record-row"><text class="label">{{ patientLabel }}</text>{{ item.patient.name }}</view>
         <view class="record-row">{{ item.date }}　{{ item.slot }}</view>
         <view class="record-footer">
           <text>挂号费 ¥{{ item.fee }}</text>

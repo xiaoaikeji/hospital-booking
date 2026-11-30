@@ -9,10 +9,10 @@
     <%= admin_field_errors(@entry, :main_title) %>
   </div>
   <div class="col-12">
-    <%= f.label :department_ids, "所属科室", class: "form-label" %>
+    <%= f.label :department_ids, "接诊病种", class: "form-label" %>
     <%= f.select :department_ids, @department_options, { selected: @selected_department_ids },
       multiple: true, class: admin_field_class(@entry, :department_ids, "form-select"),
-      data: { enhanced_select: "multiple", placeholder: "选择科室" },
+      data: { enhanced_select: "multiple", placeholder: "选择科室下的病种" },
       aria: { describedby: ("department_ids-error" if @entry.errors[:department_ids].any?) } %>
     <%= admin_field_errors(@entry, :department_ids) %>
   </div>

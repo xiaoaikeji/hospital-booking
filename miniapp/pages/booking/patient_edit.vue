@@ -1,4 +1,5 @@
 <script setup>
+import { patientLabel } from '@/store/app-configuration.js'
 import { getCurrentInstance, ref, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { signedIn } from '@/store/session.js'
@@ -29,13 +30,13 @@ async function refreshPatient() {
   loading.value = true
   loadError.value = ''
   try {
-    if (!patientId) throw new Error('未找到该就诊人')
+    if (!patientId) throw new Error(`未找到该${patientLabel.value}`)
     const patient = await loadPatient(patientId)
     name.value = patient.name
     sex.value = patient.sex
     age.value = String(patient.age)
   } catch (error) {
-    loadError.value = error.message || '暂时无法读取就诊人资料'
+    loadError.value = error.message || `暂时无法读取${patientLabel.value}资料`
   } finally {
     loading.value = false
   }
@@ -62,7 +63,7 @@ async function save() {
     const patient = await savePatientProfile(patientId, attributes)
     await finish(patient)
   } catch (error) {
-    notify(error.message || '就诊人资料暂时无法保存')
+    notify(error.message || `${patientLabel.value}资料暂时无法保存`)
   } finally {
     working.value = false
   }
@@ -73,8 +74,8 @@ async function remove() {
   working.value = true
   try {
     const result = await uni.showModal({
-      title: '移除就诊人',
-      content: '从常用名单移除这位就诊人？',
+      title: `移除${patientLabel.value}`,
+      content: `从常用名单移除这位${patientLabel.value}？`,
       cancelText: '取消',
       confirmText: '移除',
       confirmColor: '#b44e4e',
@@ -83,7 +84,7 @@ async function remove() {
     await removePatientProfile(patientId)
     await finish(null)
   } catch (error) {
-    notify(error.message || '就诊人暂时无法移除')
+    notify(error.message || `${patientLabel.value}暂时无法移除`)
   } finally {
     working.value = false
   }
@@ -92,19 +93,19 @@ async function remove() {
 
 <template>
   <view class="booking-form">
-    <view class="header"><custom-page-header title="编辑就诊人" back /></view>
-    <view v-if="loading" class="unavailable">正在读取就诊人资料…</view>
+    <view class="header"><custom-page-header :title="`编辑${patientLabel}`" back /></view>
+    <view v-if="loading" class="unavailable">正在读取{{ patientLabel }}资料…</view>
     <view v-else-if="loadError" class="unavailable">
       <text>{{ loadError }}</text>
       <button v-if="signedIn" class="submit retry" hover-class="none" @tap="refreshPatient">重试</button>
     </view>
     <view v-else class="form-content">
       <view class="panel">
-        <view class="panel-title">就诊人信息</view>
+        <view class="panel-title">{{ patientLabel }}信息</view>
         <PatientFields v-model:name="name" v-model:sex="sex" v-model:age="age" :locked="working" />
       </view>
       <button class="submit save" hover-class="none" :disabled="working" @tap="save">保存</button>
-      <button class="remove" hover-class="none" :disabled="working" @tap="remove">移除就诊人</button>
+      <button class="remove" hover-class="none" :disabled="working" @tap="remove">移除{{ patientLabel }}</button>
     </view>
   </view>
 </template>

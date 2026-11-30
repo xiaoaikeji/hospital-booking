@@ -6,7 +6,7 @@ module Admins
     REMOVE_FAILURE = "医生未移除，请重试"
 
     before_action(only: %i[destroy export_schedule]) { require_directory_editor! }
-    before_action :load_department_options, only: :index
+    before_action(only: :index) { @department_options = Department.where(parent_id: nil).ordered.pluck(:name, :id) }
 
     def destroy
       Doctor.transaction(requires_new: true) do
@@ -60,9 +60,9 @@ module Admins
     end
 
     def list_scope(filters)
-      rows = super.includes(:departments)
+      rows = super.includes(departments: :parent)
       rows = rows.named_like(filters[:q]) if filters[:q]
-      rows = rows.in_department(filters[:department_id]) if filters[:department_id]
+      rows = rows.in_department([ filters[:department_id], *Department.where(parent_id: filters[:department_id]).ids ]) if filters[:department_id]
       if filters.key?(:display_on_homepage)
         rows = rows.where(display_on_homepage: filters[:display_on_homepage] == "1")
       end
@@ -93,15 +93,20 @@ module Admins
 
     def form_options
       @selected_department_ids = @submitted_attributes&.[](:department_ids) || @entry.department_ids
-      load_department_options
-    end
 
-    def load_department_options
-      departments = Department.ordered.to_a.index_by(&:id)
-      @department_options = departments.values.map do |department|
-        name = department.path_in(departments).map(&:name).join(" / ")
-        name += "（已停用）" unless department.enabled?
-        [ name, department.id ]
+      groups = Department.ordered.group_by(&:parent_id)
+      legacy_ids = @entry.department_ids
+      @department_options = groups.fetch(nil, []).flat_map do |root|
+        options = []
+        if legacy_ids.include?(root.id)
+          options << [ "#{root.name}（原一级关联）", root.id ]
+        end
+        groups.fetch(root.id, []).each do |disease|
+          label = "#{root.name} / #{disease.name}"
+          label += "（已停用）" unless root.enabled? && disease.enabled?
+          options << [ label, disease.id ]
+        end
+        options
       end
     end
 
@@ -118,6 +123,10 @@ module Admins
         raise ActiveRecord::RecordInvalid.new(@entry)
       end
 
+      if departments.any? { |d| !d.parent_id && !@entry.department_ids.include?(d.id) }
+        @entry.errors.add(:department_ids, "请选择科室下的二级病种")
+        raise ActiveRecord::RecordInvalid.new(@entry)
+      end
       if @entry.department_ids.sort != departments.map(&:id).sort
         @entry.departments = departments
         fields << "department_ids"

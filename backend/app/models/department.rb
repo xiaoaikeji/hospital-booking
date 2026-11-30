@@ -57,14 +57,11 @@ class Department < DirectoryEntry
       return
     end
 
-    seen = Set.new([ id ])
-    ancestor = parent_id
-    while ancestor
-      unless seen.add?(ancestor)
-        errors.add(:parent_id, "上级科室不能是自身或其下级科室")
-        return
-      end
-      ancestor = parents[ancestor]
+    if parents[parent_id] || (persisted? && children.exists?)
+      errors.add(:parent_id, "仅支持一级科室和二级病种")
+      return
     end
+
+    errors.add(:parent_id, "上级科室不能是自身") if parent_id == id
   end
 end

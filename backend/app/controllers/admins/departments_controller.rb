@@ -9,16 +9,15 @@ module Admins
     def list_scope(filters) = super.includes(:parent)
     def permitted_fields = super + [ :parent_id ]
 
+    def entry_label = (@entry&.parent_id ? "病种" : "科室")
+
     def entry_details
       { "上级科室" => @entry.parent&.name }
     end
 
     def form_options
-      departments = Department.ordered.to_a.index_by(&:id)
-      @parent_options = departments.values.filter_map do |department|
-        path = department.path_in(departments)
-        [ path.map(&:name).join(" / "), department.id ] unless @entry.id && path.any? { |ancestor| ancestor.id == @entry.id }
-      end
+      @parent_options = Department.where(parent_id: nil).where.not(id: @entry.id).ordered.pluck(:name, :id)
+      @parent_options.clear if @entry.persisted? && @entry.children.exists?
     end
   end
 end

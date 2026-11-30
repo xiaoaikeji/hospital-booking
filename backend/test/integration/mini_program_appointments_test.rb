@@ -21,6 +21,23 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     @selection = { doctor_id: @doctor.id, date: @day.iso8601, time_slot: "AM", mode: "slot", start_time: "09:00", end_time: "09:30" }
   end
 
+  test "disease booking validates its parent and keeps its name after the branch is hidden" do
+    diseases = [ @department, @other_department ].map { |root| Department.create!(name: "鼻炎", parent: root) }
+    @doctor.departments = diseases
+    submit(disease_id: diseases.last.id)
+    assert_response :unprocessable_content
+    assert_equal "department_unavailable", response.parsed_body.fetch("code")
+    submit(disease_id: diseases.first.id)
+    assert_response :created
+    number = response.parsed_body.fetch("order_no")
+    @department.update!(status: 0)
+    diseases.first.update!(name: "新病种名")
+    get api_mini_program_appointment_path(@mini_program.appid, number), headers: @owner_headers
+    assert_equal "演示全科 → 鼻炎", response.parsed_body.fetch("department_name")
+    submit(disease_id: diseases.first.id)
+    assert_response :unprocessable_content
+  end
+
   test "owning account and admin read the original snapshots after profile and directory edits and the visit end" do
     @owner.verify_mobile!("10000000001")
     hospital = Setting.create!(key: "hospital", settings: { "company_name" => "虚构门诊部", "address" => "示例路 1 号" })

@@ -122,7 +122,7 @@ module Admins
     def link_attributes(input, action)
       values = input.slice(:name, :link_type, :url, :sort_order).to_h
       values[:status] = input[:status] if action == :create && input.key?(:status)
-      values[:url] = nil if %w[none contact].include?(input[:link_type])
+      values[:url] = nil if %w[none contact hospital_route].include?(input[:link_type])
       values[:params] = {}
       if input[:link_type] == "miniprogram"
         @page_query = input[:page_query].to_s.strip

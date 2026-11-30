@@ -1,4 +1,5 @@
 <script setup>
+import { patientLabel } from '@/store/app-configuration.js'
 defineProps({ locked: Boolean, disabled: Boolean })
 
 const name = defineModel('name', { type: String, default: '' })
@@ -9,7 +10,7 @@ const age = defineModel('age', { type: String, default: '' })
 <template>
   <view>
     <view class="row"><view>姓名<text class="required">*</text></view>
-      <input v-model="name" :disabled="locked || disabled" :maxlength="100" aria-label="就诊人姓名" placeholder="请输入就诊人姓名" />
+      <input v-model="name" :disabled="locked || disabled" :maxlength="100" :aria-label="`${patientLabel}姓名`" :placeholder="`请输入${patientLabel}姓名`" />
     </view>
     <view class="row"><view>性别<text class="required">*</text></view>
       <text v-if="locked && sex === '未知'">未知</text>
@@ -18,7 +19,7 @@ const age = defineModel('age', { type: String, default: '' })
       </radio-group>
     </view>
     <view class="row"><view>年龄<text class="required">*</text></view>
-      <input v-model="age" :disabled="locked || disabled" type="number" :maxlength="3" aria-label="就诊人年龄" placeholder="请输入就诊人年龄" />
+      <input v-model="age" :disabled="locked || disabled" type="number" :maxlength="3" :aria-label="`${patientLabel}年龄`" :placeholder="`请输入${patientLabel}年龄`" />
     </view>
   </view>
 </template>

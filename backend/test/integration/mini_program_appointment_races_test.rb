@@ -38,6 +38,7 @@ class MiniProgramAppointmentRacesTest < ActionDispatch::IntegrationTest
       DoctorDepartment.where(doctor: doctor).delete_all
       doctor.destroy!
     end
+    @disease&.destroy!
     @departments&.each(&:destroy!)
     @second_program&.destroy!
     @mini_program&.destroy!
@@ -46,7 +47,9 @@ class MiniProgramAppointmentRacesTest < ActionDispatch::IntegrationTest
   test "different accounts and departments share the last paid seat" do
     enable_paid_bookings
     @doctors.first.schedules.sole.update!(capacity: 1)
-    results = race([ 0, draft(department_id: @departments.first.id) ], [ 1, draft(department_id: @departments.last.id) ])
+    @disease = Department.create!(name: "示例病种", parent: @departments.first)
+    @doctors.first.departments = [ @disease, @departments.last ]
+    results = race([ 0, draft(department_id: @departments.first.id, disease_id: @disease.id) ], [ 1, draft(department_id: @departments.last.id) ])
     assert_equal [ 201, 422 ], results.map(&:first).sort
     assert_equal "slot_full", results.find { |status, _body| status == 422 }.last.fetch("code")
     appointment = Appointment.where(doctor: @doctors.first, appointment_date: @day).sole

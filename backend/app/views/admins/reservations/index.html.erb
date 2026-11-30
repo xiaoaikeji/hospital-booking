@@ -31,8 +31,8 @@
     <%= form_with url: admins_reservations_path, method: :get, class: "row g-2 align-items-center w-100", html: { role: "search", aria: { label: "搜索预约" } } do |form| %>
       <% @filters.except(:q, :period, :date_range, :booking_time, :date_type, :doctor_id, :source_appid).each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
       <div class="col-12 col-xl-4">
-        <%= form.search_field :q, value: @filters[:q], class: "form-control", placeholder: "预约号 / 就诊人 / 电话 / 医生 / 科室",
-          aria: { label: "预约号 / 就诊人 / 电话 / 医生 / 科室" } %>
+        <%= form.search_field :q, value: @filters[:q], class: "form-control", placeholder: "预约号 / #{patient_label} / 电话 / 医生 / 科室",
+          aria: { label: "预约号 / #{patient_label} / 电话 / 医生 / 科室" } %>
       </div>
       <div class="col-12 col-sm-3 col-xl-2">
         <%= form.select :date_type, [["就诊日期", ""], ["下单日期", "created"]], { selected: @filters[:date_type] },

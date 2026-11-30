@@ -87,6 +87,7 @@ export const pageLinks = computed(() => {
 
 export const hospitalProfile = computed(() => appConfiguration.value?.hospital ?? {})
 export const consultation = computed(() => appConfiguration.value?.appointment ?? {})
+export const patientLabel = computed(() => appConfiguration.value?.appointment?.patient_label || '就诊人')
 export const bookingNotice = computed(() => appConfiguration.value?.appointment?.booking_notice ?? '')
 export const showUnscheduledDoctors = computed(() => appConfiguration.value?.appointment?.show_unscheduled_doctors ?? true)
 export const bookingSymptomsRequired = computed(() => appConfiguration.value?.appointment?.require_booking_remark ?? false)

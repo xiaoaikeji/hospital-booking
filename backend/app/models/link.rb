@@ -3,7 +3,7 @@ class Link < ApplicationRecord
   POSITIONS = { "home_banner" => "首页轮播", "profile_menu" => "我的菜单" }.freeze
   TYPES = {
     "none" => "仅展示", "page" => "内部页面", "tab" => "底部 Tab",
-    "webview" => "网页", "miniprogram" => "其他小程序", "contact" => "客服"
+    "webview" => "网页", "miniprogram" => "其他小程序", "contact" => "客服", "hospital_route" => "来院路线"
   }.freeze
   STATUSES = { "active" => "已启用", "disabled" => "已停用" }.freeze
   PAGE_DESTINATIONS = {
@@ -54,7 +54,8 @@ class Link < ApplicationRecord
     end
 
     case link_type
-    when "none", "contact"
+    when "none", "contact", "hospital_route"
+      errors.add(:link_type, "来院路线仅用于我的菜单") if banner? && link_type == "hospital_route"
       errors.add(:url, "当前点击行为无需填写链接") if url.present?
     when "page"
       errors.add(:url, "请选择支持的内部页面") unless PAGE_DESTINATIONS.key?(url)

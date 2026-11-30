@@ -81,7 +81,7 @@
   </div>
   <div class="col-lg-5">
     <section class="card h-100" aria-labelledby="reservation-patient-title">
-      <div class="card-header"><h2 class="card-title" id="reservation-patient-title">就诊人信息</h2></div>
+      <div class="card-header"><h2 class="card-title" id="reservation-patient-title"><%= patient_label %>信息</h2></div>
       <div class="card-body">
         <% patient_fields = {
           "姓名" => reservation.patient_name, "性别" => reservation.patient_sex, "年龄" => "#{reservation.patient_age} 岁",

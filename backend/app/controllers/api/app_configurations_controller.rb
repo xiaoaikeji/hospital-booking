@@ -65,7 +65,7 @@ module Api
       {
         departments: booking_departments.map do |department, depth|
           image_url = directory_image_url("departments", department)
-          { id: department.id.to_s, name: department.name, depth: depth,
+          { id: department.id.to_s, name: department.name, depth: depth, parent_id: department.parent_id&.to_s,
             icon: (department.name.each_grapheme_cluster.first unless image_url), image_url: image_url }
         end,
         doctors: serialize_booking_doctors(booking_doctors)

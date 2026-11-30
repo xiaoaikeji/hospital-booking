@@ -3,14 +3,16 @@ module Api
     private
 
     def booking_departments = @booking_departments ||= Department.booking_rows
-    def booking_department_ids = @booking_department_ids ||= booking_departments.map { |department, _| department.id.to_s }.to_set
+    def visible_categories = @visible_categories ||= booking_departments.map(&:first).index_by { |entry| entry.id.to_s }
     def booking_doctor_scope = Doctor.current.enabled.includes(:doctor_departments).with_attached_image
 
     def serialize_booking_doctors(doctors)
       doctors.map do |doctor|
-        department_ids = doctor.doctor_departments.map { |link| link.department_id.to_s }.select { |id| booking_department_ids.include?(id) }
+        categories = doctor.doctor_departments.filter_map { |link| visible_categories[link.department_id.to_s] }
+        department_ids = categories.map { |entry| (entry.parent_id || entry.id).to_s }.uniq
+        disease_ids = categories.filter_map { |entry| entry.id.to_s if entry.parent_id }
         doctor.slice(:name, :main_title, :good_in, :introduction, :display_on_homepage).merge(
-          id: doctor.id.to_s, fee: doctor.fee_in_yuan, department_ids: department_ids, image_url: directory_image_url("doctors", doctor)
+          id: doctor.id.to_s, fee: doctor.fee_in_yuan, department_ids: department_ids, disease_ids: disease_ids, image_url: directory_image_url("doctors", doctor)
         )
       end
     end

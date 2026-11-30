@@ -67,6 +67,11 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     assert_equal %w[link.create link.disable link.enable link.destroy], Log.where(target_type: "Link", target_id: override.id, status: "success").order(:id).pluck(:action)
     assert_equal %w[link.create link.reorder link.update], Log.where(target_type: "Link", target_id: common_two.id).order(:id).pluck(:action)
 
+    route = Link.create!(position: "profile_menu", name: "来院路线", link_type: "hospital_route", app: first)
+    assert_equal [ route.id ], ids(config(first), "profile_menu")
+    patch status_admins_page_link_path(route), params: { status: "disabled" }
+    assert_empty ids(config(first), "profile_menu")
+    assert_equal menu_items, ids(config(second), "profile_menu")
     first.update!(status: "disabled")
     get api_app_configuration_path(first.provider, first.appid)
     assert_response :forbidden
@@ -116,7 +121,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     end
 
     {
-      "none" => {}, "contact" => {}, "page" => { url: "/pages/ucenter/feedback" }, "tab" => { url: "/pages/booking/index" },
+      "none" => {}, "contact" => {}, "hospital_route" => {}, "page" => { url: "/pages/ucenter/feedback" }, "tab" => { url: "/pages/booking/index" },
       "webview" => { url: "https://example.com/guide" },
       "miniprogram" => { url: "pages/index/index", target_appid: "wx-target-app", page_query: "from=profile_menu&sort=recent" }
     }.each do |type, destination|
@@ -132,7 +137,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
 
   test "seeding twice keeps the original records and does not bring back deleted defaults" do
     load Rails.root.join("db/seeds.rb")
-    assert_equal [ 1, 4 ], Link.where(app_id: nil).group(:position).count.values_at("home_banner", "profile_menu")
+    assert_equal [ 1, 5 ], Link.where(app_id: nil).group(:position).count.values_at("home_banner", "profile_menu")
     assert Link.all.all? { |link| link.image.attached? }
 
     assert_no_difference [ "Link.count", "ActiveStorage::Blob.count" ] do

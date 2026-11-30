@@ -13,7 +13,9 @@ module Admins
 
     def index
       @filters = list_filters
-      @department_options = Department.where(id: list_scope.select(:department_id)).order(:name, :id).pluck(:id, :name).to_h
+      booked = Department.where(id: list_scope.select(:department_id))
+      root_ids = booked.select("COALESCE(parent_id, id)")
+      @department_options = Department.where(id: root_ids).order(:name, :id).pluck(:id, :name).to_h
       @doctor_options = Doctor.where(id: list_scope.select(:doctor_id)).order(:name, :id).pluck(:name, :id)
       ids = list_scope.distinct.pluck(:source_appid).sort
       names = App.where(appid: ids).pluck(:appid, :nickname).to_h
@@ -219,7 +221,10 @@ module Admins
       elsif dates
         records = records.where(appointment_date: dates)
       end
-      records = records.where(@filters.slice(:status, :department_id, :doctor_id, :source_appid))
+      records = records.where(@filters.slice(:status, :doctor_id, :source_appid))
+      if (department_id = @filters[:department_id])
+        records = records.where(department_id: Department.where(id: department_id).or(Department.where(parent_id: department_id)).select(:id))
+      end
       if @filters[:refund_status] == "requested"
         records = records.where("appointments.refund_data @> ?", { items: [ { status: "requested" } ] }.to_json)
       elsif @filters[:refund_status]

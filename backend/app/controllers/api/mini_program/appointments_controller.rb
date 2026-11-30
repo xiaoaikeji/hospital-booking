@@ -38,7 +38,7 @@ module Api
 
       def create
         attributes = params.expect(appointment: %i[
-          idempotency_key doctor_id department_id date time_slot mode start_time end_time
+          idempotency_key doctor_id department_id disease_id date time_slot mode start_time end_time
           patient_id patient_name patient_gender patient_age patient_mobile remark save_patient confirm_same_name
         ]).to_h
         result = with_current_user do
@@ -132,9 +132,10 @@ module Api
       end
 
       def detail(record)
+        settings = AppointmentSettings.new
         summary(record).merge(record.slice(*DETAIL_FIELDS), patient_sex: record.patient_sex,
           server_time: (Time.current.to_r * 1000).to_i, paid: record.paid_in_yuan,
-          can_return: record.patient_can_return?, can_cancel: record.pending_payment? && !record.payment_closing?,
+          return_hint: settings.return_hint, can_return: settings.enabled?("patient_returns_enabled") && record.patient_can_return?, can_cancel: record.pending_payment? && !record.payment_closing?,
           original_payment_app: original_payer?(record), refunds: record.refund_items.map { |item| refund_summary(item) })
       end
 

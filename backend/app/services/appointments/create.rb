@@ -22,7 +22,7 @@ module Appointments
 
       def initialize(code, **values)
         @code = code
-        super(MESSAGES.fetch(code) % values)
+        super((MESSAGES.fetch(code) % values).sub("就诊人") { AppointmentSettings.new.patient_label })
       end
     end
 
@@ -52,8 +52,15 @@ module Appointments
 
       doctor = Doctor.current.enabled.lock.find_by(id: @doctor_id)
       reject!(:selection_changed) unless doctor
-      department = doctor.departments.find_by(id: parse_id(@input["department_id"]))
-      reject!(:department_unavailable) unless department&.visible_in_booking?
+      department = Department.enabled.lock("FOR SHARE").find_by(id: parse_id(@input["department_id"]), parent_id: nil)
+      reject!(:department_unavailable) unless department
+      diseases = doctor.departments.enabled.where(parent_id: department.id)
+      if @input.key?("disease_id")
+        disease = diseases.lock("FOR SHARE").find_by(id: parse_id(@input["disease_id"]))
+        reject!(:department_unavailable) unless disease
+      elsif !doctor.departments.exists?(department.id) && !diseases.lock("FOR SHARE").first
+        reject!(:department_unavailable)
+      end
       reject!(:daily_limit) if @user.appointments.occupying.where(appointment_date: @date).count >= DAILY_LIMIT
 
       profile = patient || Patient.new(user: @user, name: @input["patient_name"], gender: @input["patient_gender"], age: @input["patient_age"])
@@ -86,7 +93,7 @@ module Appointments
           source_platform: @app.provider, source_appid: @app.appid,
           appointment_date: @date, time_slot: @selection.fetch(:time_slot),
           slot_label: slot_label, booking_start_at: @starts_at, booking_end_at: @ends_at,
-          doctor_name: doctor.name, department_name: department.name, hospital_snapshot: hospital,
+          doctor_name: doctor.name, department_name: [ department.name, disease&.name ].compact.join(" → "), hospital_snapshot: hospital,
           patient_name: profile.name, patient_gender: profile.gender, patient_age: profile.age,
           patient_mobile: contact, remark: remark,
           fee_cents: fee, payable_amount_cents: fee, **payment_attributes(payment)

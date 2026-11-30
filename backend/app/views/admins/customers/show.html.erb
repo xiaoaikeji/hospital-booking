@@ -17,9 +17,9 @@
 </section>
 
 <section class="card mb-3" aria-labelledby="customer-patients-title">
-  <div class="card-header"><h2 class="card-title" id="customer-patients-title">常用就诊人</h2></div>
+  <div class="card-header"><h2 class="card-title" id="customer-patients-title">常用<%= patient_label %></h2></div>
   <% if @patients.empty? %>
-    <%= render "admins/shared/list_empty", icon: :users, title: "暂无常用就诊人" %>
+    <%= render "admins/shared/list_empty", icon: :users, title: "暂无常用#{patient_label}" %>
   <% else %>
     <table class="table table-fixed table-vcenter card-table admin-list-table mb-0">
       <thead>
@@ -89,7 +89,7 @@
               <div class="fw-medium text-break">进入<%= identity.app_name.presence || identity.appid %></div>
               <div class="small text-secondary"><%= safe_entry_scene(log, identity) %></div>
             <% else %>
-              <div class="fw-medium"><%= Admins::RecordHistoryHelper::PATIENT_EVENTS.fetch(log.action) %> #<%= log.target_id %></div>
+              <div class="fw-medium"><%= Admins::RecordHistoryHelper::PATIENT_EVENTS.fetch(log.action).sub("就诊人") { patient_label } %> #<%= log.target_id %></div>
             <% end %>
           </div>
           <div class="col-auto"><%= render "admins/operation_logs/status", status: log.status %></div>

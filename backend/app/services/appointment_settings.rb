@@ -13,7 +13,7 @@ class AppointmentSettings
   REFUND_REVIEW_FIELD = "refund_requires_review"
   SWITCH_DEFAULTS = {
     "visit_reminder_enabled" => true, PHONE_FIELD => false, Schedule::NIGHT_SETTING => false, TIME_SLOT_FIELD => false,
-    REFUND_REVIEW_FIELD => true, **PUBLIC_SWITCH_DEFAULTS
+    "patient_returns_enabled" => true, REFUND_REVIEW_FIELD => true, **PUBLIC_SWITCH_DEFAULTS
   }.freeze
   NOTICE_FIELD = "booking_notice"
   CAPACITY_FIELD = "default_capacity"
@@ -32,7 +32,7 @@ class AppointmentSettings
   }.freeze
   TIME_DEFAULTS = {}.merge(*SHIFT_TIME_DEFAULTS.values).freeze
   CONSULT_FIELDS = %w[consult_corp_id consult_url].freeze
-  FIELDS = [ "visit_reminder_text", *CONSULT_FIELDS, *SWITCH_DEFAULTS.keys, NOTICE_FIELD, CAPACITY_FIELD, SLOT_CAPACITY_FIELD, *TIME_DEFAULTS.keys ].freeze
+  FIELDS = [ "patient_label", "return_hint", "visit_reminder_text", *CONSULT_FIELDS, *SWITCH_DEFAULTS.keys, NOTICE_FIELD, CAPACITY_FIELD, SLOT_CAPACITY_FIELD, *TIME_DEFAULTS.keys ].freeze
   STALE = "配置已变化，请核对当前设置后再保存"
   INVALID = "预约规则开关无效，请核对后再保存"
   INVALID_CAPACITY = "默认放号数必须为 1 到 2147483647 的整数"
@@ -56,6 +56,14 @@ class AppointmentSettings
   def night_enabled? = enabled?(Schedule::NIGHT_SETTING)
   def time_slot_booking? = enabled?(TIME_SLOT_FIELD)
   def refund_requires_review? = enabled?(REFUND_REVIEW_FIELD)
+  def patient_label = value("patient_label").presence || "就诊人"
+  def patient_fields(fields)
+    return fields unless (patient = fields["patient"])
+
+    fields.merge("patient" => patient.merge("label" => patient.fetch("label").sub("就诊人") { patient_label }))
+  end
+
+  def return_hint = value("return_hint")
   def booking_notice = value(NOTICE_FIELD)
   def default_capacity = parse_capacity(value(CAPACITY_FIELD)) || DEFAULT_CAPACITY
   def max_bookings_per_slot = parse_capacity(value(SLOT_CAPACITY_FIELD)) || DEFAULT_SLOT_CAPACITY
@@ -80,7 +88,7 @@ class AppointmentSettings
   end
 
   def public_values
-    PUBLIC_SWITCH_DEFAULTS.keys.index_with { |field| enabled?(field) }.merge(NOTICE_FIELD => booking_notice).merge(consultation.compact)
+    PUBLIC_SWITCH_DEFAULTS.keys.index_with { |field| enabled?(field) }.merge(NOTICE_FIELD => booking_notice, "patient_label" => patient_label).merge(consultation.compact)
   end
 
   def revision
@@ -115,6 +123,12 @@ class AppointmentSettings
           raise Invalid, INVALID_CONSULTATION
         end
         changes.merge!(values.reject { |field, v| value(field) == v })
+      end
+      %w[patient_label return_hint].each do |field|
+        next unless input.key?(field)
+
+        text = input[field].to_s.strip.presence
+        changes[field] = text unless text == value(field)
       end
       if input.key?(NOTICE_FIELD)
         notice = input[NOTICE_FIELD].to_s.gsub(/\r\n?/, "\n").strip.presence

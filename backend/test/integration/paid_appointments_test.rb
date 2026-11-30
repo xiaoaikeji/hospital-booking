@@ -774,6 +774,27 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal [ 2000, 1300 ], order.refund_items.sole.values_at("amount_cents", "payer_refund_cents")
   end
 
+  test "disabling patient returns rejects stale submissions but lets the hospital finish pending reviews" do
+    @doctor.update!(fee: 0)
+    order = book!
+    key = SecureRandom.uuid
+    get patient_path(order), headers: @headers
+    assert response.parsed_body.fetch("can_return")
+    set_allowed = ->(enabled) { @settings.update!(settings: @settings.settings.merge("patient_returns_enabled" => enabled)) }
+    set_allowed.call(false)
+    request_return(order, expected: :unprocessable_content)
+    assert_empty order.reload.refund_items
+    get patient_path(order), headers: @headers
+    assert_not response.parsed_body.fetch("can_return")
+    set_allowed.call(true)
+    request_return(order, key: key)
+    set_allowed.call(false)
+    request_return(order, key: key)
+    sign_in @operator
+    review(order, 1, "approve")
+    assert_equal "cancelled", order.reload.status
+  end
+
   test "free appointments still confirm and a free return only cancels the booking" do
     @doctor.update!(fee: 0)
     automatic_review

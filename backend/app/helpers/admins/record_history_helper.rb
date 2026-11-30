@@ -50,7 +50,7 @@ module Admins::RecordHistoryHelper
       Wechat::PaymentV3Client.diagnostic_details(log.details)[:reason] || "微信支付网关异常（历史详情已隐藏）"
     when "appointment.create"
       { "payment_unavailable" => "微信支付暂不可用", "write_failed" => "预约写入失败" }
-        .fetch(reason) { Appointments::Create::MESSAGES.stringify_keys.fetch(reason, "预约创建失败") }
+        .fetch(reason) { Appointments::Create::MESSAGES.stringify_keys.fetch(reason, "预约创建失败").sub("就诊人") { patient_label } }
     when "admin.create" then "控制台初始化管理员"
     end
   end

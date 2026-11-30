@@ -1,8 +1,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
-import { bookingDepartments, directoryDemoMode, findBookingDoctor } from '@/store/booking-directory.js'
-import { bookingNotice, bookingSymptomsRequired, displayFreeFeeWhenFeeIsZero, displayHospitalAddress, hospitalProfile, refreshAppConfiguration } from '@/store/app-configuration.js'
+import { bookingDiseases, bookingDepartments, directoryDemoMode, findBookingDoctor } from '@/store/booking-directory.js'
+import { patientLabel, bookingNotice, bookingSymptomsRequired, displayFreeFeeWhenFeeIsZero, displayHospitalAddress, hospitalProfile, refreshAppConfiguration } from '@/store/app-configuration.js'
 import { createAppointment, newAppointmentNo } from '@/mock/appointments.js'
 import { newBookingKey, submitAppointment } from '@/request/appointments.js'
 import { bindPhone, demoMode, readProfile, requestForUser, signedIn } from '@/store/session.js'
@@ -30,12 +30,15 @@ const departmentChoice = ref('')
 const departments = computed(() => fromDemo.value ? [] :
   bookingDepartments.value.filter(department => doctor.value?.department_ids.includes(department.id)))
 const sourceDepartment = computed(() => departments.value.find(department => department.id === bookingParams.value?.department_id))
+const disease = computed(() => bookingDiseases.value.find(entry => entry.id === bookingParams.value?.disease_id &&
+  entry.parent_id === sourceDepartment.value?.id && doctor.value?.disease_ids?.includes(entry.id)))
 const department = computed(() => sourceDepartment.value ||
-  (departments.value.length === 1 ? departments.value[0] : departments.value.find(item => item.id === departmentChoice.value)))
+  (departments.value.length === 1 && !bookingParams.value?.department_id ? departments.value[0] : departments.value.find(item => item.id === departmentChoice.value)))
 const departmentName = computed(() => fromDemo.value
   ? (bookingParams.value?.department === '1' ? doctor.value?.department : '')
-  : department.value?.name)
-const chooseDepartment = computed(() => departments.value.length > 1 && !sourceDepartment.value)
+  : [department.value?.name, disease.value?.name].filter(Boolean).join(' → '))
+const chooseDepartment = computed(() => !bookingParams.value?.disease_id && !sourceDepartment.value &&
+  (departments.value.length > 1 || (departments.value.length && !!bookingParams.value?.department_id)))
 const departmentIndex = computed(() => Math.max(0, departments.value.findIndex(item => item.id === departmentChoice.value)))
 function setDepartment(event) {
   departmentChoice.value = departments.value[Number(event.detail.value)]?.id || ''
@@ -159,13 +162,13 @@ async function choosePatient(id = '') {
   if (id && id === patientId.value) return
   if (symptoms.value.trim()) {
     const result = await uni.showModal({
-      title: '切换就诊人', content: '切换就诊人将清空已填写的症状描述。',
+      title: `切换${patientLabel.value}`, content: `切换${patientLabel.value}将清空已填写的症状描述。`,
       cancelText: '保留原文', confirmText: '切换',
     })
     if (!result.confirm || !signedIn.value) return
   }
   const patient = patients.value.find(item => item.id === id)
-  if (id && !patient) return notify('未找到该就诊人，请重新选择')
+  if (id && !patient) return notify(`未找到该${patientLabel.value}，请重新选择`)
   patientId.value = id
   fillPatient(patient)
   symptoms.value = ''
@@ -314,9 +317,10 @@ async function confirmBooking() {
         await submitDemoBooking()
       } else {
         if (!pendingBooking.value) {
+          if (bookingParams.value?.disease_id && !disease.value) return notify('该病种已不可预约，请重新选择')
           if (!department.value) return notify('请选择科室')
           pendingBooking.value = {
-            ...selectionData(selection), department_id: department.value.id, idempotency_key: newBookingKey(),
+            ...selectionData(selection), department_id: department.value.id, disease_id: disease.value?.id, idempotency_key: newBookingKey(),
             patient_id: patientId.value || undefined, patient_name: name.value,
             patient_gender: ['未知', '男', '女'].indexOf(sex.value), patient_age: Number(age.value),
             patient_mobile: phone.value, remark: symptoms.value, save_patient: savePatient.value,
@@ -362,7 +366,7 @@ async function submitRealBooking(revision) {
     pendingBooking.value = null
     if (revision !== visibilityRevision || !signedIn.value) return
     const { confirm } = await uni.showModal({
-      title: '同名就诊人', content: error.message, cancelText: '返回核对', confirmText: '继续预约',
+      title: `同名${patientLabel.value}`, content: error.message, cancelText: '返回核对', confirmText: '继续预约',
     })
     if (!confirm || revision !== visibilityRevision || !signedIn.value) return
     pendingBooking.value = { ...draft, confirm_same_name: true }
@@ -436,12 +440,12 @@ async function handleBookingError(error) {
         <view class="booking-notice-text">{{ bookingNotice }}</view>
       </view>
       <view class="panel patient">
-        <view class="panel-title">添加就诊人信息
-          <text v-if="patients.length || patientsError" class="choose-patient" aria-role="button" :aria-disabled="formLocked" @tap="openPatientPicker">选择就诊人 ›</text>
+        <view class="panel-title">添加{{ patientLabel }}信息
+          <text v-if="patients.length || patientsError" class="choose-patient" aria-role="button" :aria-disabled="formLocked" @tap="openPatientPicker">选择{{ patientLabel }} ›</text>
         </view>
         <PatientFields v-model:name="name" v-model:sex="sex" v-model:age="age" :locked="!!patientId" :disabled="formLocked" />
         <checkbox-group v-if="!patientId" class="save-patient" @change="savePatient = !!$event.detail.value.length">
-          <label><checkbox value="save" :checked="savePatient" :disabled="formLocked" color="#5ba7e5" />保存为常用就诊人</label>
+          <label><checkbox value="save" :checked="savePatient" :disabled="formLocked" color="#5ba7e5" />保存为常用{{ patientLabel }}</label>
         </checkbox-group>
         <view class="symptoms">症状描述<text v-if="bookingSymptomsRequired" class="required">*</text>
           <view v-if="picking || choosingPatient" class="description">{{ symptoms }}</view>

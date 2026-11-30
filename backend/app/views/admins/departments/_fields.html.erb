@@ -1,8 +1,8 @@
 <div class="row g-3">
-  <div class="col-md-6"><%= render "admins/directory_entries/name_field", form: f, label: "科室名称" %></div>
+  <div class="col-md-6"><%= render "admins/directory_entries/name_field", form: f, label: "科室或病种名称" %></div>
   <div class="col-md-6">
     <%= f.label :parent_id, "上级科室", class: "form-label" %>
-    <%= f.select :parent_id, @parent_options, { include_blank: "无（顶级科室）" },
+    <%= f.select :parent_id, @parent_options, { include_blank: "无（一级科室）" },
       class: admin_field_class(@entry, :parent_id, "form-select"), data: { enhanced_select: "single" },
       aria: { describedby: ("parent_id-error" if @entry.errors[:parent_id].any?) } %>
     <%= admin_field_errors(@entry, :parent_id) %>

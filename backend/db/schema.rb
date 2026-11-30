@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_110200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -91,7 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_100000) do
     t.integer "daily_number"
     t.datetime "deleted_at", precision: nil
     t.bigint "department_id", null: false
-    t.string "department_name", limit: 200, null: false
+    t.string "department_name", limit: 203, null: false
     t.bigint "discount_cents", default: 0, null: false
     t.bigint "doctor_id", null: false
     t.string "doctor_name", limit: 100, null: false
@@ -254,7 +254,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_100000) do
     t.text "url"
     t.index ["app_id", "position", "status", "sort_order", "id"], name: "index_links_on_app_position_status_and_order"
     t.check_constraint "jsonb_typeof(params) = 'object'::text", name: "links_params_object"
-    t.check_constraint "link_type::text = ANY (ARRAY['none'::character varying, 'page'::character varying, 'tab'::character varying, 'webview'::character varying, 'miniprogram'::character varying, 'contact'::character varying]::text[])", name: "links_type_valid"
+    t.check_constraint "(link_type::text = ANY (ARRAY['none'::character varying, 'page'::character varying, 'tab'::character varying, 'webview'::character varying, 'miniprogram'::character varying, 'contact'::character varying]::text[])) OR link_type::text = 'hospital_route'::text AND \"position\"::text = 'profile_menu'::text", name: "links_type_valid"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'disabled'::character varying]::text[])", name: "links_status_valid"
   end
 

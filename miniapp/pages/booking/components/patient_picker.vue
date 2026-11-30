@@ -1,4 +1,5 @@
 <script setup>
+import { patientLabel } from '@/store/app-configuration.js'
 import { computed, ref } from 'vue'
 
 const props = defineProps({
@@ -15,11 +16,11 @@ const hasChoice = computed(() => props.patients.some(patient => patient.id === c
 <template>
   <view class="mask">
     <view class="backdrop" @tap="emit('cancel')" @touchmove.stop.prevent />
-    <view class="sheet" aria-role="dialog" aria-label="选择就诊人">
-      <view class="sheet-title">选择就诊人</view>
+    <view class="sheet" aria-role="dialog" :aria-label="`选择${patientLabel}`">
+      <view class="sheet-title">选择{{ patientLabel }}</view>
       <view v-if="loadError" class="status" aria-role="button" @tap="emit('retry')">名单读取失败，点此重试</view>
-      <view v-else-if="loading" class="status">正在读取常用就诊人…</view>
-      <view v-else-if="!patients.length" class="status">暂无常用就诊人</view>
+      <view v-else-if="loading" class="status">正在读取常用{{ patientLabel }}…</view>
+      <view v-else-if="!patients.length" class="status">暂无常用{{ patientLabel }}</view>
       <scroll-view scroll-y class="list">
         <view v-for="patient in patients" :key="patient.id" class="patient">
           <view class="select-patient" aria-role="button" @tap="choice = patient.id">
@@ -29,7 +30,7 @@ const hasChoice = computed(() => props.patients.some(patient => patient.id === c
           <button class="edit" hover-class="none" @tap="emit('edit', patient.id)">编辑</button>
         </view>
       </scroll-view>
-      <button class="add" @tap="emit('add')">＋ 新增就诊人</button>
+      <button class="add" @tap="emit('add')">＋ 新增{{ patientLabel }}</button>
       <view class="actions">
         <button class="cancel" @tap="emit('cancel')">取消</button>
         <button class="confirm" :disabled="!hasChoice" @tap="emit('confirm', choice)">确定</button>

@@ -6,7 +6,7 @@
 <% filter_url = ->(changes) { directory_path(**@filters.merge(changes).compact) } %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: entry_title, icon: entry_icon } do %>
   <% if editable %>
-    <%= link_to new_polymorphic_path([:admins, entry_model]), class: "btn btn-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :plus %>新增<%= entry_label %><% end %>
+    <%= link_to new_polymorphic_path([:admins, entry_model]), class: "btn btn-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :plus %>新增<%= doctor ? entry_label : "科室或病种" %><% end %>
     <% if doctor %>
       <button type="button" class="btn btn-outline-secondary text-nowrap" data-bs-toggle="modal" data-bs-target="#doctor-schedule-export">
         <%= render "layouts/admins/icon", name: :export %>导出排班
@@ -36,7 +36,7 @@
       <thead>
         <tr>
           <th scope="col" class="list-column-id px-2">ID</th>
-          <th scope="col" class="px-2"><%= doctor ? "医生姓名" : "科室名称" %></th>
+          <th scope="col" class="px-2"><%= doctor ? "医生姓名" : "科室或病种" %></th>
           <%= render "#{controller_path}/columns", entry: nil %>
           <th scope="col" class="directory-order px-2">排序</th>
           <th scope="col" class="list-column-status px-2">状态</th>
@@ -126,7 +126,7 @@
     <% end %>
     <%= render "admins/shared/confirmation_modal", modal_id: "#{form_id}-confirmation", form_id: form_id,
       color: "warning", title: "停用#{entry_label}", context: entry.name,
-      description: (doctor ? "停用后，该医生将在小程序隐藏。" : "停用后，该科室及其下级科室将在小程序隐藏。"),
+      description: (doctor ? "停用后，该医生将在小程序隐藏。" : (entry.parent_id ? "停用后，小程序将隐藏该病种入口。" : "停用后，小程序将隐藏该科室及其病种入口。")),
       cancel_icon: :close, confirm_icon: :alert, confirm_label: "确认停用" %>
   <% end %>
   <% if doctor && editable %>

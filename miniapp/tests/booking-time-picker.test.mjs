@@ -53,6 +53,7 @@ async function openForm(initial = days(night(4)), { departmentIds = ['1'], sourc
     return true
   }
   const form = bookingForm.runInNewContext({
+    patientLabel: ref('就诊人'), bookingDiseases: ref([]),
     ref, computed,
     watch() {},
     onLoad(handler) { mount = handler },

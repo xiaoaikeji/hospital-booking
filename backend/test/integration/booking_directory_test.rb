@@ -8,7 +8,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     @mini_program = App.create!(provider: "wechat", app_type: "mini_program", appid: "directory-test", status: "active")
   end
 
-  test "a new department can be selected along with another department and the doctor keeps a single fee" do
+  test "same named diseases under different departments keep a single doctor and fee" do
     get new_admins_department_path
     assert_response :success
     assert_select "input[name='department[position][]']", count: 0
@@ -19,10 +19,11 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     assert_select "td", text: /耳鼻喉科/
 
     department = Department.find_by!(name: "耳鼻喉科")
-    other = Department.create!(name: "五官门诊")
+    department = Department.create!(name: "鼻炎", parent: department)
+    other = Department.create!(name: "鼻炎", parent: Department.create!(name: "五官门诊"))
     get new_admins_doctor_path
     assert_response :success
-    assert_select "select[name='doctor[department_ids][]'] option[value=?]", department.id.to_s, text: "耳鼻喉科"
+    assert_select "select[name='doctor[department_ids][]'] option[value=?]", department.id.to_s, text: "耳鼻喉科 / 鼻炎"
     post admins_doctors_path, params: { doctor: { name: "张医生", main_title: "主治医师", good_in: "耳鼻喉常见病",
       introduction: "门诊医生", fee: "20.00", department_ids: [ "", department.id.to_s, other.id.to_s ],
       image: fixture_file_upload("storage.png", "image/png") } }
@@ -47,7 +48,8 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     assert_includes directory.fetch("departments").pluck("id"), department.id.to_s
     published = directory.fetch("doctors").sole
     assert_equal [ "张医生", "20", true ], published.values_at("name", "fee", "display_on_homepage")
-    assert_equal [ department.id.to_s, other.id.to_s ].sort, published.fetch("department_ids").sort
+    assert_equal [ department.parent_id.to_s, other.parent_id.to_s ].sort, published.fetch("department_ids").sort
+    assert_equal [ department.id.to_s, other.id.to_s ].sort, published.fetch("disease_ids").sort
     image_path = URI(published.fetch("image_url")).path
     get image_path
     assert_response :success
@@ -109,6 +111,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
 
   test "the sixth doctor cannot be enabled until an existing doctor has been stopped" do
     department = Department.create!(name: "耳鼻喉科")
+    department = Department.create!(name: "鼻炎", parent: department)
     doctors = Doctor::ENABLED_LIMIT.times.map { |i| Doctor.create!(name: "医师 #{i + 1}", departments: [ department ]) }
     assert_no_difference -> { Doctor.count } do
       post admins_doctors_path, params: { doctor: { name: "第六位", department_ids: [ department.id ] } }
@@ -137,7 +140,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     child = Department.create!(name: "耳鼻喉科", parent: top)
     patch admins_department_path(top), params: { department: { parent_id: child.id } }
     assert_response :unprocessable_content
-    assert_select "#parent_id-error", text: /不能是自身或其下级科室/
+    assert_select "#parent_id-error", text: /仅支持一级科室和二级病种/
     assert_nil top.reload.parent_id
     assert_equal [ "failed" ], Log.where(action: "department.update", target_id: top.id).pluck(:status)
   end
@@ -172,9 +175,8 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
 
   test "department visibility follows the status of each department and its ancestors" do
     root = Department.create!(name: "门诊部", sort_order: 10, position: [])
-    parent = Department.create!(name: "五官科", parent: root)
-    child = Department.create!(name: "耳鼻喉科", parent: parent, sort_order: 3, position: [ "index" ])
-    sibling = Department.create!(name: "口腔科", parent: parent, sort_order: 4)
+    child = Department.create!(name: "鼻炎", parent: root, sort_order: 3, position: [ "index" ])
+    sibling = Department.create!(name: "咽炎", parent: root, sort_order: 4)
     other = Department.create!(name: "眼科", sort_order: 1, icon: "眼")
     doctor = Doctor.create!(name: "张医生", departments: [ child, other ], display_on_homepage: false)
     config_path = api_app_configuration_path(@mini_program.provider, @mini_program.appid)
@@ -184,10 +186,17 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     get config_path
     directory = response.parsed_body.fetch("directory")
     departments = directory.fetch("departments")
-    assert_equal [ other.id, root.id, parent.id, child.id, sibling.id ].map(&:to_s), departments.pluck("id")
-    assert_equal [ 0, 0, 1, 2, 2 ], departments.pluck("depth")
+    assert_equal [ other.id, root.id, child.id, sibling.id ].map(&:to_s), departments.pluck("id")
+    assert_equal [ 0, 0, 1, 1 ], departments.pluck("depth")
     assert_equal "眼", directory.dig("departments", 0, "icon")
     assert_not directory.dig("doctors", 0, "display_on_homepage")
+    doctor.departments << sibling
+    get api_mini_program_doctors_path(@mini_program.appid), params: { department_id: root.id }
+    row = response.parsed_body.fetch("doctors").sole
+    assert_equal [ root.id, other.id ].sort, row.fetch("department_ids").map(&:to_i).sort
+    assert_equal [ child.id, sibling.id ].sort, row.fetch("disease_ids").map(&:to_i).sort
+    post admins_departments_path, params: { department: { name: "三级", parent_id: child.id } }
+    assert_response :unprocessable_content
     image_path = URI(departments.find { |entry| entry["id"] == child.id.to_s }.fetch("image_url")).path
     get image_path
     assert_response :success
@@ -195,7 +204,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     patch status_admins_department_path(sibling), params: { status: 0 }
     assert_redirected_to admins_departments_path
     get config_path
-    assert_equal [ other.id, root.id, parent.id, child.id ].map(&:to_s), response.parsed_body.dig("directory", "departments").pluck("id")
+    assert_equal [ other.id, root.id, child.id ].map(&:to_s), response.parsed_body.dig("directory", "departments").pluck("id")
 
     patch status_admins_department_path(root), params: { status: 0 }
     assert_redirected_to admins_departments_path
@@ -209,7 +218,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
 
     patch status_admins_department_path(root), params: { status: 1 }
     get config_path
-    assert_equal [ other.id, root.id, parent.id, child.id ].map(&:to_s), response.parsed_body.dig("directory", "departments").pluck("id")
+    assert_equal [ other.id, root.id, child.id ].map(&:to_s), response.parsed_body.dig("directory", "departments").pluck("id")
     assert_not sibling.reload.enabled?
     get image_path
     assert_response :success
@@ -318,6 +327,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
       browser.post admins_departments_path, params: { department: { name: "运营创建" } }
       assert_equal 303, browser.response.status
       department = Department.find_by!(name: "运营创建")
+      department = Department.create!(name: "运营病种", parent: department)
       browser.post admins_doctors_path, params: { doctor: { name: "运营医生", fee: "20", department_ids: [ department.id ] } }
       assert_equal 303, browser.response.status
       doctor = Doctor.find_by!(name: "运营医生")

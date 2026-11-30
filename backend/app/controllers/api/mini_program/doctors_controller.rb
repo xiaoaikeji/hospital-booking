@@ -12,7 +12,9 @@ module Api
         doctors = doctors.named_like(query) if query
 
         if (department_id = params[:department_id]).present?
-          doctors = booking_department_ids.include?(department_id) ? doctors.in_department(department_id) : doctors.none
+          category = visible_categories[department_id]
+          ids = visible_categories.values.select { |entry| entry.parent_id == category.id || entry.id == category.id }.map(&:id) if category
+          doctors = category ? doctors.in_department(ids) : doctors.none
         end
 
         pagination, rows = pagy(:offset, doctors.by_fee(params[:sort]).ordered, limit: 20)

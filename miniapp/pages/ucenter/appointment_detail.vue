@@ -1,4 +1,5 @@
 <script setup>
+import { patientLabel } from '@/store/app-configuration.js'
 import { computed, ref, watch } from 'vue'
 import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import { allowedActions, updateAppointment } from '@/mock/appointments.js'
@@ -98,6 +99,7 @@ const subtitle = computed(() => {
 })
 const prompt = computed(() => {
   const copy = dialogs[dialog.value]
+  if (dialog.value === 'refund' && item.value?.returnHint) return { ...copy, copy: item.value.returnHint }
   if (!demoMode && dialog.value === 'refund' && item.value?.fee === '0') {
     return { ...copy, copy: '确定申请退号吗？可在预约详情查看办理结果。' }
   }
@@ -220,7 +222,7 @@ function viewRecords() {
         <view class="section-title">门诊服务</view>
         <view class="row"><text>预约医生</text>{{ item.doctor }}</view>
         <view class="row"><text>科室</text>{{ item.department }}</view>
-        <view class="row"><text>就诊人</text><view>{{ item.patient.name }}<text v-if="!demoMode" class="patient-meta"> · {{ item.patient.sex }} · {{ item.patient.age }} 岁</text></view></view>
+        <view class="row"><text>{{ patientLabel }}</text><view>{{ item.patient.name }}<text v-if="!demoMode" class="patient-meta"> · {{ item.patient.sex }} · {{ item.patient.age }} 岁</text></view></view>
         <view class="row"><text>本次联系电话</text>{{ item.phone }}</view>
         <view class="row"><text>预约日期</text>{{ item.date }}</view>
         <view class="row"><text>预约时段</text>{{ item.slot }}</view>

@@ -33,6 +33,10 @@ module Appointments
             next active.fetch("id")
           end
         end
+        unless staff?
+          settings = AppointmentSettings.new(lock: "FOR SHARE")
+          raise Appointment::InvalidOperation, "医院已关闭患者自行退号，请联系医院" unless settings.enabled?("patient_returns_enabled")
+        end
         check_confirmation!(confirmed_available, kind) if staff?
         cents = request_amount!(kind, amount)
         explanation = checked_note(reason, required: staff?)
@@ -48,7 +52,7 @@ module Appointments
         if kind == "cancel" && @appointment.status == "confirmed"
           attributes = { status: "cancel_requested", cancel_requested_at: Time.current }
         end
-        auto = staff? || !AppointmentSettings.new(lock: "FOR SHARE").refund_requires_review?
+        auto = staff? || !settings.refund_requires_review?
         attributes.merge!(approve!(item)) if auto
         @appointment.write_refunds!(items, **attributes)
         event!(staff? ? "hospital_refund" : "refund_request", item, automatic: auto, outcome: item.fetch("status"))

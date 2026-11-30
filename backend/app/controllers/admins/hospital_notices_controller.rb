@@ -110,7 +110,7 @@ module Admins
       @source = HospitalNoticeTemplate.find(params[:copy_id]) if action_name == "new" && params[:copy_id].present?
       @kind = @template&.event || @source&.event || params[:event].presence || "appointment_confirmed"
       raise ActiveRecord::RecordNotFound unless Appointments::GroupNotice::EVENTS.key?(@kind)
-      @variable_fields = Notifications::EventCatalog.fetch(@kind).fetch("fields")
+      @variable_fields = AppointmentSettings.new.patient_fields(Notifications::EventCatalog.fetch(@kind).fetch("fields"))
     end
 
     def input

@@ -5,6 +5,7 @@ const props = defineProps({
   doctor: { type: Object, required: true },
   date: { type: String, default: '' },
   department: Boolean,
+  diseaseId: { type: String, default: '' },
   departmentId: { type: String, default: '' },
   demo: Boolean,
   unscheduled: Boolean,
@@ -13,7 +14,7 @@ const props = defineProps({
 
 function open(target) {
   openBooking(target, { id: props.doctor.id, date: props.date, department: props.department,
-    department_id: props.departmentId, demo: props.demo })
+    department_id: props.departmentId, disease_id: props.diseaseId, demo: props.demo })
 }
 </script>
 

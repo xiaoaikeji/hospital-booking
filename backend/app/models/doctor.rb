@@ -25,7 +25,7 @@ class Doctor < DirectoryEntry
   end
 
   def department_names
-    departments.sort_by { |department| [ department.sort_order, department.id ] }.map(&:name).join("、")
+    departments.sort_by { |entry| [ entry.sort_order, entry.id ] }.map { |entry| [ entry.parent&.name, entry.name ].compact.join(" → ") }.join("、")
   end
 
   private

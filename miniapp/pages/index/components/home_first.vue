@@ -4,7 +4,7 @@ import { directoryDemoMode, homepageDoctors as doctors } from '@/store/booking-d
 import { bookingMode } from '@/pages/booking/booking-mode.js'
 import { switchFromHomeCard } from '@/utils/guest-tab.js'
 import { openBooking } from '@/utils/booking-navigation.js'
-import { clinics } from '@/mock/clinics.js'
+import { bookingDepartments } from '@/store/booking-directory.js'
 import { appName, bookingNotice, hospitalProfile, pageLinks } from '@/store/app-configuration.js'
 import { callHospital } from '@/utils/call-hospital.js'
 import { entries } from '../home-first-mock.js'
@@ -86,12 +86,13 @@ function openEntry(entry) {
         <text>联系电话</text><text class="phone-number">{{ homePhone }}</text>
       </button>
 
-      <view class="clinics-section">
-        <text class="section-title">专病门诊</text>
+      <view v-if="bookingDepartments.length" class="clinics-section">
+        <text class="section-title">科室</text>
         <view class="clinic-grid">
-          <view v-for="clinic in clinics" :key="clinic.icon" class="clinic-item"
-            aria-role="link" :aria-label="clinic.name" @tap="openBooking('schedule', { clinic: clinic.icon })">
-            <image class="clinic-icon" :src="'/static/home/' + clinic.icon + '.svg'" mode="aspectFit" />
+          <view v-for="clinic in bookingDepartments" :key="clinic.id" class="clinic-item"
+            aria-role="link" :aria-label="clinic.name" @tap="openBooking('schedule', { department_id: clinic.id })">
+            <image v-if="clinic.image_url" class="clinic-icon" :src="clinic.image_url" mode="aspectFit" />
+            <text v-else class="clinic-icon clinic-initial">{{ clinic.icon || Array.from(clinic.name)[0] }}</text>
             <text class="clinic-name">{{ clinic.name }}</text>
           </view>
         </view>
@@ -211,10 +212,11 @@ function openEntry(entry) {
 .entry-experts { background: #fdfaf3; }
 .clinics-section { margin-top: 32rpx; }
 .section-title { display: block; padding-left: 22rpx; font-size: 28rpx; line-height: 42rpx; }
-.clinic-grid { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 19rpx; }
-.clinic-item { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 143rpx; }
+.clinic-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 19rpx; }
+.clinic-item { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 143rpx; }
 .clinic-icon { width: 61rpx; height: 61rpx; margin-top: 9rpx; }
-.clinic-name { margin-top: 14rpx; font-size: 24rpx; line-height: 38rpx; }
+.clinic-initial { color: #62a7db; text-align: center; line-height: 61rpx; font-size: 38rpx; }
+.clinic-name { max-width: 100%; overflow-wrap: anywhere; text-align: center; margin-top: 14rpx; font-size: 24rpx; line-height: 38rpx; }
 .doctors-section { margin-top: 14rpx; }
 .doctors-heading { display: flex; align-items: center; justify-content: space-between; }
 .doctors-more { color: #999; font-size: 21rpx; line-height: 36rpx; padding-right: 8rpx; }

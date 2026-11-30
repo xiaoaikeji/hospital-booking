@@ -1,6 +1,8 @@
 module AdminsHelper
   LOG_ACTIONS = Log::OPERATION_EVENTS.to_h { |(_category, action), label| [ action, label ] }.freeze
 
+  def patient_label = @patient_label ||= AppointmentSettings.new.patient_label
+
   def system_settings_pages
     return [] unless current_admin&.super_admin?
 

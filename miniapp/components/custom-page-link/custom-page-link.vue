@@ -1,4 +1,5 @@
 <script setup>
+import { openHospitalLocation } from '@/utils/hospital-location.js'
 import { openPageLink } from '@/utils/page-link.js'
 
 defineOptions({ options: { virtualHost: true } })
@@ -7,7 +8,7 @@ const props = defineProps({ link: { type: Object, required: true } })
 
 <template>
   <hospital-consultation v-if="link.link_type === 'contact'" :label="link.name"><slot /></hospital-consultation>
-  <view v-else class="page-link" :aria-role="link.link_type === 'none' ? undefined : 'link'" @tap="openPageLink(props.link)">
+  <view v-else class="page-link" :aria-role="link.link_type === 'none' ? undefined : 'link'" @tap="link.link_type === 'hospital_route' ? openHospitalLocation() : openPageLink(props.link)">
     <slot />
   </view>
 </template>

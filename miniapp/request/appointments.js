@@ -86,6 +86,7 @@ function appointmentRecord(record, orderNo) {
     canPay: record.can_pay,
     originalPaymentApp: record.original_payment_app,
     canReturn: record.can_return,
+    returnHint: record.return_hint,
     canCancel: record.can_cancel,
     paid: record.paid,
     refundStatus: record.refund_status,
