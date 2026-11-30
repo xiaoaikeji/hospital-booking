@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
 import { bookingStatus, listAppointments, nextChangeAt, statusLabels } from '@/mock/appointments.js'
-import { loadAppointments } from '@/request/appointments.js'
+import { loadAppointmentPage, loadAppointments } from '@/request/appointments.js'
 import { demoMode, profile, signedIn } from '@/store/session.js'
 
 export function recordStatus(record, now) {
@@ -17,8 +17,12 @@ export function useAppointmentRecords(orderNo) {
   const now = ref(Date.now())
   const error = ref('')
   const loading = ref(signedIn.value)
+  const hasMore = ref(false)
+  const loadingMore = ref(false)
+  let page = 1
   let timer
   let revision = 0
+  let visible = false
 
   function updateClock() {
     clearTimeout(timer)
@@ -28,7 +32,32 @@ export function useAppointmentRecords(orderNo) {
       : (orderNo && records.value[0]?.status === 'pending_payment' ? now.value + 1000 : Infinity)
     if (Number.isFinite(next)) timer = setTimeout(updateClock, next - now.value)
   }
+  async function getPage(number) {
+    if (!demoMode) return loadAppointmentPage(number)
+    const all = listAppointments(profile.value?.user_no)
+    return { rows: all.slice((number - 1) * 20, number * 20), more: all.length > number * 20 }
+  }
+  async function more() {
+    if (loading.value || loadingMore.value || !hasMore.value) return
+    const started = revision
+    loadingMore.value = true
+    try {
+      const result = await getPage(page + 1)
+      if (started !== revision) return
+      page++
+      const seen = new Set(records.value.map(row => row.no))
+      records.value.push(...result.rows.filter(row => !seen.has(row.no)))
+      hasMore.value = result.more
+    } catch {
+      if (started === revision) uni.showToast({ title: '读取失败，请重试', icon: 'none' })
+    } finally {
+      if (started === revision) loadingMore.value = false
+    }
+  }
   async function refresh() {
+    hasMore.value = false
+    loadingMore.value = false
+    page = 1
     const started = ++revision
     if (!signedIn.value) {
       loading.value = false
@@ -37,10 +66,12 @@ export function useAppointmentRecords(orderNo) {
     if (!records.value.length) loading.value = true
     try {
       const number = orderNo?.value
-      const rows = demoMode
-        ? listAppointments(profile.value?.user_no).filter(row => !orderNo || row.no === number)
-        : (!orderNo || number ? await loadAppointments(number) : [])
+      const result = orderNo ? null : await getPage(1)
+      const rows = result ? result.rows : demoMode
+        ? listAppointments(profile.value?.user_no).filter(row => row.no === number)
+        : (number ? await loadAppointments(number) : [])
       if (started !== revision) return
+      hasMore.value = result?.more === true
       records.value = rows
       error.value = ''
     } catch (failure) {
@@ -65,15 +96,17 @@ export function useAppointmentRecords(orderNo) {
     revision++
     clearTimeout(timer)
   }
-  watch(signedIn, active => {
-    if (active) return
+  watch([signedIn, () => profile.value?.user_no], ([active, owner], [, previousOwner]) => {
+    if (active && (!previousOwner || owner === previousOwner)) return
     stop()
+    hasMore.value = false
     records.value = []
     error.value = ''
     loading.value = false
+    if (visible && active) refresh()
   }, { flush: 'sync' })
-  onShow(refresh)
-  onHide(stop)
+  onShow(() => { visible = true; refresh() })
+  onHide(() => { visible = false; stop() })
   onUnload(stop)
-  return { records, now, error, loading, refresh, replace }
+  return { records, now, error, loading, refresh, replace, hasMore, loadingMore, more }
 }

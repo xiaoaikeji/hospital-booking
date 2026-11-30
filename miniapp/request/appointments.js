@@ -14,6 +14,12 @@ export async function submitAppointment(appointment) {
   return result
 }
 
+export async function loadAppointmentPage(page) {
+  const result = await requestForUser('appointments', { expectedStatus: 200, data: { page } })
+  if (!Array.isArray(result?.appointments)) throw new Error('暂时无法读取预约记录')
+  return { rows: result.appointments.map(row => appointmentRecord(row)), more: result.has_more === true }
+}
+
 export async function loadAppointments(orderNo) {
   const path = orderNo ? 'appointments/' + encodeURIComponent(orderNo) : 'appointments'
   const result = await requestForUser(path, { expectedStatus: 200 })
@@ -67,6 +73,7 @@ function appointmentRecord(record, orderNo) {
     fee: record.fee,
     patient: { name: record.patient_name, sex: record.patient_sex, age: record.patient_age },
     phone: record.patient_mobile,
+    hospital: record.hospital_snapshot,
     address: record.hospital_snapshot?.address,
     symptoms: record.remark,
     paymentStatus: record.payment_status,

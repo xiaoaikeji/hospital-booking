@@ -60,6 +60,7 @@ function book() {
           <view v-if="nextShiftText" class="description"><text class="next-shift-label">最近可约</text>{{ nextShiftText }}</view>
         </view>
       </view>
+      <hospital-consultation><view class="consult-entry">在线咨询</view></hospital-consultation>
       <button class="book" hover-class="none" @tap="book">立即预约</button>
     </view>
     <view v-else class="unavailable">暂无该医生信息</view>
@@ -68,6 +69,7 @@ function book() {
 
 <style scoped>
 .profile { min-height: 100vh; display: flex; flex-direction: column; color: #111; }
+.consult-entry { margin-top: 20rpx; padding: 22rpx; border-radius: 18rpx; background: white; text-align: center; color: #2877b7; }
 .header { position: sticky; z-index: 1; top: 0; background: #f8f8f8; }
 .profile-content { flex: 1; padding: 32rpx 32rpx calc(174rpx + env(safe-area-inset-bottom)); background: linear-gradient(180deg,#b0d5f3,#f4f4f6 70%); }
 .profile-card { overflow: hidden; border-radius: 18rpx; background: #f8f8f8; }

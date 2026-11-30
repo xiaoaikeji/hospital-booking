@@ -7,6 +7,14 @@ import { demoMode, profile, signedIn } from '@/store/session.js'
 import { requestWechatPayment } from '@/utils/wechat-pay.js'
 import { recordStatus, recordStatusLabel, useAppointmentRecords } from './appointment-records.js'
 
+import { hospitalLocation } from '@/utils/hospital-location.js'
+
+function navigateToVisit() {
+  const hospital = item.value?.hospital
+  const point = hospital && hospitalLocation(hospital)
+  if (point) uni.openLocation({ ...point, name: hospital.company_name || '医院', address: hospital.address || '', scale: 18,
+    fail: () => uni.showToast({ title: '无法打开地图，请重试', icon: 'none' }) })
+}
 const no = ref('')
 const { records, now, error, loading, refresh, replace } = useAppointmentRecords(no)
 const showResult = ref(false)
@@ -215,7 +223,7 @@ function viewRecords() {
         <view class="row"><text>本次联系电话</text>{{ item.phone }}</view>
         <view class="row"><text>预约日期</text>{{ item.date }}</view>
         <view class="row"><text>预约时段</text>{{ item.slot }}</view>
-        <view v-if="item.address" class="row"><text>就诊地址</text><view>{{ item.address }}</view></view>
+        <view v-if="item.address" class="row" :aria-role="item.hospital && hospitalLocation(item.hospital) ? 'button' : undefined" @tap="navigateToVisit"><text>就诊地址</text><view :class="{ 'address-link': item.hospital && hospitalLocation(item.hospital) }">{{ item.address }}</view></view>
         <view class="row"><text>挂号费</text>¥{{ item.fee }}</view>
         <view v-if="!demoMode && item.fee !== '0' && item.paymentStatus === 'paid'" class="row"><text>实付</text>¥{{ item.paid }}</view>
         <view v-if="!demoMode && item.symptoms" class="row"><text>症状描述</text><view>{{ item.symptoms }}</view></view>
@@ -265,6 +273,8 @@ function viewRecords() {
 .service { padding: 12rpx 24rpx; }
 .section-title { display: flex; align-items: center; gap: 12rpx; padding: 22rpx 0; font-size: 30rpx; }
 .section-title::before { content: ''; width: 7rpx; height: 28rpx; border-radius: 4rpx; background: #7299ee; }
+.address-link { color: #326b94; text-align: right; }
+.address-link::after { content: ""; display: inline-block; width: 12rpx; height: 12rpx; margin-left: 10rpx; border-top: 2rpx solid currentColor; border-right: 2rpx solid currentColor; transform: rotate(45deg); }
 .row { display: flex; align-items: center; justify-content: space-between; min-height: 84rpx; gap: 20rpx; border-top: 1rpx solid #eee; }
 .row text { color: #555; }
 .row > text { flex: none; }

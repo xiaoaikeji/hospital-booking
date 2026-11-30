@@ -5,11 +5,12 @@ let firstVisit = true
 
 <script setup>
 import { computed, ref } from 'vue'
-import { onUnload } from '@dcloudio/uni-app'
+import { onReachBottom, onUnload } from '@dcloudio/uni-app'
 import { demoMode } from '@/store/session.js'
 import { recordStatus, recordStatusLabel, useAppointmentRecords } from './appointment-records.js'
 
-const { records, now, error, loading: fetching, refresh } = useAppointmentRecords()
+const { records, now, error, loading: fetching, refresh, hasMore, loadingMore, more } = useAppointmentRecords()
+onReachBottom(more)
 const cards = computed(() => records.value.map(item => ({
   ...item, status: recordStatus(item, now.value), statusLabel: recordStatusLabel(item, now.value),
 })))
@@ -50,6 +51,7 @@ onUnload(() => clearTimeout(timer))
           <text v-else class="detail-link">查看详情 ›</text>
         </view>
       </view>
+      <button v-if="hasMore" class="load-more" :loading="loadingMore" @tap="more">加载更多</button>
     </view>
     <view v-else class="empty-card">
       <image class="empty-illustration" src="/static/ucenter/empty-appointments.jpg" mode="aspectFit" />
@@ -72,6 +74,8 @@ onUnload(() => clearTimeout(timer))
 .record-row { padding: 14rpx 0; }
 .label { margin-right: 42rpx; color: #666; }
 .pay-link { border: 1rpx solid #64a5d9; border-radius: 9rpx; padding: 5rpx 14rpx; color: #438bc7; font-size: 24rpx; }
+.load-more { margin: 22rpx auto; padding: 0 32rpx; width: fit-content; border-radius: 14rpx; background: #edf4fa; color: #315c79; font-size: 26rpx; line-height: 80rpx; }
+.load-more::after { border: 0; }
 .detail-link, .retry { color: #438bc7; }
 .retry { padding: 68rpx 20rpx; text-align: center; }
 .record-loading { display: flex; align-items: center; justify-content: center; gap: 62rpx; padding-top: 72rpx; font-size: 28rpx; color: #111; }

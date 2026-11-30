@@ -356,6 +356,91 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "home reminder finds a family booking beyond page one and observes its original end" do
+    submit(patient_name: "样单妈妈")
+    mom = Appointment.sole
+    20.times do |i|
+      copy = mom.dup
+      copy.update!(daily_number: i + 2, order_no: Appointment.generate_order_no, idempotency_key: SecureRandom.uuid,
+        status: "completed", completed_at: Time.current)
+    end
+    get @path, headers: @owner_headers
+    assert_equal [20, true], [response.parsed_body["appointments"].size, response.parsed_body["has_more"]]
+    get @path, headers: @owner_headers, params: { page: 2 }
+    assert_equal mom.order_no, response.parsed_body["appointments"].sole.fetch("order_no")
+    route = reminder_api_mini_program_appointments_path(@mini_program.appid)
+    travel_to @day.in_time_zone.change(hour: 9, min: 10)
+    get route, headers: @owner_headers
+    assert_includes response.parsed_body.dig("reminder", "text"), "样单妈妈"
+    get route, headers: @other_headers
+    assert_nil response.parsed_body["reminder"]
+    travel_to @day.in_time_zone.change(hour: 9, min: 30)
+    get route, headers: @owner_headers
+    assert_nil response.parsed_body["reminder"]
+    mom.update!(booking_start_at: nil, booking_end_at: nil, slot_label: "上午 08:00–12:00", refund_status: "partial")
+    get route, headers: @owner_headers
+    assert_equal mom.order_no, response.parsed_body.dig("reminder", "order_no")
+    travel_to @day.in_time_zone.noon
+    get route, headers: @owner_headers
+    assert_nil response.parsed_body["reminder"]
+
+    travel_to @day.in_time_zone.change(hour: 9, min: 15)
+    next_visit = Appointment.where(status: "completed").first
+    next_visit.update!(status: "confirmed", completed_at: nil, booking_start_at: @day.in_time_zone.change(hour: 10),
+      booking_end_at: @day.in_time_zone.change(hour: 11))
+    mom.update!(status: "completed", completed_at: Time.current)
+    get route, headers: @owner_headers
+    assert_equal next_visit.order_no, response.parsed_body.dig("reminder", "order_no")
+    @settings.update!(settings: @settings.settings.merge("visit_reminder_enabled" => false))
+    get route, headers: @owner_headers
+    assert_nil response.parsed_body["reminder"]
+  end
+
+  test "statistics separate order date, visit registration, channel and money permissions" do
+    submit
+    order = Appointment.sole
+    monday = Time.zone.local(2026, 11, 30, 23, 55)
+    wednesday = monday.to_date + 2
+    order.update!(created_at: monday, paid_at: monday + 10.minutes, paid_amount_cents: 2000, fee_cents: 2000,
+      completed_at: wednesday.in_time_zone.noon, status: "completed", appointment_date: wednesday, deleted_at: monday + 2.days,
+      refund_status: "partial", refunded_amount_cents: 300)
+    @owner.user_apps.first.update!(first_entry: { "channel_scene" => "示例渠道" })
+    travel_to wednesday.in_time_zone.change(hour: 15)
+    sign_in Admin.create!(username: "fixture_stats", role: "operator")
+    get admins_reservation_statistics_path, params: { channel: "示例渠道", period: "week", unit: "day" }
+    assert_response :success
+    rows = css_select("tbody tr").map { |r| r.css("td").map(&:text) }
+    assert_equal [["2026-12-02", "0", "0", "1", "0"], ["2026-11-30", "1", "1", "0", "20"]], rows
+    get admins_reservation_statistics_path, params: { channel: "其他渠道" }
+    assert_select "tbody tr", count: 0
+    sign_in Admin.create!(username: "fixture_stats_read", role: "customer_service")
+    get admins_reservation_statistics_path
+    assert_response :success
+    assert_select "tbody tr", count: 2
+    assert_select "th", text: /实付/, count: 0
+  end
+
+  test "zero cash successes, returns and unpaid closures preserve distinct statistics" do
+    submit
+    original = Appointment.sole
+    [
+      { status: "cancelled", payment_status: "paid", payment_channel: "wechat_jsapi", fee_cents: 2000, payable_amount_cents: 2000 },
+      { status: "cancel_requested", payment_status: "paid" },
+      { status: "pending_payment", payment_status: "unpaid" },
+      { status: "cancelled", payment_status: "closed" }
+    ].each_with_index do |attributes, i|
+      copy = original.dup
+      copy.update!(**attributes, order_no: Appointment.generate_order_no, idempotency_key: SecureRandom.uuid,
+        daily_number: (i + 2 if attributes[:payment_status] == "paid"))
+    end
+    sign_in Admin.create!(username: "fixture_stats_zero", role: "operator")
+    %w[day week month quarter half_year year].zip(%w[hour day week month year day]).each do |period, unit|
+      get admins_reservation_statistics_path, params: { period: period, unit: unit, doctor_id: @doctor.id, app: "wechat/#{@mini_program.appid}" }
+      assert_response :success
+      assert_equal %w[3 2 0 0], css_select("tbody tr").sole.css("td").map(&:text).drop(1)
+    end
+  end
+
   private
 
   def headers_for(user, app)

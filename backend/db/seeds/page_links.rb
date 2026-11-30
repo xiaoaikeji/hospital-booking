@@ -6,6 +6,7 @@ module PageLinkSeeds
     { position: "home_banner", name: "预约挂号智慧平台，线上预约，快速便捷", file: "registration-banner.jpg" },
     { position: "profile_menu", name: "预约记录", link_type: "page", url: "/pages/ucenter/appointments", sort_order: 10, file: "registration.png" },
     { position: "profile_menu", name: "意见反馈", link_type: "page", url: "/pages/ucenter/feedback", sort_order: 20, file: "appointment.png" },
+    { position: "profile_menu", name: "在线咨询", link_type: "contact", sort_order: 40, file: "appointment.png" },
     { position: "profile_menu", name: "了解我院", link_type: "page", url: "/pages/ucenter/hospital", sort_order: 30, file: "experts.png" }
   ].freeze
 

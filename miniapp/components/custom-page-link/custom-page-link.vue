@@ -6,9 +6,7 @@ const props = defineProps({ link: { type: Object, required: true } })
 </script>
 
 <template>
-  <button v-if="link.link_type === 'contact'" class="page-link contact-link" open-type="contact" hover-class="none" :aria-label="link.name">
-    <slot />
-  </button>
+  <hospital-consultation v-if="link.link_type === 'contact'" :label="link.name"><slot /></hospital-consultation>
   <view v-else class="page-link" :aria-role="link.link_type === 'none' ? undefined : 'link'" @tap="openPageLink(props.link)">
     <slot />
   </view>

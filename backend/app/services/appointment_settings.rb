@@ -6,12 +6,13 @@ class AppointmentSettings
     "show_unscheduled_doctors" => true,
     "require_booking_remark" => false,
     "display_free_fee_when_fee_is_zero" => true,
+    "consult_requires_login" => false,
     "display_hospital_address" => false
   }.freeze
   TIME_SLOT_FIELD = "booking_by_time_slot"
   REFUND_REVIEW_FIELD = "refund_requires_review"
   SWITCH_DEFAULTS = {
-    PHONE_FIELD => false, Schedule::NIGHT_SETTING => false, TIME_SLOT_FIELD => false,
+    "visit_reminder_enabled" => true, PHONE_FIELD => false, Schedule::NIGHT_SETTING => false, TIME_SLOT_FIELD => false,
     REFUND_REVIEW_FIELD => true, **PUBLIC_SWITCH_DEFAULTS
   }.freeze
   NOTICE_FIELD = "booking_notice"
@@ -30,7 +31,8 @@ class AppointmentSettings
     "NIGHT" => { "booking_evening_begin_at" => "17:00", "booking_evening_end_at" => "21:00" }.freeze
   }.freeze
   TIME_DEFAULTS = {}.merge(*SHIFT_TIME_DEFAULTS.values).freeze
-  FIELDS = [ *SWITCH_DEFAULTS.keys, NOTICE_FIELD, CAPACITY_FIELD, SLOT_CAPACITY_FIELD, *TIME_DEFAULTS.keys ].freeze
+  CONSULT_FIELDS = %w[consult_corp_id consult_url].freeze
+  FIELDS = [ "visit_reminder_text", *CONSULT_FIELDS, *SWITCH_DEFAULTS.keys, NOTICE_FIELD, CAPACITY_FIELD, SLOT_CAPACITY_FIELD, *TIME_DEFAULTS.keys ].freeze
   STALE = "配置已变化，请核对当前设置后再保存"
   INVALID = "预约规则开关无效，请核对后再保存"
   INVALID_CAPACITY = "默认放号数必须为 1 到 2147483647 的整数"
@@ -38,6 +40,8 @@ class AppointmentSettings
   INVALID_TIME = "班次时间只能选择整点或半点"
   INVALID_WINDOW = "班次开始时间必须早于结束时间"
   OVERLAPPING_WINDOWS = "上午、下午和晚班须按顺序设置，班次时间不能重叠"
+  INVALID_CONSULTATION = "请同时填写企业ID和有效的微信客服链接"
+  INVALID_REMINDER = "请填写有效的就诊提醒文案，最多1000字"
   FAILURE = "预约设置未保存，请重试"
 
   class Invalid < StandardError; end
@@ -46,6 +50,8 @@ class AppointmentSettings
     @record = Setting.lock(lock).find_by(key: "appointment")
   end
 
+  def reminder_text = value("visit_reminder_text").presence || Appointments::VisitReminder::DEFAULT_TEXT
+  def consultation = CONSULT_FIELDS.index_with { |field| value(field) }
   def phone_required? = enabled?(PHONE_FIELD)
   def night_enabled? = enabled?(Schedule::NIGHT_SETTING)
   def time_slot_booking? = enabled?(TIME_SLOT_FIELD)
@@ -74,7 +80,7 @@ class AppointmentSettings
   end
 
   def public_values
-    PUBLIC_SWITCH_DEFAULTS.keys.index_with { |field| enabled?(field) }.merge(NOTICE_FIELD => booking_notice)
+    PUBLIC_SWITCH_DEFAULTS.keys.index_with { |field| enabled?(field) }.merge(NOTICE_FIELD => booking_notice).merge(consultation.compact)
   end
 
   def revision
@@ -96,6 +102,20 @@ class AppointmentSettings
         submitted == "1"
       end.reject { |field, enabled| enabled == enabled?(field) }
 
+      if input.key?("visit_reminder_text")
+        text = input["visit_reminder_text"].to_s.strip
+        unknown = Notifications::Variables.names(text) - Appointments::VisitReminder::FIELDS.keys
+        raise Invalid, INVALID_REMINDER unless text.length.between?(1, 1000) && unknown.empty? && !text.include?("\u0000")
+        changes["visit_reminder_text"] = text unless text == reminder_text
+      end
+      if CONSULT_FIELDS.any? { |field| input.key?(field) }
+        values = consultation.merge(input.slice(*CONSULT_FIELDS)).transform_values { |v| v.to_s.strip.presence }
+        corp, url = values.values_at(*CONSULT_FIELDS)
+        unless values.values.all?(&:nil?) || (corp.to_s.match?(/\A[a-zA-Z0-9_-]{1,64}\z/) && url.to_s.match?(%r{\Ahttps://work\.weixin\.qq\.com/kfid/[\w-]+\z}))
+          raise Invalid, INVALID_CONSULTATION
+        end
+        changes.merge!(values.reject { |field, v| value(field) == v })
+      end
       if input.key?(NOTICE_FIELD)
         notice = input[NOTICE_FIELD].to_s.gsub(/\r\n?/, "\n").strip.presence
         changes[NOTICE_FIELD] = notice if notice != booking_notice

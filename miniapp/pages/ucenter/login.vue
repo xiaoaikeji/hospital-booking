@@ -5,6 +5,9 @@ import { demoMode, readProfile, retryEntryReports, signedIn, signIn } from '@/st
 import { resumeBooking } from '@/utils/booking-navigation.js'
 import { loginFailureState } from '@/utils/login-context.js'
 
+import { openEnterpriseChat } from '@/utils/consultation.js'
+
+const continueConsultation = ref(false)
 const feedback = ref('')
 const busy = ref(false)
 const profileRetry = ref(false)
@@ -35,7 +38,11 @@ async function login() {
       await signIn()
     }
     profileRetry.value = false
-    if (!leaving) resumeBooking(target)
+    if (leaving) return
+    if (target.target === 'consultation') {
+      continueConsultation.value = true
+      openEnterpriseChat()
+    } else resumeBooking(target)
   } catch (error) {
     const next = loginFailureState(error, signedIn.value)
     profileRetry.value = next.profileRetry
@@ -51,7 +58,10 @@ async function login() {
     <custom-page-header title="授权登录" back />
     <view class="login-content">
       <image class="hospital-logo" src="/static/ucenter/hospital-logo.jpg" mode="aspectFit" aria-label="医院标志" />
-      <view class="permission">
+      <view v-if="continueConsultation && signedIn" class="permission">
+        <hospital-consultation label="进入客服"><view class="login-button">进入客服</view></hospital-consultation>
+      </view>
+      <view v-else class="permission">
         <text class="permission-title">{{ demoMode ? '预约体验' : '微信账号登录' }}</text>
         <text class="permission-note">登录后可查看本人资料，继续预约。</text>
         <button class="login-button" :disabled="busy" @tap="login">{{ buttonText }}</button>

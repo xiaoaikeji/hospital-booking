@@ -47,7 +47,7 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     app = App.create!(provider: "wechat", appid: "appointment-rules-demo", status: "active")
     config_path = api_app_configuration_path(app.provider, app.appid)
     defaults = { "show_unscheduled_doctors" => true, "require_booking_remark" => false,
-      "display_free_fee_when_fee_is_zero" => true, "display_hospital_address" => false }
+      "display_free_fee_when_fee_is_zero" => true, "consult_requires_login" => false, "display_hospital_address" => false }
     revision = edit_revision(edit_admins_system_settings_appointment_path)
     defaults.each do |field, enabled|
       assert_select "input[type=checkbox][name='appointment[#{field}]']", count: 1 do |inputs|
@@ -76,6 +76,18 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "[role=alert]", /配置已变化/
     assert_equal existing.merge(updated), row.reload.settings
+  end
+
+  test "patient consultation saves the public customer service pair independently of the group robot" do
+    app = App.create!(provider: "wechat", appid: "fixture-consult", status: "active")
+    values = { consult_corp_id: "fixtureHospital", consult_url: "https://work.weixin.qq.com/kfid/fixtureHospital",
+      consult_requires_login: "1", require_mobile_auth: "0", booking_enable_evening: "0",
+      revision: edit_revision(edit_admins_system_settings_appointment_path) }
+    patch admins_system_settings_appointment_path, params: { appointment: values }
+    assert_redirected_to edit_admins_system_settings_appointment_path
+    get api_app_configuration_path(app.provider, app.appid)
+    assert_equal [true, values[:consult_corp_id], values[:consult_url]],
+      response.parsed_body.fetch("appointment").values_at("consult_requires_login", "consult_corp_id", "consult_url")
   end
 
   test "appointment settings save both switches together, reject stale or invalid values and audit actual changes" do

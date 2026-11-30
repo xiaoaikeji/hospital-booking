@@ -18,6 +18,7 @@ namespace :api do
     resource :me, only: %i[show update], controller: :profiles
     resource :appointment_check, only: :show
     resources :appointments, only: %i[index show create], param: :order_no, constraints: { order_no: /[0-9]{20}/ } do
+      get :reminder, on: :collection
       member do
         post :checkout, path: "payment"
         post :check_payment

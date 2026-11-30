@@ -3,7 +3,7 @@ module Api
     class AppointmentsController < BaseController
       INDEX_FIELDS = %i[order_no doctor_name department_name patient_name appointment_date slot_label status].freeze
       DETAIL_FIELDS = %i[patient_mobile patient_gender patient_age paid_amount_cents hospital_snapshot remark].freeze
-      before_action :load_appointment, except: %i[index create]
+      before_action :load_appointment, except: %i[index create reminder]
 
       rescue_from ActiveRecord::RecordNotFound do
         render_error(:not_found, "appointment_not_found", "暂无该预约记录")
@@ -13,8 +13,15 @@ module Api
       end
 
       def index
-        records = @user.appointments.current.newest_first
-        render json: { appointments: records.map { |record| summary(record) } }
+        page = params[:page].to_s
+        page = page.match?(/\A[1-9]\d{0,7}\z/) ? page.to_i : 1
+        records = @user.appointments.current.newest_first.offset((page - 1) * 20).limit(21).to_a
+        render json: { appointments: records.first(20).map { |record| summary(record) }, has_more: records.size > 20 }
+      end
+
+      def reminder
+        now = Time.current
+        render json: { reminder: Appointments::VisitReminder.for(@user, now: now), server_time: (now.to_r * 1000).to_i }
       end
 
       def show

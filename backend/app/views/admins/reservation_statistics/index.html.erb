@@ -1,0 +1,37 @@
+<% content_for :title, "预约统计 · Booking 管理后台" %>
+<%= render "admins/shared/enhanced_select_assets" %>
+<%= render "admins/shared/list_page_header", title: "预约统计", icon: :calendar %>
+<section class="card">
+  <div class="card-header">
+    <%= form_with url: admins_reservation_statistics_path, method: :get, class: "row g-2 align-items-end" do |f| %>
+      <% choices = [
+        [:period, "统计时段", Admins::ReservationStatisticsController::PERIODS.map { |key, (name, _)| [name, key] }, @period],
+        [:unit, "汇总粒度", Admins::ReservationStatisticsController::UNITS.invert, @unit],
+        [:app, "来源小程序", [["全部", ""]] + @apps, params[:app]],
+        [:doctor_id, "医生", [["全部", ""]] + @doctors, params[:doctor_id]]
+      ] %>
+      <% choices.each do |key, label, options, selected| %>
+        <div class="col-auto"><%= f.label key, label, class: "form-label" %>
+          <%= f.select key, options, { selected: selected }, class: "form-select", data: { enhanced_select: "single" } %></div>
+      <% end %>
+      <div class="col-auto"><%= f.label :channel, "用户首次渠道", class: "form-label" %>
+        <%= f.search_field :channel, value: params[:channel], class: "form-control" %></div>
+      <% if @finance %>
+        <div class="col-auto"><%= f.label :exclude_merchant, "排除商户号", class: "form-label" %>
+          <%= f.search_field :exclude_merchant, value: params[:exclude_merchant], class: "form-control" %></div>
+      <% end %>
+      <div class="col-auto"><%= f.submit "查询", class: "btn" %></div>
+    <% end %>
+  </div>
+  <% if @rows.empty? %>
+    <%= render "admins/shared/list_empty", icon: :calendar, title: "当前时段暂无预约或接诊记录" %>
+  <% else %>
+    <div class="table-responsive"><table class="table table-vcenter card-table">
+      <thead><tr><th>时段起点</th><th>历史成功笔数</th><th>当前有效预约</th><th>实际接诊量</th><% if @finance %><th>订单实付（元）</th><% end %></tr></thead>
+      <tbody><% @rows.each do |bucket, (successful, effective, cash, visits)| %>
+        <tr><td><%= bucket.strftime(@unit == "hour" ? "%F %H:00" : "%F") %></td><td><%= successful %></td><td><%= effective %></td>
+          <td><%= visits %></td><% if @finance %><td><%= Appointment.cents_in_yuan(cash) %></td><% end %></tr>
+      <% end %></tbody>
+    </table></div>
+  <% end %>
+</section>

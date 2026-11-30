@@ -50,7 +50,7 @@ class OperationLogDetails
     "appointment.update" => { "fields" => AppointmentSettings::FIELDS, "reason" => [ AppointmentSettings::STALE,
       AppointmentSettings::INVALID, AppointmentSettings::INVALID_CAPACITY, AppointmentSettings::INVALID_SLOT_CAPACITY,
       AppointmentSettings::INVALID_TIME, AppointmentSettings::INVALID_WINDOW, AppointmentSettings::OVERLAPPING_WINDOWS,
-      AppointmentSettings::FAILURE, "请选择是否验证账号手机号和启用晚班" ] },
+      AppointmentSettings::INVALID_CONSULTATION, AppointmentSettings::INVALID_REMINDER, AppointmentSettings::FAILURE, "请选择是否验证账号手机号和启用晚班" ] },
     "appointment.export" => { "filter_types" => %w[q period date_type date_range status refund_status department_id doctor_id source_appid visibility booking_time],
       "date_type" => %w[visit created], "export_count" => COUNT },
     "appointment.remove" => { "order_no" => DECIMAL_ID, "closed_refunds" => :ids, "settlement_note" => /\A.{1,500}\z/m },

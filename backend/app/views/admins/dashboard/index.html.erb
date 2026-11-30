@@ -2,11 +2,11 @@
 
 <div id="reports" class="row row-deck row-cards mb-4">
   <% [
-    ["今日预约", "24", "较昨日增加 4 笔", :calendar, "blue"],
-    ["待确认预约", "6", "等待工作人员确认", :clock, "orange"],
-    ["客户总数", "1,280", "本月新增 86 位客户", :users, "green"],
-    ["今日收款", "¥2,680.00", "已收款 18 笔", :wallet, "purple"]
-  ].each do |label, value, detail, icon, color| %>
+    ["今日预约", @success_count, "今日下单且曾成功预约", :calendar, "blue"],
+    ["当前有效预约", @effective, "今日下单且仍有效", :clock, "orange"],
+    ["今日接诊", @visits, "今日登记就诊", :users, "green"],
+    (["今日收款", "¥#{Appointment.cents_in_yuan(@received)}", "按实际付款时间", :wallet, "purple"] if @received)
+  ].compact.each do |label, value, detail, icon, color| %>
     <div class="col-sm-6 col-xl-3">
       <div class="card">
         <div class="card-body">

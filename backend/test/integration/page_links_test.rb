@@ -132,7 +132,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
 
   test "seeding twice keeps the original records and does not bring back deleted defaults" do
     load Rails.root.join("db/seeds.rb")
-    assert_equal [ 1, 3 ], Link.where(app_id: nil).group(:position).count.values_at("home_banner", "profile_menu")
+    assert_equal [ 1, 4 ], Link.where(app_id: nil).group(:position).count.values_at("home_banner", "profile_menu")
     assert Link.all.all? { |link| link.image.attached? }
 
     assert_no_difference [ "Link.count", "ActiveStorage::Blob.count" ] do

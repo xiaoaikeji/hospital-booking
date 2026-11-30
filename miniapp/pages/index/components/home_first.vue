@@ -9,6 +9,10 @@ import { appName, bookingNotice, hospitalProfile, pageLinks } from '@/store/app-
 import { callHospital } from '@/utils/call-hospital.js'
 import { entries } from '../home-first-mock.js'
 
+defineProps({ reminder: Object })
+function openReminder(reminder) {
+  uni.navigateTo({ url: '/pages/ucenter/appointment_detail?no=' + encodeURIComponent(reminder.order_no) })
+}
 const banners = computed(() => pageLinks.value.home_banner)
 const homePhone = computed(() => hospitalProfile.value.show_phone_on_homepage ? hospitalProfile.value.mobile : '')
 const homeNotices = computed(() => [
@@ -52,6 +56,12 @@ function openEntry(entry) {
         <view v-if="banners.length === 1" class="banner-dot" />
       </view>
 
+      <view v-if="reminder" class="visit-reminder" role="link" @tap="openReminder(reminder)">
+        <view class="reminder-heading">
+          <text class="notice-title">就诊提醒</text><view class="reminder-link">查看预约<view class="chevron" /></view>
+        </view>
+        <view class="notice-text">{{ reminder.text }}</view>
+      </view>
       <view v-if="homeNotices.length" class="home-notices">
         <view v-for="notice in homeNotices" :key="notice.title" class="home-notice">
           <text class="notice-title">{{ notice.title }}</text>
@@ -68,6 +78,9 @@ function openEntry(entry) {
         </view>
       </view>
 
+      <hospital-consultation>
+        <view class="consult-row"><view class="chat-mark" aria-hidden="true" /><text>在线咨询</text><view class="chevron" /></view>
+      </hospital-consultation>
       <button v-if="homePhone" class="home-phone" hover-class="none" :aria-label="'拨打医院电话 ' + homePhone"
         @tap="callHospital(homePhone)">
         <text>联系电话</text><text class="phone-number">{{ homePhone }}</text>
@@ -157,6 +170,16 @@ function openEntry(entry) {
 .home-banner + .home-entries { margin-top: 30rpx; }
 .home-banner + .home-notices { margin-top: 20rpx; }
 .home-notices { display: flex; flex-direction: column; gap: 16rpx; margin-bottom: 20rpx; }
+.visit-reminder { margin: 20rpx 0; padding: 24rpx 26rpx; border: 1rpx solid #c5deed; border-radius: 18rpx; background: #f2f9fd; }
+.reminder-heading, .reminder-link, .consult-row { display: flex; align-items: center; }
+.reminder-heading { justify-content: space-between; gap: 16rpx; color: #245875; }
+.reminder-link { gap: 8rpx; font-size: 24rpx; color: #376881; }
+.chevron { width: 12rpx; height: 12rpx; border-top: 2rpx solid currentColor; border-right: 2rpx solid currentColor; transform: rotate(45deg); }
+.visit-reminder .notice-text { margin-top: 12rpx; line-height: 1.6; color: #263f4e; }
+.consult-row { min-height: 88rpx; gap: 18rpx; margin-top: 18rpx; padding: 0 26rpx; border-radius: 17rpx; background: #f1f7fa; color: #234c65; font-size: 29rpx; }
+.consult-row .chevron { margin-left: auto; }
+.chat-mark { position: relative; box-sizing: border-box; width: 34rpx; height: 28rpx; border: 3rpx solid #467d98; border-radius: 10rpx 10rpx 10rpx 2rpx; }
+.chat-mark::after { content: ''; position: absolute; width: 14rpx; height: 3rpx; top: 9rpx; left: 7rpx; background: #467d98; }
 .home-notice { padding: 18rpx 22rpx; border-radius: 17rpx; background: #edf6fc; }
 .notice-title { font-size: 28rpx; font-weight: 600; line-height: 40rpx; }
 .notice-text { margin-top: 6rpx; color: #333; font-size: 26rpx; line-height: 39rpx; white-space: pre-wrap; overflow-wrap: anywhere; }

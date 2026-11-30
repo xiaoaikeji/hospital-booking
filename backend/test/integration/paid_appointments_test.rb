@@ -941,6 +941,29 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal [@operator.id, "最终应退3元，已退清"], [log.actor_id, log.details["settlement_note"]]
   end
 
+  test "a midnight payment reports the original order date and Wednesday visit separately" do
+    monday = Time.zone.local(2026, 11, 30, 23, 55)
+    visit = monday.to_date + 2
+    travel_to monday
+    @doctor.schedules.create!(weekday: visit.wday, start_date: visit, end_date: visit, time_slot: "AM", capacity: 1)
+    order = book!(booking_draft.merge(date: visit.iso8601))
+    assert_nil order.daily_number
+    travel_to monday + 10.minutes
+    settle_payment(order)
+    assert_equal [visit, 1, monday.to_date + 1], [order.appointment_date, order.daily_number, order.paid_at.to_date]
+    sign_in @operator
+    get admins_payment_records_path(date_range: (monday.to_date + 1).iso8601)
+    assert_select "tbody tr", text: /#{order.order_no}/
+    travel_to visit.in_time_zone.change(hour: 9, min: 45)
+    patch complete_admins_reservation_path(order.order_no)
+    delete admins_reservation_path(order.order_no)
+    assert_predicate order.reload, :deleted_at?
+    get admins_reservation_statistics_path(period: "week", unit: "hour")
+    assert_response :success
+    assert_equal [["2026-12-02 09:00", "0", "0", "1", "0"], ["2026-11-30 23:00", "1", "1", "0", "20"]],
+      css_select("tbody tr").map { |tr| tr.css("td").map(&:text) }
+  end
+
   test "only verified refund exceptions notify once per refund" do
     start_hospital_notices
     configure_notice("refund_attention", "{kind} {refund_no} {requested} {failure_reason}")
