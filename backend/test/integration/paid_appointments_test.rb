@@ -819,6 +819,25 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "0", response.parsed_body.fetch("refunds").sole.fetch("cash")
   end
 
+  test "home and return notices use the booked department after a legacy disease moves" do
+    start_hospital_notices
+    configure_notice("return_requested", "{department}")
+    @settings.update!(settings: @settings.settings.merge("visit_reminder_text" => "{department}"))
+    disease = Department.create!(name: "鼻炎", parent: @department)
+    order = book!
+    order.update_columns(department_id: disease.id, department_name: disease.name, booked_parent_name: @department.name)
+    original_path = "#{@department.name} → 鼻炎"
+    disease.update!(parent: Department.create!(name: "虚构新科"))
+    settle_payment(order)
+
+    get patient_path(order), headers: @headers
+    assert_equal original_path, response.parsed_body.fetch("department_name")
+    get reminder_api_mini_program_appointments_path(@mini_program.appid), headers: @headers
+    assert_equal original_path, response.parsed_body.dig("reminder", "text")
+    request_return(order)
+    assert_equal [original_path], delivered_notices
+  end
+
   test "hospital opts into review alone before enabling confirmations and cancellations" do
     start_hospital_notices
     configure_notice("return_requested", "{event_name} {patient} {phone_tail} {requested}")

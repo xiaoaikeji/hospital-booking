@@ -115,7 +115,7 @@ module Appointments
         event_name: EVENTS.fetch(@event), occurred_at: Time.current, order_no: o.order_no, daily_number: o.daily_number, status: o.status_label,
         created_at: o.created_at, platform: "#{App::PROVIDERS[o.source_platform]}小程序",
         hospital: o.hospital_snapshot["company_name"], address: o.hospital_snapshot["address"],
-        department: o.department_name, doctor: o.doctor_name, visit_date: o.appointment_date.to_s,
+        department: o.roster_department_name, doctor: o.doctor_name, visit_date: o.appointment_date.to_s,
         weekday: "星期#{'日一二三四五六'[o.appointment_date.wday]}", shift: ScheduleCalendar::SHIFT_LABELS[o.time_slot],
         mode: o.booking_start_at ? "分时" : "整班", slot: o.slot_label,
         starts_at: o.booking_start_at&.strftime("%H:%M"), ends_at: o.booking_end_at&.strftime("%H:%M"),

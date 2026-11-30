@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -718,4 +718,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   add_foreign_key "wechat_notification_events", "apps"
   add_foreign_key "wechat_plugin_updates", "apps", on_delete: :cascade
   add_foreign_key "wechat_violations", "apps"
+
+  execute Rails.root.join("db/sql/capture_legacy_booked_department_v1.sql").read
 end

@@ -29,7 +29,7 @@ module Appointments
       _, _, end_at, order = visit
       slot = order.booking_start_at ? order.slot_label : ScheduleCalendar::SHIFT_LABELS.fetch(order.time_slot)
       data = { patient: order.patient_name, visit_date: order.appointment_date.iso8601, slot: slot,
-        department: order.department_name, doctor: order.doctor_name }
+        department: order.roster_department_name, doctor: order.doctor_name }
       message = Notifications::Variables.render([{ type: "text", content: { text: settings.reminder_text } }],
         fields: FIELDS, data: data, max_text_bytes: nil).sole
       { order_no: order.order_no, text: message.dig("content", "text"), expires_at: end_at.iso8601 }
