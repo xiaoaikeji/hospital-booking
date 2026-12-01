@@ -4,14 +4,6 @@
 <% filter_url = ->(changes) { admins_reservations_path(@filters.merge(changes).compact) } %>
 <% filtered = @filters.any? %>
 
-<%= render layout: "admins/shared/list_page_header", locals: { title: "预约列表", icon: :calendar } do %>
-  <% if current_admin.maintain_booking_directory? %>
-    <%= button_to export_admins_reservations_path(@filters), method: :post, class: "btn btn-outline-secondary text-nowrap" do %>
-      <%= render "layouts/admins/icon", name: :export %>导出
-    <% end %>
-  <% end %>
-<% end %>
-
 <% rows = [
   { label: "科室", key: :department_id, options: @department_options },
   { label: "医生", key: :doctor_id, options: @doctor_options },
@@ -21,7 +13,18 @@
   { label: "来源小程序", key: :source_appid, options: @source_options },
   { label: "记录范围", key: :visibility, include_all: false, options: { nil => "当前名单", "removed" => "已移除" } }
 ].map { |row| row.merge(selected: @filters[row[:key]]) } %>
-<%= render "admins/shared/list_filters", rows: rows, filter_url: filter_url, label: "预约筛选条件", id: "reservation-extra" %>
+<%= render layout: "admins/shared/list_filters", locals: {
+  rows: rows, filter_url: filter_url, label: "预约筛选条件", id: "reservation-extra", toggle_in_header: true
+} do |filter_toggle| %>
+  <%= render layout: "admins/shared/list_page_header", locals: { title: "预约列表", icon: :calendar } do %>
+    <%= filter_toggle %>
+    <% if current_admin.maintain_booking_directory? %>
+      <%= button_to export_admins_reservations_path(@filters), method: :post, class: "btn btn-outline-secondary text-nowrap" do %>
+        <%= render "layouts/admins/icon", name: :export %>导出
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
 
 <section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="预约记录">
   <div class="card-header flex-shrink-0">
