@@ -4,7 +4,8 @@
   <%= link_to "应用列表", admins_apps_path, class: "btn" %>
 <% end %>
 <% if @settings.apps.empty? %>
-  <div class="card"><%= render "admins/shared/list_empty", icon: :device_mobile, title: "暂无微信小程序" %></div>
+  <% content_for :fill_content, "true" %>
+  <div class="card flex-fill"><%= render "admins/shared/list_empty", icon: :device_mobile, title: "暂无微信小程序" %></div>
 <% else %>
   <%= form_with scope: :sharing, url: admins_user_sharing_path, method: :patch, class: "card", data: { admin_form: true } do |f| %>
     <%= f.hidden_field :revision, value: @settings.revision %>

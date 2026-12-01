@@ -35,23 +35,35 @@
         <h2 class="card-title" id="reservations-title">最新预约</h2>
         <div class="card-actions"><span class="badge bg-secondary-lt">11 月 16 日 · 周一</span></div>
       </div>
-      <div class="table-responsive">
-        <table class="table table-vcenter card-table table-nowrap">
-          <thead><tr><th scope="col" class="w-1">ID</th><th>预约编号</th><th>客户</th><th>服务项目</th><th>预约时段</th><th>状态</th></tr></thead>
-          <tbody>
-            <% reservations.each do |id, number, name, phone, service, time, staff, status, color, amount| %>
-              <tr>
-                <td class="text-secondary">#<%= id %></td>
-                <td class="text-secondary"><%= number %></td>
-                <td><div class="fw-medium"><%= name %></div><div class="text-secondary small"><%= phone %></div></td>
-                <td><%= service %><div class="text-secondary small"><%= staff %></div></td>
-                <td><%= time %></td>
-                <td><span class="badge bg-<%= color %>-lt"><%= status %></span></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
+      <table class="table table-fixed table-vcenter card-table admin-list-table mb-0">
+        <thead>
+          <tr>
+            <th scope="col" class="list-column-id px-2">ID</th>
+            <th scope="col" class="d-none d-md-table-cell">预约编号</th>
+            <th scope="col" class="px-2">客户<span class="d-md-none"> / 预约</span></th>
+            <th scope="col" class="d-none d-sm-table-cell">服务项目</th>
+            <th scope="col" class="list-column-time d-none d-md-table-cell">预约时段</th>
+            <th scope="col" class="list-column-status px-2">状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% reservations.each do |id, number, name, phone, service, time, staff, status, color, _amount| %>
+            <tr>
+              <td class="text-secondary px-2">#<%= id %></td>
+              <td class="d-none d-md-table-cell text-secondary"><%= render "admins/shared/list_text", text: number %></td>
+              <td class="px-2">
+                <span class="fw-medium"><%= name %></span>
+                <div class="text-secondary small"><%= render "admins/shared/list_text", text: phone %></div>
+                <div class="d-md-none text-secondary small"><%= number %> · <%= time %></div>
+                <div class="d-sm-none text-secondary small"><%= service %> · <%= staff %></div>
+              </td>
+              <td class="d-none d-sm-table-cell"><%= service %><div class="text-secondary small"><%= staff %></div></td>
+              <td class="d-none d-md-table-cell text-nowrap"><%= time %></td>
+              <td class="px-2"><span class="badge bg-<%= color %>-lt"><%= status %></span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
       <div class="card-footer text-secondary">展示 5 条示例预约</div>
     </div>
   </section>
@@ -111,16 +123,30 @@
   <section id="payments" class="col-lg-7" aria-labelledby="payments-title">
     <div class="card">
       <div class="card-header"><h2 class="card-title" id="payments-title">最近收款</h2><span class="badge bg-secondary-lt ms-auto">示例记录</span></div>
-      <div class="table-responsive">
-        <table class="table table-vcenter card-table">
-          <thead><tr><th scope="col" class="w-1">ID</th><th>客户</th><th>服务项目</th><th>金额</th><th>支付方式</th><th>状态</th></tr></thead>
-          <tbody>
-            <% reservations.first(3).each do |id, _number, name, _phone, service, _time, _staff, _status, _color, amount| %>
-              <tr><td class="text-secondary">#<%= id %></td><td><%= name %></td><td><%= service %></td><td class="fw-medium"><%= amount %></td><td class="text-secondary">微信支付</td><td><span class="status status-green"><span class="status-dot"></span>已支付</span></td></tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
+      <table class="table table-fixed table-vcenter card-table admin-list-table mb-0">
+        <thead>
+          <tr>
+            <th scope="col" class="list-column-id px-2">ID</th>
+            <th scope="col" class="px-2">客户</th>
+            <th scope="col" class="d-none d-sm-table-cell">服务项目</th>
+            <th scope="col" class="px-2">金额</th>
+            <th scope="col" class="d-none d-md-table-cell">支付方式</th>
+            <th scope="col" class="list-column-status px-2">状态</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% reservations.first(3).each do |id, _number, name, _phone, service, _time, _staff, _status, _color, amount| %>
+            <tr>
+              <td class="text-secondary px-2">#<%= id %></td>
+              <td class="px-2"><%= name %><div class="d-sm-none small text-secondary"><%= service %></div></td>
+              <td class="d-none d-sm-table-cell"><%= service %></td>
+              <td class="px-2"><span class="fw-medium"><%= amount %></span><div class="d-md-none small text-secondary">微信支付</div></td>
+              <td class="d-none d-md-table-cell text-secondary">微信支付</td>
+              <td class="px-2"><span class="badge bg-success-lt">已支付</span></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
     </div>
   </section>
   <section id="settings" class="col-lg-5" aria-labelledby="settings-title">

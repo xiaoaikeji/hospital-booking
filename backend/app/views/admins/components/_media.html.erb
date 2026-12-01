@@ -3,10 +3,10 @@
     <section class="card" aria-labelledby="media-cover-title">
       <div class="card-header"><h2 class="card-title" id="media-cover-title">单图封面</h2></div>
       <div class="card-body">
-        <%= render "admins/shared/image_thumbnail", image: @images.first, modal_id: "image-room", variant: :tile %>
-        <div class="d-flex align-items-center gap-1 mt-3 mb-2"><label class="form-label mb-0" for="component-cover">封面图片</label><%= render "admins/shared/field_help", text: "支持 JPG、PNG、WEBP，每张最大 2MB。", label: "查看封面图片要求" %></div>
-        <input type="file" class="form-control" id="component-cover" accept="image/jpeg,image/png,image/webp">
-        <div class="btn-list mt-3"><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#component-notice">替换封面</button><button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#component-image-delete">移除</button></div>
+        <%= fields_for :component_cover, Link.new do |field| %>
+          <%= render "admins/shared/single_image_field", form: field, image: @images.first, label: "封面图片",
+            limit: 2, modal_id: "image-room", variant: :tile %>
+        <% end %>
       </div>
     </section>
   </div>

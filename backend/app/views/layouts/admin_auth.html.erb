@@ -13,9 +13,13 @@
   </head>
   <body>
     <main class="page page-center" id="content">
-      <div class="container container-tight py-4">
-        <div class="text-center mb-4"><%= link_to admins_root_path, class: "navbar-brand navbar-brand-autodark gap-2 fs-2", aria: { label: "Booking" } do %><%= render "layouts/admins/brand_mark" %>Booking<% end %></div>
-        <%= yield %>
+      <div class="container py-4">
+        <div class="row justify-content-center">
+          <div class="col-sm-9 col-md-7 col-lg-6 col-xl-5 col-xxl-4">
+            <div class="text-center mb-4"><%= link_to admins_root_path, class: "navbar-brand navbar-brand-autodark gap-2 fs-2", aria: { label: "Booking" } do %><%= render "layouts/admins/brand_mark" %>Booking<% end %></div>
+            <%= yield %>
+          </div>
+        </div>
       </div>
     </main>
     <%= render "layouts/admins/theme_settings" %>
