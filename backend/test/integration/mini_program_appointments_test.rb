@@ -130,6 +130,53 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     refute_includes response.body, number
   end
 
+  test "moving the clinic clears its old pin and preserves each booking's original destination" do
+    sign_in Admin.create!(username: "hospital_move", role: "super_admin")
+    save_profile = lambda do |values|
+      patch admins_system_settings_hospital_path, params: { hospital: values }
+      assert_redirected_to edit_admins_system_settings_hospital_path
+    end
+    public_hospital = lambda do
+      get api_app_configuration_path(@mini_program.provider, @mini_program.appid)
+      assert_response :success
+      response.parsed_body.fetch("hospital")
+    end
+    book = lambda do |start_time, end_time|
+      submit(start_time: start_time, end_time: end_time)
+      assert_response :created
+      response.parsed_body.fetch("order_no")
+    end
+    east = { "address_longitude" => 120.1, "address_latitude" => 30.1 }
+    west = { "address_longitude" => 120.2, "address_latitude" => 30.2 }
+    old_address = { "address" => "示例东院" }
+    new_address = { "address" => "示例西院" }
+    snapshot_fields = [ "address", *east.keys ]
+
+    save_profile.call(old_address.merge(east))
+    first = book.call("09:00", "09:30")
+    save_profile.call(address: " 示例东院 ", announcement: "正常接诊")
+    assert_equal old_address.merge(east), public_hospital.call.slice(*snapshot_fields)
+
+    save_profile.call(new_address)
+    assert_equal new_address, public_hospital.call.slice(*snapshot_fields)
+    assert_equal snapshot_fields.sort, Log.where(action: "hospital.update").order(:id).last.details.fetch("fields").sort
+    second = book.call("09:30", "10:00")
+    save_profile.call(mobile: "10000000009")
+    assert_equal new_address, public_hospital.call.slice(*snapshot_fields)
+
+    save_profile.call(west)
+    assert_equal new_address.merge(west), public_hospital.call.slice(*snapshot_fields)
+    third = book.call("10:00", "10:30")
+    [ [first, old_address.merge(east)], [second, new_address], [third, new_address.merge(west)] ].each do |number, destination|
+      get api_mini_program_appointment_path(@mini_program.appid, number), headers: @owner_headers
+      assert_response :success
+      assert_equal destination, response.parsed_body.fetch("hospital_snapshot").slice(*snapshot_fields)
+    end
+
+    save_profile.call(old_address.merge(east))
+    assert_equal old_address.merge(east), public_hospital.call.slice(*snapshot_fields)
+  end
+
   test "reservation time filtering uses the saved booking window and current hospital shifts before pagination" do
     submit
     assert_response :created

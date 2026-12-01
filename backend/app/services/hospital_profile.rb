@@ -99,6 +99,14 @@ class HospitalProfile
         record.write_value(field, value)
         true
       end
+      if fields.include?("address") && updated_fields.exclude?("address_longitude")
+        COORDINATE_FIELDS.each_key do |field|
+          next unless record.settings.key?(field)
+
+          record.write_value(field, nil)
+          fields << field
+        end
+      end
       if blob || (remove_image && record.hospital_image.attached?)
         record.hospital_image = blob
         fields << "image"

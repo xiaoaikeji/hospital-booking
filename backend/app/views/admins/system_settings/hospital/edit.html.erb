@@ -30,7 +30,11 @@
             <% end %>
           </div>
           <div class="col-md-6">
-            <%= f.label :address, "地址", class: "form-label" %>
+            <div class="d-flex align-items-center gap-1 mb-2">
+              <%= f.label :address, "地址", class: "form-label mb-0" %>
+              <%= render "admins/shared/field_help", label: "查看修改地址后的导航规则",
+                text: "只改地址并保存会清除原定位。可在保存前重新选点，或稍后选点恢复导航。已有预约沿用下单时的位置。" %>
+            </div>
             <div class="input-group">
               <%= f.text_field :address, class: "form-control" %>
               <%= button_tag type: :button, class: "btn", data: { bs_toggle: "modal", bs_target: "#hospital-map-picker" } do %>
