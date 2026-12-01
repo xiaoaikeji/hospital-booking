@@ -2,8 +2,8 @@
   <thead><tr>
     <th scope="col" class="list-column-id px-2">ID</th>
     <th scope="col" class="px-2">预约号</th>
-    <th scope="col" class="d-none d-md-table-cell px-2"><%= patient_label %></th>
-    <th scope="col" class="d-none d-lg-table-cell px-2">医生 / 科室</th>
+    <th scope="col" class="d-none d-md-table-cell text-wrap text-break px-2"><%= patient_label %></th>
+    <th scope="col" class="d-none d-lg-table-cell px-2">医生 / 科室与病种</th>
     <th scope="col" class="d-none d-md-table-cell px-2">状态</th>
     <th scope="col" class="d-none d-sm-table-cell px-2">预约时段</th>
     <th scope="col" class="list-column-action px-2">操作</th>
@@ -21,7 +21,7 @@
         <td class="d-none d-md-table-cell px-2"><%= render "admins/shared/list_text", text: record.patient_name %></td>
         <td class="d-none d-lg-table-cell px-2">
           <%= render "admins/shared/list_text", text: record.doctor_name %>
-          <div class="small text-secondary"><%= render "admins/shared/list_text", text: record.roster_department_name %></div>
+          <div class="small text-secondary"><%= render "admins/shared/list_text", text: record.roster_department_name, multiline: true %></div>
         </td>
         <td class="d-none d-md-table-cell px-2"><%= statuses %></td>
         <td class="d-none d-sm-table-cell px-2">

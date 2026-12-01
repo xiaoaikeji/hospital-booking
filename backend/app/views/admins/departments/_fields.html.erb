@@ -1,7 +1,11 @@
 <div class="row g-3">
-  <div class="col-md-6"><%= render "admins/directory_entries/name_field", form: f, label: "科室或病种名称" %></div>
+  <div class="col-md-6"><%= render "admins/directory_entries/name_field", form: f, label: "名称" %></div>
   <div class="col-md-6">
-    <%= f.label :parent_id, "上级科室", class: "form-label" %>
+    <div class="d-flex align-items-center gap-1 mb-2">
+      <%= f.label :parent_id, "上级科室", class: "form-label mb-0" %>
+      <%= render "admins/shared/field_help", label: "查看科室与病种的层级说明",
+        text: "留空设为一级科室。选择一级科室后，此条目归为该科室下的病种。" %>
+    </div>
     <%= f.select :parent_id, @parent_options, { include_blank: "无（一级科室）" },
       class: admin_field_class(@entry, :parent_id, "form-select"), data: { enhanced_select: "single" },
       aria: { describedby: ("parent_id-error" if @entry.errors[:parent_id].any?) } %>
@@ -14,18 +18,21 @@
     </div>
     <%= render "admins/directory_entries/sort_input", form: f %>
   </div>
-  <div class="col-lg-8">
-    <%= render "admins/shared/single_image_field", form: f, image: image, label: "科室图标", limit: upload_limit,
-      modal_id: dom_id(@entry, :image), inline: true, size: "avatar-xl", fit: "object-contain" %>
-  </div>
   <% if @entry.new_record? %>
-    <div class="col-12">
-      <label class="form-check form-switch mb-0">
-        <%= f.check_box :status, { class: admin_field_class(@entry, :status, "form-check-input"), role: "switch",
-          aria: { describedby: ("status-error" if @entry.errors[:status].any?) } }, 1, 0 %>
-        <span class="form-check-label">启用</span>
-      </label>
+    <div class="col-md-6" role="group" aria-labelledby="department-status">
+      <div class="form-label" id="department-status">状态</div>
+      <div class="py-2">
+        <label class="form-check form-switch mb-0">
+          <%= f.check_box :status, { class: admin_field_class(@entry, :status, "form-check-input"), role: "switch",
+            aria: { describedby: ("status-error" if @entry.errors[:status].any?) } }, 1, 0 %>
+          <span class="form-check-label">启用</span>
+        </label>
+      </div>
       <%= admin_field_errors(@entry, :status) %>
     </div>
   <% end %>
+  <div class="col-12">
+    <%= render "admins/shared/single_image_field", form: f, image: image, label: "图标", limit: upload_limit,
+      modal_id: dom_id(@entry, :image), inline: true, size: "avatar-xl", fit: "object-contain" %>
+  </div>
 </div>

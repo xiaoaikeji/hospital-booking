@@ -39,6 +39,12 @@
           <span data-page-link-fields="contact" <%= tag.attributes(hidden: @link.link_type != "contact") %>>
             <%= render "admins/shared/field_help", label: "查看客服使用说明", text: "打开当前小程序的客服会话。请先在微信公众平台配置小程序客服。" %>
           </span>
+          <% unless banner %>
+            <span data-page-link-fields="hospital_route" <%= tag.attributes(hidden: @link.link_type != "hospital_route") %>>
+              <%= render "admins/shared/field_help", label: "查看来院路线说明",
+                text: "导航使用「医院资料」中的地图选点。选点保存后，启用的来院路线才会在小程序显示。" %>
+            </span>
+          <% end %>
         </div>
         <%= f.select :link_type, (@link.banner? ? Link::TYPES.except("hospital_route") : Link::TYPES).invert, {}, class: admin_field_class(@link, :link_type, "form-select"), required: true,
           data: { enhanced_select: "single", page_link_type: true }, aria: { describedby: ("link_type-error" if @link.errors[:link_type].any?) } %>

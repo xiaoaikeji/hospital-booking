@@ -4,7 +4,8 @@
 <%= render "admins/system_settings/navigation", title: "预约设置" %>
 <%= form_with scope: :appointment, url: admins_system_settings_appointment_path, method: :patch, class: "card", data: { admin_form: true } do |f| %>
   <%= f.hidden_field :revision, value: @settings.revision %>
-  <%= render layout: "admins/shared/configuration_card", locals: { title: "预约规则", record: @settings } do %>
+  <%= render layout: "admins/shared/configuration_card", locals: { title: "预约规则", record: @settings,
+    footer_actions_class: "pe-6 pe-md-5" } do %>
     <section aria-labelledby="appointment-display-title">
       <h3 class="h3 mb-3" id="appointment-display-title">预约与展示</h3>
       <% display_rules = [
@@ -19,17 +20,23 @@
           <div class="col"><%= render "rule_switch", form: f, field: field, label: label, help: help %></div>
         <% end %>
       </div>
-      <div class="mt-3">
-        <%= f.label :patient_label, "全院就诊人称呼", class: "form-label" %>
-        <%= f.text_field :patient_label, value: @settings.patient_label, class: "form-control", placeholder: "就诊人" %>
-      </div>
-      <div class="mt-3">
-        <div class="d-flex align-items-center gap-1 mb-2">
-          <%= f.label :booking_notice, "预约须知", class: "form-label mb-0" %>
-          <%= render "admins/shared/field_help", label: "查看预约须知的展示位置",
-            text: "填写并保存后，患者可在小程序首页和预约表单查看。清空并保存后收起。" %>
+      <div class="row g-3 mt-0">
+        <div class="col-md-4">
+          <div class="d-flex align-items-center gap-1 mb-2">
+            <%= f.label :patient_label, "全院就诊人称呼", class: "form-label mb-0" %>
+            <%= render "admins/shared/field_help", label: "查看全院就诊人称呼说明",
+              text: "所有小程序和后台共用此称呼。留空使用「就诊人」。" %>
+          </div>
+          <%= f.text_field :patient_label, value: @settings.patient_label, class: "form-control", placeholder: "就诊人" %>
         </div>
-        <%= f.text_area :booking_notice, value: @settings.booking_notice, class: "form-control", rows: 3 %>
+        <div class="col-md-8">
+          <div class="d-flex align-items-center gap-1 mb-2">
+            <%= f.label :booking_notice, "预约须知", class: "form-label mb-0" %>
+            <%= render "admins/shared/field_help", label: "查看预约须知的展示位置",
+              text: "填写并保存后，患者可在小程序首页和预约表单查看。清空并保存后收起。" %>
+          </div>
+          <%= f.text_area :booking_notice, value: @settings.booking_notice, class: "form-control", rows: 3 %>
+        </div>
       </div>
     </section>
 
@@ -113,13 +120,22 @@
 
     <section class="border-top mt-3 pt-3" aria-labelledby="appointment-refund-title">
       <h3 class="h3 mb-3" id="appointment-refund-title">退款规则</h3>
-      <%= render "rule_switch", form: f, field: "patient_returns_enabled", label: "允许患者自行退号", help: "关闭后，已提交的申请继续办理。" %>
-      <div class="my-3">
-        <%= f.label :return_hint, "退号提示语", class: "form-label" %>
+      <div class="row g-3 align-items-center">
+        <div class="col-sm-6 col-xl-4">
+          <%= render "rule_switch", form: f, field: "patient_returns_enabled", label: "允许患者自行退号", help: "关闭后，已提交的申请继续办理。" %>
+        </div>
+        <div class="col-sm-6 col-xl-4">
+          <%= render "rule_switch", form: f, field: AppointmentSettings::REFUND_REVIEW_FIELD, label: "退款需要审核",
+            help: "开启后，患者在小程序申请退号需审核同意后办理。关闭后，符合条件的患者退号直接办理。医院退号和退差价均由经办人确认后直接办理。" %>
+        </div>
+      </div>
+      <div class="mt-3">
+        <div class="d-flex align-items-center gap-1 mb-2">
+          <%= f.label :return_hint, "退号提示语", class: "form-label mb-0" %>
+          <%= render "admins/shared/field_help", label: "查看退号提示语的展示位置", text: "患者在确认申请退号时可见。" %>
+        </div>
         <%= f.text_area :return_hint, value: @settings.return_hint, class: "form-control", rows: 2, placeholder: "留空使用默认提示语" %>
       </div>
-      <%= render "rule_switch", form: f, field: AppointmentSettings::REFUND_REVIEW_FIELD, label: "退款需要审核",
-        help: "开启后，患者在小程序申请退号需审核同意后办理。关闭后，符合条件的患者退号直接办理。医院退号和退差价均由经办人确认后直接办理。" %>
     </section>
   <% end %>
 <% end %>

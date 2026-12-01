@@ -35,16 +35,17 @@
               <%= render "admins/shared/field_help", label: "查看修改地址后的导航规则",
                 text: "只改地址并保存会清除原定位。可在保存前重新选点，或稍后选点恢复导航。已有预约沿用下单时的位置。" %>
             </div>
-            <div class="input-group">
-              <%= f.text_field :address, class: "form-control" %>
-              <%= button_tag type: :button, class: "btn", data: { bs_toggle: "modal", bs_target: "#hospital-map-picker" } do %>
+            <%= f.text_field :address, class: "form-control" %>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+              <%= tag.output [@profile.address_longitude, @profile.address_latitude].compact.join(", ").presence || "未选点",
+                id: "hospital-map-position", class: "small text-secondary text-break", aria: { label: "当前地图选点" } %>
+              <%= button_tag type: :button, class: "btn btn-sm text-nowrap", data: { bs_toggle: "modal", bs_target: "#hospital-map-picker" },
+                aria: { controls: "hospital-map-picker" } do %>
                 <%= render "layouts/admins/icon", name: :map_pin %>地图选点
               <% end %>
             </div>
             <%= f.hidden_field :address_longitude, disabled: !@profile.location_submitted %>
             <%= f.hidden_field :address_latitude, disabled: !@profile.location_submitted %>
-            <%= tag.div [@profile.address_longitude, @profile.address_latitude].compact.join(", "),
-              id: "hospital-map-position", class: "form-hint", hidden: @profile.address_longitude.nil? %>
           </div>
           <div class="col-md-6">
             <%= f.label :time_range, "营业时间", class: "form-label" %>

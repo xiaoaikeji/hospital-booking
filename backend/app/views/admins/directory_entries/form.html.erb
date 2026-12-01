@@ -1,5 +1,6 @@
-<% content_for :title, "#{title} · Booking 管理后台" %>
 <% doctor = entry_model == Doctor %>
+<% title = "新增科室或病种" if !doctor && @entry.new_record? %>
+<% content_for :title, "#{title} · Booking 管理后台" %>
 <%= render "admins/shared/enhanced_select_assets" %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: title, icon: (doctor ? :users : :package) } do %>
   <%= link_to directory_path, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>

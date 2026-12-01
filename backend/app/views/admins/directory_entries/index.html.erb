@@ -125,7 +125,7 @@
       <%= form.hidden_field :status, value: 0, id: nil %>
     <% end %>
     <%= render "admins/shared/confirmation_modal", modal_id: "#{form_id}-confirmation", form_id: form_id,
-      color: "warning", title: "停用#{entry_label}", context: entry.name,
+      color: "warning", title: "停用#{!doctor && entry.parent_id ? '病种' : entry_label}", context: entry.name,
       description: (doctor ? "停用后，该医生将在小程序隐藏。" : (entry.parent_id ? "停用后，小程序将隐藏该病种入口。" : "停用后，小程序将隐藏该科室及其病种入口。")),
       cancel_icon: :close, confirm_icon: :alert, confirm_label: "确认停用" %>
   <% end %>

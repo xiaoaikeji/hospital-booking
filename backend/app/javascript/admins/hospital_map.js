@@ -67,8 +67,7 @@ function createMap() {
 function fillLocation(selected) {
   [longitude.value, latitude.value] = selected || ["", ""];
   longitude.disabled = latitude.disabled = false;
-  position.hidden = !selected;
-  position.textContent = selected ? selected.join(", ") : "";
+  position.textContent = selected ? selected.join(", ") : "未选点";
 }
 
 dialog.addEventListener("shown.bs.modal", () => {
