@@ -2,7 +2,7 @@
   <div>
     <h2 class="card-title">接诊名单 <small class="text-secondary"><%= @roster_count %> 笔</small></h2>
     <div class="d-flex align-items-center gap-2 small">
-      <input type="date" class="form-control form-control-sm w-auto" aria-label="接诊日期" value="<%= @date %>" data-clinic-date="<%= dashboard_path(date: nil, doctor_id: nil, mode: nil) %>">
+      <input type="date" class="form-control form-control-sm w-auto" aria-label="接诊日期" value="<%= @date %>" data-clinic-date="<%= clinic_date_path %>">
       <span><%= @doctor&.name || "全部医生" %></span>
     </div>
   </div>

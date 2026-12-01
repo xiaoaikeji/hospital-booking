@@ -4,8 +4,12 @@ module Admins::DashboardHelper
     admins_root_path(state.merge(changes).compact)
   end
 
+  def clinic_date_path(day = nil)
+    dashboard_path(date: day, mode: nil)
+  end
+
   def bucket_path(day)
-    @monthly ? dashboard_path(month: day) : dashboard_path(date: day, mode: nil, doctor_id: nil)
+    @monthly ? dashboard_path(month: day) : clinic_date_path(day)
   end
 
   def roster_filters
