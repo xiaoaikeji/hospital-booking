@@ -1,0 +1,32 @@
+<div class="card-header flex-wrap gap-2 py-3">
+  <div>
+    <h2 class="card-title">接诊名单 <small class="text-secondary"><%= @roster_count %> 笔</small></h2>
+    <div class="d-flex align-items-center gap-2 small">
+      <input type="date" class="form-control form-control-sm w-auto" aria-label="接诊日期" value="<%= @date %>" data-clinic-date="<%= dashboard_path(date: nil, doctor_id: nil, mode: nil) %>">
+      <span><%= @doctor&.name || "全部医生" %></span>
+    </div>
+  </div>
+  <div class="ms-sm-auto d-flex gap-2 align-items-center">
+    <select aria-label="名单范围" class="form-select form-select-sm w-auto" data-chart-jump>
+      <%= options_for_select(Appointment::ROSTER_LABELS.map { |k,v| [v, dashboard_path(mode: k)] }, dashboard_path) %>
+    </select>
+    <%= link_to "完整名单", admins_reservations_path(roster_filters), class: "btn btn-sm btn-outline-primary text-nowrap" %>
+  </div>
+</div>
+<div class="table-responsive">
+  <table class="table table-sm table-vcenter card-table mb-0">
+    <thead><tr><% ["日号", "预约时段", patient_label, "医生 / 科室", "状态", ""].each do |label| %><th><%= label %></th><% end %></tr></thead>
+    <tbody>
+      <% @roster.each do |record| %>
+        <tr>
+          <td><%= record.daily_number || "—" %></td><td><%= record.slot_label %></td><td><%= record.patient_name %></td>
+          <td><%= record.doctor_name %><div class="small text-secondary"><%= record.roster_department_name %></div></td>
+          <td><%= reservation_badge(record) %></td>
+          <td><%= link_to "查看", admins_reservation_path(record.order_no, roster_filters), aria: { label: "查看预约 #{record.order_no}" } %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% if @roster.empty? %><p class="p-3 text-secondary">所选日期暂没有符合条件的预约</p><% end %>
+<div class="card-footer mt-auto py-2 small text-secondary">按日号展示前 <%= @roster.length %> 笔</div>

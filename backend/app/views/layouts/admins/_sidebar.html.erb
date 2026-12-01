@@ -41,8 +41,8 @@
         finance_pages << ["经营概况", admins_reservation_statistics_path]
         groups = [
           ["预约管理", :calendar, [["预约列表", admins_reservations_path, "admins/reservations"], ["预约统计", admins_reservation_statistics_path, "admins/reservation_statistics"], ["今日排期", admins_root_path(anchor: "schedule")]]],
-          ["客户管理", :users, [["客户列表", admins_customers_path, "admins/customers"], ["服务团队", admins_root_path(anchor: "staff")]]],
-          ["服务管理", :package, [["服务项目", admins_root_path(anchor: "services")], ["预约规则", admins_root_path(anchor: "settings")]]],
+          ["客户管理", :users, [["客户列表", admins_customers_path, "admins/customers"], ["服务团队", admins_doctors_path]]],
+          ["服务管理", :package, [["服务项目", admins_departments_path], (["预约规则", edit_admins_system_settings_appointment_path] if current_admin.super_admin?)].compact],
           ["财务管理", :wallet, finance_pages]
         ]
         settings_pages = system_settings_pages

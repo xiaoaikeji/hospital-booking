@@ -204,7 +204,7 @@ module Admins
       {
         booking_time: (params[:booking_time] if ReservationTimeFilter.valid?(params[:booking_time])),
         **dates,
-        status: params[:status].presence_in(Appointment::STATUS_LABELS.keys),
+        status: params[:status].presence_in(Appointment::STATUS_LABELS.keys + Appointment::ROSTER_LABELS.keys),
         refund_status: refund_status,
         department_id: department_filter,
         doctor_id: (params[:doctor_id].to_i if params[:doctor_id].is_a?(String) && params[:doctor_id].match?(/\A[1-9]\d{0,17}\z/)),
@@ -256,14 +256,17 @@ module Admins
     end
 
     def filtered_appointments
-      records = list_scope.newest_first
+      roster = Appointment::ROSTER_LABELS.key?(@filters[:status])
+      records = list_scope.merge(Appointment.readable_by_admin(current_admin))
+      records = roster ? records.clinic_roster(@filters[:status]).by_daily_number : records.newest_first
       records = records.where(appointment_date: list_date_range(@filters[:date_range])) if @filters[:date_range]
       if @filters[:created_date_range]
         dates = list_date_range(@filters[:created_date_range])
         records = records.where("created_at >= ?", dates.begin.in_time_zone) if dates.begin
         records = records.where("created_at < ?", dates.end.tomorrow.in_time_zone) if dates.end
       end
-      records = records.where(@filters.slice(:status, :doctor_id, :source_appid))
+      records = records.where(@filters.slice(:doctor_id, :source_appid))
+      records = records.where(status: @filters[:status]) if @filters[:status] && !roster
       if (department_id = @filters[:department_id])
         if department_id.to_s.start_with?("path:")
           records = records.where("#{BOOKED_PATH} = ?", department_id.delete_prefix("path:"))
@@ -280,6 +283,10 @@ module Admins
         term = ActiveRecord::Relation::QueryAttribute.new("q", "%#{Appointment.sanitize_sql_like(query)}%", ActiveRecord::Type::String.new)
         bind = Arel::Nodes::BindParam.new(term)
         predicates = %i[order_no patient_name patient_mobile].map { |field| Appointment.arel_table[field].matches(bind) }
+        if @filters[:date_range] && query.match?(/\A[1-9]\d{0,8}\z/)
+          dates = list_date_range(@filters[:date_range])
+          predicates << Appointment.arel_table[:daily_number].eq(query.to_i) if dates.begin == dates.end
+        end
         records = records.where(predicates.reduce(&:or))
       end
       records

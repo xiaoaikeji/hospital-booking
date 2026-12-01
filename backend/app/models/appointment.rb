@@ -27,6 +27,13 @@ class Appointment < ApplicationRecord
   self.filter_attributes += %i[payment_data refund_data]
 
   scope :current, -> { where(deleted_at: nil) }
+  ROSTER_LABELS = { "waiting" => "待接诊", "effective" => "全部有效" }.freeze
+  scope :effective_bookings, -> { where(payment_status: "paid", status: %w[confirmed cancel_requested completed]) }
+  scope :clinic_roster, ->(mode) {
+    records = current.effective_bookings
+    mode == "waiting" ? records.where.not(status: "completed") : records
+  }
+  scope :by_daily_number, -> { order(:daily_number, :id) }
   scope :wechat_receipts, -> { where(payment_channel: "wechat_jsapi", payment_status: "paid") }
 
   def roster_department_name

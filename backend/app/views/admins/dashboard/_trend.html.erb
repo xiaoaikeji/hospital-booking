@@ -1,0 +1,40 @@
+<div class="card-body pb-2">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <h2 class="card-title mb-0">预约趋势</h2>
+      <%= render "admins/shared/field_help", label: "预约趋势统计口径", text: "按就诊日统计已确认的免费号和已支付的收费号，包含待就诊、退号审核中和已完成的预约。办结退号后剔除，已完成后移除的记录仍计入。" %>
+    </div>
+    <div class="btn-group" aria-label="趋势统计范围">
+      <% Admins::DashboardController::PERIODS.each do |key, label| %>
+        <%= link_to label, dashboard_path(period: key, month: nil), class: class_names("btn btn-sm", "active text-primary" => key == @period), aria: { current: ("true" if key == @period) } %>
+      <% end %>
+    </div>
+  </div>
+  <div class="d-flex justify-content-between text-secondary small my-2">
+    <span><%= @range.begin %> — <%= @range.end %> · 按就诊日</span>
+    <span>有效预约 <strong><%= @values.sum %></strong> 笔</span>
+  </div>
+  <% labels = @buckets.map { |d| d.strftime(@monthly ? "%y年%-m月" : "%-m/%-d") } %>
+  <% urls = @buckets.map { |d| bucket_path(d) } %>
+  <% partial_months = @monthly ? @buckets.map { |d| !@range.cover?(d) || !@range.cover?(d.end_of_month) } : [] %>
+  <%= tag.div role: "img", aria: { label: "按就诊日统计的有效预约" }, data: { admin_chart: { type: @monthly ? "bar" : "area", categories: labels, series: [{ name: "有效预约", color: "primary", data: @values }], links: urls, selected: (@buckets.index(@date) unless @monthly), partial: partial_months }.to_json } %>
+  <% if @buckets.size <= 7 %>
+    <div class="d-flex">
+      <% @buckets.each do |day| %>
+        <%= link_to bucket_path(day), class: class_names("flex-fill text-center rounded small py-1", day == @date ? "bg-primary-lt" : "text-secondary") do %>
+          <%= day == @today ? "今天" : "周#{"日一二三四五六"[day.wday]}" %><br><%= day.strftime("%-m/%-d") %>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="d-flex align-items-center gap-2">
+      <%= link_to "← 返回全年", dashboard_path(month: nil), class: "small" if @month %>
+      <span class="small text-secondary"><%= "浅色为部分月份" if partial_months.any? %></span>
+      <select aria-label="<%= @monthly ? "查看月份" : "查看日期" %>" class="form-select form-select-sm w-auto ms-auto" data-chart-jump>
+        <option value=""><%= @monthly ? "查看月份" : "查看日期" %></option>
+        <%= options_for_select(@buckets.zip(urls)) %>
+      </select>
+    </div>
+  <% end %>
+  <%= link_to "← 返回全年", dashboard_path(month: nil), class: "small" if @month && @buckets.size <= 7 %>
+</div>

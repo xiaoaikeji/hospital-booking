@@ -1,165 +1,35 @@
-<h1 id="overview" class="visually-hidden">首页概览</h1>
-
-<div id="reports" class="row row-deck row-cards mb-4">
-  <% [
-    ["今日预约", @success_count, "今日下单且曾成功预约", :calendar, "blue"],
-    ["当前有效预约", @effective, "今日下单且仍有效", :clock, "orange"],
-    ["今日接诊", @visits, "今日登记就诊", :users, "green"],
-    (["今日收款", "¥#{Appointment.cents_in_yuan(@received)}", "按实际付款时间", :wallet, "purple"] if @received)
-  ].compact.each do |label, value, detail, icon, color| %>
-    <div class="col-sm-6 col-xl-3">
-      <div class="card">
-        <div class="card-body">
-          <div class="row align-items-center">
-            <div class="col-auto"><span class="avatar bg-<%= color %>-lt"><%= render "layouts/admins/icon", name: icon %></span></div>
-            <div class="col"><div class="subheader"><%= label %></div><div class="h1 mb-0 mt-1"><%= value %></div></div>
-          </div>
-          <div class="text-secondary mt-3"><%= detail %></div>
+<%= render "admins/shared/chart_assets" %>
+<% content_for :title, "首页概览 · Booking 管理后台" %>
+<section class="card mb-3">
+  <div class="card-body py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="card-title mb-0">今日门诊</h1>
+      <time datetime="<%= @today %>" class="text-secondary small"><%= @today.strftime("%Y年%-m月%-d日") %> · 星期<%= "日一二三四五六"[@today.wday] %></time>
+    </div>
+    <div class="row g-3">
+      <% metrics = [["待接诊", @waiting, "含退号审核中的预约"], ["已接诊", @visits, "按就诊登记时间"], ["新增预约", @success_count, "今天下单且已成功"]] %>
+      <% metrics << ["微信实收", Appointment.cents_in_yuan(@received), "按付款时间 · 现金实付"] if @received %>
+      <% metrics.each_with_index do |(label, value, note), i| %>
+        <div class="col-6 col-md <%= "border-start" unless i.zero? %>">
+          <div class="fw-medium"><%= label %></div>
+          <div><strong class="display-6 fw-semibold <%= "text-primary" if i.zero? %>"><%= number_with_delimiter(value) %></strong> <small class="text-secondary"><%= label == "微信实收" ? "元" : "笔" %></small></div>
+          <small class="text-secondary"><%= note %></small>
         </div>
-      </div>
+      <% end %>
     </div>
-  <% end %>
-</div>
-
-<% reservations = [
-  [1, "BK20261116001", "陈女士", "13800006218", "初次咨询", "10:00 — 10:30", "林顾问", "已完成", "green", "¥180.00"],
-  [2, "BK20261116002", "李先生", "13800006291", "专业护理", "11:00 — 12:00", "王老师", "已确认", "blue", "¥380.00"],
-  [3, "BK20261116003", "张女士", "13800006364", "专业护理", "14:00 — 15:00", "王老师", "已确认", "blue", "¥380.00"],
-  [4, "BK20261116004", "周先生", "13800006437", "初次咨询", "14:30 — 15:00", "林顾问", "待确认", "orange", "¥180.00"],
-  [5, "BK20261116005", "刘女士", "13800006510", "深度体验", "16:00 — 17:30", "赵老师", "待确认", "orange", "¥580.00"]
-] %>
-<div class="row row-deck row-cards mb-4">
-  <section id="reservations" class="col-xl-8" aria-labelledby="reservations-title">
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title" id="reservations-title">最新预约</h2>
-        <div class="card-actions"><span class="badge bg-secondary-lt">11 月 16 日 · 周一</span></div>
-      </div>
-      <table class="table table-fixed table-vcenter card-table admin-list-table mb-0">
-        <thead>
-          <tr>
-            <th scope="col" class="list-column-id px-2">ID</th>
-            <th scope="col" class="d-none d-md-table-cell">预约编号</th>
-            <th scope="col" class="px-2">客户<span class="d-md-none"> / 预约</span></th>
-            <th scope="col" class="d-none d-sm-table-cell">服务项目</th>
-            <th scope="col" class="list-column-time d-none d-md-table-cell">预约时段</th>
-            <th scope="col" class="list-column-status px-2">状态</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% reservations.each do |id, number, name, phone, service, time, staff, status, color, _amount| %>
-            <tr>
-              <td class="text-secondary px-2">#<%= id %></td>
-              <td class="d-none d-md-table-cell text-secondary"><%= render "admins/shared/list_text", text: number %></td>
-              <td class="px-2">
-                <span class="fw-medium"><%= name %></span>
-                <div class="text-secondary small"><%= render "admins/shared/list_text", text: phone %></div>
-                <div class="d-md-none text-secondary small"><%= number %> · <%= time %></div>
-                <div class="d-sm-none text-secondary small"><%= service %> · <%= staff %></div>
-              </td>
-              <td class="d-none d-sm-table-cell"><%= service %><div class="text-secondary small"><%= staff %></div></td>
-              <td class="d-none d-md-table-cell text-nowrap"><%= time %></td>
-              <td class="px-2"><span class="badge bg-<%= color %>-lt"><%= status %></span></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-      <div class="card-footer text-secondary">展示 5 条示例预约</div>
-    </div>
-  </section>
-  <section id="schedule" class="col-xl-4" aria-labelledby="schedule-title">
-    <div class="card">
-      <div class="card-header"><h2 class="card-title" id="schedule-title">今日排期</h2><span class="badge bg-blue-lt ms-auto">接下来</span></div>
-      <div class="card-body">
-        <ul class="steps steps-vertical">
-          <% reservations.drop(2).each_with_index do |(_id, _number, name, _phone, service, time, staff, _status, _color, _amount), index| %>
-            <li class="step-item<%= " active" if index.zero? %>">
-              <div class="h4 mb-1"><%= time %></div>
-              <div><%= name %> · <%= service %></div>
-              <div class="text-secondary small mt-1"><%= staff %></div>
-            </li>
-          <% end %>
-        </ul>
-      </div>
-      <div class="card-footer"><a href="#staff" class="text-reset">查看服务团队 <%= render "layouts/admins/icon", name: :arrow %></a></div>
-    </div>
-  </section>
-</div>
-
-<div class="row row-deck row-cards mb-4">
-  <section id="services" class="col-md-6 col-xl-4" aria-labelledby="services-title">
-    <div class="card">
-      <div class="card-header"><h2 class="card-title" id="services-title">服务项目</h2><span class="badge bg-green-lt ms-auto">3 项开放预约</span></div>
-      <div class="list-group list-group-flush">
-        <% [["初次咨询", "30 分钟", "¥180"], ["专业护理", "60 分钟", "¥380"], ["深度体验", "90 分钟", "¥580"]].each do |name, duration, price| %>
-          <div class="list-group-item"><div class="row align-items-center"><div class="col"><div class="fw-medium"><%= name %></div><div class="text-secondary small"><%= duration %></div></div><div class="col-auto fw-medium"><%= price %></div></div></div>
-        <% end %>
-      </div>
-    </div>
-  </section>
-  <section id="members" class="col-md-6 col-xl-4" aria-labelledby="members-title">
-    <div class="card">
-      <div class="card-header"><h2 class="card-title" id="members-title">最近加入的客户</h2></div>
-      <div class="list-group list-group-flush">
-        <% [["陈", "陈女士", "首次到店", "blue"], ["李", "李先生", "老客户推荐", "green"], ["刘", "刘女士", "线上预约", "purple"]].each do |initial, name, source, color| %>
-          <div class="list-group-item"><div class="row align-items-center"><div class="col-auto"><span class="avatar avatar-sm bg-<%= color %>-lt"><%= initial %></span></div><div class="col"><div class="fw-medium"><%= name %></div><div class="text-secondary small"><%= source %></div></div><div class="col-auto text-secondary small">今日</div></div></div>
-        <% end %>
-      </div>
-    </div>
-  </section>
-  <section id="staff" class="col-md-12 col-xl-4" aria-labelledby="staff-title">
-    <div class="card">
-      <div class="card-header"><h2 class="card-title" id="staff-title">服务团队</h2></div>
-      <div class="list-group list-group-flush">
-        <% [["林", "林顾问", "咨询服务", "8 笔预约"], ["王", "王老师", "专业护理", "10 笔预约"], ["赵", "赵老师", "深度体验", "6 笔预约"]].each do |initial, name, role, count| %>
-          <div class="list-group-item"><div class="row align-items-center"><div class="col-auto"><span class="avatar avatar-sm bg-secondary-lt"><%= initial %></span></div><div class="col"><div class="fw-medium"><%= name %></div><div class="text-secondary small"><%= role %></div></div><div class="col-auto"><span class="badge bg-green-lt"><%= count %></span></div></div></div>
-        <% end %>
-      </div>
-    </div>
-  </section>
-</div>
-
-<div class="row row-deck row-cards">
-  <section id="payments" class="col-lg-7" aria-labelledby="payments-title">
-    <div class="card">
-      <div class="card-header"><h2 class="card-title" id="payments-title">最近收款</h2><span class="badge bg-secondary-lt ms-auto">示例记录</span></div>
-      <table class="table table-fixed table-vcenter card-table admin-list-table mb-0">
-        <thead>
-          <tr>
-            <th scope="col" class="list-column-id px-2">ID</th>
-            <th scope="col" class="px-2">客户</th>
-            <th scope="col" class="d-none d-sm-table-cell">服务项目</th>
-            <th scope="col" class="px-2">金额</th>
-            <th scope="col" class="d-none d-md-table-cell">支付方式</th>
-            <th scope="col" class="list-column-status px-2">状态</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% reservations.first(3).each do |id, _number, name, _phone, service, _time, _staff, _status, _color, amount| %>
-            <tr>
-              <td class="text-secondary px-2">#<%= id %></td>
-              <td class="px-2"><%= name %><div class="d-sm-none small text-secondary"><%= service %></div></td>
-              <td class="d-none d-sm-table-cell"><%= service %></td>
-              <td class="px-2"><span class="fw-medium"><%= amount %></span><div class="d-md-none small text-secondary">微信支付</div></td>
-              <td class="d-none d-md-table-cell text-secondary">微信支付</td>
-              <td class="px-2"><span class="badge bg-success-lt">已支付</span></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    </div>
-  </section>
-  <section id="settings" class="col-lg-5" aria-labelledby="settings-title">
-    <div class="card">
-      <div class="card-header"><h2 class="card-title" id="settings-title">预约规则</h2><span class="badge bg-secondary-lt ms-auto">预览</span></div>
-      <div class="card-body">
-        <dl class="row mb-0">
-          <dt class="col-5 fw-normal text-secondary">营业时间</dt><dd class="col-7">09:00 — 18:00</dd>
-          <dt class="col-5 fw-normal text-secondary">预约间隔</dt><dd class="col-7">30 分钟</dd>
-          <dt class="col-5 fw-normal text-secondary">提前预约</dt><dd class="col-7">最多提前 7 天</dd>
-          <dt class="col-5 fw-normal text-secondary">取消规则</dt><dd class="col-7 mb-0">至少提前 2 小时</dd>
-        </dl>
-      </div>
-    </div>
-  </section>
+  </div>
+</section>
+<div class="clinic-dashboard row g-3 <%= "clinic-support" unless @reviews %>">
+  <div class="clinic-agenda col-lg-8 d-flex flex-column">
+    <section class="clinic-trend card">
+      <%= render "trend" %>
+    </section>
+    <section class="clinic-roster card flex-fill">
+      <%= render "roster" %>
+    </section>
+  </div>
+  <div class="clinic-team col-lg-4 d-flex flex-column gap-3">
+    <%= render "doctors" %>
+    <%= render "reviews" if @reviews %>
+  </div>
 </div>

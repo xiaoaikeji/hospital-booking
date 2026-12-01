@@ -590,6 +590,27 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "clinic dashboard keeps removed visits in trends and protects financial totals" do
+    submit
+    record = Appointment.sole
+    record.update!(created_at: @day.yesterday.noon, appointment_date: @day.yesterday,
+      completed_at: Time.current, deleted_at: Time.current, status: "completed",
+      paid_at: Time.current, payment_channel: "wechat_jsapi", paid_amount_cents: 1234)
+    sign_in Admin.create!(username: "fixture_clinic", role: "operator")
+    get admins_root_path, params: { date: @day.yesterday.iso8601 }
+    assert_response :success
+    assert_equal %w[0 1 0 12.34], css_select("main section:first-child .display-6").map(&:text)
+    chart = JSON.parse(css_select("[data-admin-chart]").sole["data-admin-chart"])
+    assert_equal 1, chart.fetch("series").sole.fetch("data").first
+    assert_select "main tbody tr", count: 0
+    sign_in Admin.create!(username: "fixture_clinic_reader", role: "customer_service")
+    get admins_root_path, params: { period: "year", finance: "true" }
+    assert_response :success
+    assert_not_includes response.body, "12.34"
+    assert_select "main h2", text: "退号待审核", count: 0
+    assert_select "main .display-6", count: 3
+  end
+
   private
 
   def headers_for(user, app)

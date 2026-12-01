@@ -1,0 +1,16 @@
+<section class="card flex-fill">
+  <div class="card-header py-3">
+    <div><h2 class="card-title">退号待审核</h2><div class="card-subtitle">所有就诊日期 · 先申请先显示</div></div>
+    <span class="badge bg-warning-lt ms-auto"><%= @review_count %> 笔</span>
+  </div>
+  <div class="list-group list-group-flush flex-grow-1">
+    <% @reviews.each do |record| %>
+      <%= link_to admins_reservation_path(record.order_no, refund_status: "requested"), class: "list-group-item list-group-item-action flex-fill d-flex align-items-center justify-content-between gap-2 py-2" do %>
+        <span><strong><%= record.patient_name %></strong><small class="d-block text-secondary"><%= record.cancel_requested_at&.strftime("%m/%d %H:%M") %> 申请</small></span>
+        <span class="text-end"><%= record.appointment_date.strftime("%m/%d") %> · <%= record.slot_label %><small class="d-block text-secondary"><%= record.doctor_name %> 门诊</small></span>
+      <% end %>
+    <% end %>
+  </div>
+  <% if @reviews.empty? %><div class="card-body text-secondary">暂无待审核申请</div><% end %>
+  <div class="card-footer py-2 text-center"><%= link_to "查看申请列表 →", admins_reservations_path(refund_status: "requested") %></div>
+</section>

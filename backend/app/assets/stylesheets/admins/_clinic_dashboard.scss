@@ -1,0 +1,33 @@
+// Join the trend and roster on ordinary desktops. Wider layouts share the roster across columns.
+.clinic-dashboard {
+  @media (max-width: 991px) {
+    .clinic-agenda { gap: var(--tblr-gutter-y); }
+  }
+  @media (min-width: 992px) and (max-width: 2099px) {
+    &:not(.clinic-support) {
+      .clinic-trend { border-radius: var(--tblr-card-border-radius) var(--tblr-card-border-radius) 0 0; border-bottom: 0; }
+      .clinic-roster { border-radius: 0 0 var(--tblr-card-border-radius) var(--tblr-card-border-radius); }
+    }
+  }
+}
+
+@mixin expanded-clinic {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  .clinic-agenda, .clinic-team { display: contents !important; }
+  .clinic-roster { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (min-width: 992px) {
+  .clinic-dashboard.clinic-support {
+    @include expanded-clinic;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+@media (min-width: 2100px) {
+  .clinic-dashboard:not(.clinic-support) {
+    @include expanded-clinic;
+    grid-template-columns: minmax(0, 1.75fr) repeat(2, minmax(0, 1fr));
+  }
+}
