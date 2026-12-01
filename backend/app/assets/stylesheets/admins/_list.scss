@@ -40,6 +40,36 @@
   }
 }
 
+.reservation-time-menu {
+  --tblr-dropdown-min-width: 0;
+  width: max-content;
+  padding: .25rem;
+  font-variant-numeric: tabular-nums;
+
+  &.show { display: grid; gap: .125rem; }
+  &.reservation-time-menu-wide { grid-template-columns: repeat(2, 1fr); }
+
+  .dropdown-item {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: auto .875rem;
+    align-items: center;
+    gap: .5rem;
+    padding: .375rem .5rem;
+    border-radius: var(--tblr-border-radius);
+  }
+
+  .dropdown-item.active::after {
+    content: "";
+    justify-self: center;
+    width: .35rem;
+    height: .65rem;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+}
+
 .list-search-actions { display: flex; gap: .5rem; }
 
 @media (max-width: 575.98px) {

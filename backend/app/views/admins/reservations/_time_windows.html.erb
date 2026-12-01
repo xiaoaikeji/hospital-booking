@@ -2,7 +2,7 @@
 <div class="dropdown">
   <button type="button" class="<%= class_names("nav-link dropdown-toggle text-nowrap", active: current.present?) %>"
     data-bs-toggle="dropdown" aria-expanded="false" aria-label="<%= ["具体时段", current].compact.join(" ") %>"><%= current || "具体时段" %></button>
-  <div class="dropdown-menu dropdown-menu-scrollable" aria-label="具体时段">
+  <div class="<%= class_names("dropdown-menu dropdown-menu-scrollable reservation-time-menu", "reservation-time-menu-wide" => windows.size > 6) %>" aria-label="具体时段">
     <% windows.each do |window| %>
       <%= link_to window, filter_url.call(booking_time: window), class: class_names("dropdown-item", active: window == current),
         aria: { current: ("page" if window == current) } %>
