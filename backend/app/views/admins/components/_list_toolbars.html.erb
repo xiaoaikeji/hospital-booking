@@ -22,13 +22,13 @@
 
 <section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="预约列表示例">
   <div class="card-header flex-shrink-0">
-    <%= form_with url: admins_components_path, method: :get, class: "d-flex flex-wrap flex-lg-nowrap align-items-center gap-2 w-100", html: { role: "search", aria: { label: "搜索预约" } } do |form| %>
+    <%= form_with url: admins_components_path, method: :get, class: "list-search", html: { role: "search", aria: { label: "搜索预约" } } do |form| %>
       <% preview_params.merge(status: @toolbar_status).compact.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
-      <div class="col-12 col-sm-5 col-lg-3 flex-shrink-0">
-        <%= form.search_field :q, value: @toolbar_query, class: "form-control text-truncate", placeholder: "客户 / 手机号", aria: { label: "客户或手机号" } %>
+      <div class="list-keyword">
+        <%= form.search_field :q, value: @toolbar_query, class: "form-control text-truncate", placeholder: "预约号 / #{patient_label} / 电话", aria: { label: "预约号 / #{patient_label} / 电话" } %>
       </div>
-      <% { date_range: "预约", created_date_range: "创建" }.each do |field, prefix| %>
-        <div class="col-12 col-sm-5 col-lg-2 col-xl-3 flex-shrink-1 overflow-hidden">
+      <% { date_range: "就诊日期", created_date_range: "下单日期" }.each do |field, prefix| %>
+        <div class="list-date">
           <%= render "admins/shared/date_field", id: "toolbar-#{field.to_s.dasherize}", name: field, value: @toolbar_ranges[field], prefix: prefix, selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
         </div>
       <% end %>

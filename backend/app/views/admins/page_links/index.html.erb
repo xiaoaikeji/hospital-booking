@@ -23,6 +23,7 @@ end %>
 </section>
 
 <section class="<%= class_names("card page-link-list-card", "flex-fill" => @links.empty?) %>" aria-label="页面配置列表">
+  <%= render "admins/shared/filter_reset", url: admins_page_links_path if @app || @position != "home_banner" %>
   <div class="card-header flex-shrink-0 d-flex flex-wrap gap-2">
     <div class="flex-grow-1 min-w-0">
       <h2 class="card-title d-flex flex-wrap align-items-center gap-2">

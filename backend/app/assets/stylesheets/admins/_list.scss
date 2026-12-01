@@ -1,3 +1,51 @@
+.card-header:has(> .list-search) {
+  container: list-toolbar / inline-size;
+}
+
+.list-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .5rem;
+  width: 100%;
+
+  .list-keyword { width: min(100%, 180px); }
+  .list-keyword input { padding-inline: .625rem; }
+  .list-date { width: min(100%, 256px); }
+  .list-date input { padding-inline: .375rem; font-size: .8125rem; }
+  .btn { white-space: nowrap; }
+}
+
+@container list-toolbar (min-width: 620px) and (max-width: 930px) {
+  .list-search {
+    gap: .25rem;
+    .list-keyword { width: clamp(140px, calc(100cqw - 520px), 180px); }
+    .list-date { width: 170px; }
+    .list-date .input-group { display: block; }
+    .list-date label {
+      padding-inline: 0 !important;
+      border: 0;
+      background: transparent;
+      font-size: .8125rem;
+    }
+    .list-date input {
+      width: 100%;
+      margin: 0;
+      padding-inline: .25rem;
+      border-radius: var(--tblr-border-radius);
+      font-size: .75rem;
+    }
+    .btn { padding-inline: .375rem; }
+    .list-search-actions { gap: .25rem; }
+  }
+}
+
+.list-search-actions { display: flex; gap: .5rem; }
+
+@media (max-width: 575.98px) {
+  .list-search .list-keyword, .list-search .list-date { width: 100%; }
+}
+
 .admin-list-table > tbody > tr {
   height: 3.875rem;
 }

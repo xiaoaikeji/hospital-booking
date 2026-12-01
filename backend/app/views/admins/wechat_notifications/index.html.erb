@@ -7,6 +7,7 @@
 <% end %>
 <%= render "admins/shared/wechat_app_filter", apps: @apps, selected: @app, filter_url: ->(changes) { admins_wechat_notifications_path(changes.compact) } %>
 <section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="微信通知记录">
+  <%= render "admins/shared/filter_reset", url: admins_wechat_notifications_path if @app %>
   <% if empty %>
     <%= render "admins/shared/list_empty", icon: :bell,
           title: (@app ? "没有找到匹配的通知记录" : "暂无微信通知记录"),

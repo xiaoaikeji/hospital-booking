@@ -4,6 +4,8 @@ module Admins
 
     before_action :require_super_admin!
 
+    helper_method :list_context
+
     def index
       scope = Admin.order(:id)
       @query = params[:q].to_s.strip
@@ -25,7 +27,7 @@ module Admins
         @administrator.save
       end
       if saved
-        redirect_to admins_administrators_path, notice: "管理员已创建", status: :see_other
+        redirect_to admins_administrators_path(list_context), notice: "管理员已创建", status: :see_other
       else
         render :new, status: :unprocessable_content
       end
@@ -38,13 +40,15 @@ module Admins
     def update
       @administrator = Admin.find(params[:id])
       if Admin.update_managed(@administrator, administrator_params, actor: current_admin, request: request)
-        redirect_to admins_administrators_path, notice: "管理员已更新", status: :see_other
+        redirect_to admins_administrators_path(list_context), notice: "管理员已更新", status: :see_other
       else
         render :edit, status: :unprocessable_content
       end
     end
 
     private
+
+    def list_context = params.permit(:q, :status, :page)
 
     def administrator_params
       values = params.require(:administrator).permit(:username, :name, :role, :enabled, :password, :password_confirmation).to_h

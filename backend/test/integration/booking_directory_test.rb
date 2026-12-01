@@ -345,7 +345,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
       assert_select browser.html_document, "th[aria-sort=ascending]"
       assert_select browser.html_document, "#sidebar-menu a[href=?]", admins_departments_path
       assert_select browser.html_document, "a[href=?]", new_admins_doctor_path, count: 0
-      assert_select browser.html_document, "a[href=?]", admins_doctor_path(doctor), text: /查看/
+      assert_select browser.html_document, "a[href=?]", admins_doctor_path(doctor, q: "运营", sort: "fee_asc", display_on_homepage: 1), text: /查看/
       assert_select browser.html_document, "a[href=?]", edit_admins_doctor_path(doctor), count: 0
       assert_select browser.html_document, "#doctor_#{doctor.id} .directory-action-cell button", count: 0
       browser.get admins_doctor_path(doctor)

@@ -1,0 +1,23 @@
+<% visible, extra = rows.first(5), rows.drop(5) %>
+<% expanded = extra.any? { |row| row[:selected].present? } %>
+<section class="card mb-3 flex-shrink-0" aria-label="<%= label %>">
+  <div class="list-group list-group-flush">
+    <% visible.each do |row| %>
+      <%= render "admins/shared/list_filter_row", **row, filter_url: filter_url %>
+    <% end %>
+  </div>
+  <% if extra.any? %>
+    <div id="<%= id %>" class="<%= class_names("collapse", show: expanded) %>">
+      <div class="list-group list-group-flush">
+        <% extra.each do |row| %>
+          <%= render "admins/shared/list_filter_row", **row, filter_url: filter_url %>
+        <% end %>
+      </div>
+    </div>
+    <div class="card-footer py-1">
+      <button type="button" class="btn btn-sm" data-bs-toggle="collapse" data-bs-target="#<%= id %>" aria-controls="<%= id %>" aria-expanded="<%= expanded %>">
+        <span data-collapse-label="collapsed">更多筛选</span><span data-collapse-label="expanded">收起筛选</span>
+      </button>
+    </div>
+  <% end %>
+</section>

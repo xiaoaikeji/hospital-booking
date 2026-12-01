@@ -22,16 +22,21 @@
     <% if doctor %>
       <%= render "admins/shared/list_filter_row", label: "首页推荐", key: :display_on_homepage, options: { "1" => "是", "0" => "否" },
         selected: @filters[:display_on_homepage], filter_url: filter_url %>
-      <%= render "admins/doctors/department_filter" %>
+      <%= render "admins/shared/list_filter_row", label: "所属科室", key: :department_id, options: @department_options.to_h { |name, id| [id, name] },
+        selected: @filters[:department_id], filter_url: filter_url %>
     <% end %>
   </div>
 </section>
 
 <section class="<%= class_names("card directory-list-card", "doctor-list-card" => doctor, "flex-fill" => @entries.empty?) %>" aria-label="<%= entry_label %>列表">
+  <%= render "admins/shared/filter_reset", url: directory_path if !doctor && @filters.any? %>
   <%= render "admins/doctors/search" if doctor %>
   <% if @entries.empty? %>
     <%= render "admins/shared/list_empty", icon: entry_icon, title: (@filters.any? ? "没有符合条件的#{entry_label}" : "暂无#{entry_label}") %>
   <% else %>
+    <% if doctor %>
+      <div class="directory-fee-compact px-2"><%= render "admins/doctors/fee_sort", compact: true %></div>
+    <% end %>
     <table class="table table-fixed table-vcenter card-table table-hover admin-list-table mb-0">
       <thead>
         <tr>
@@ -45,7 +50,7 @@
       </thead>
       <tbody>
         <% @entries.each do |entry| %>
-          <% detail_path = polymorphic_path([:admins, entry]) %>
+          <% detail_path = polymorphic_path([:admins, entry], @filters.merge(page: params[:page]).compact) %>
           <% if doctor
             main_title = entry.main_title.presence || "—"
             department_names = entry.department_names.presence || "—"

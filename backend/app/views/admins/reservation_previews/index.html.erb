@@ -24,12 +24,12 @@
 
 <section class="<%= class_names("card", "flex-fill" => @reservations.empty?) %>" aria-label="预约记录">
   <div class="card-header">
-    <%= form_with url: admins_reservation_previews_path, method: :get, class: "row g-2 align-items-center flex-grow-1", html: { role: "search" } do |form| %>
+    <%= form_with url: admins_reservation_previews_path, method: :get, class: "list-search", html: { role: "search" } do |form| %>
       <% @filters.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
-      <div class="col-12 col-sm-6 col-xl-4 col-xxl-3">
+      <div class="list-keyword">
         <%= form.search_field :q, value: @query, class: "form-control", placeholder: "预约号 / 客户 / 手机号", aria: { label: "搜索预约" } %>
       </div>
-      <div class="col-auto btn-list">
+      <div class="list-search-actions">
         <button type="submit" class="btn text-nowrap"><%= render "layouts/admins/icon", name: :search %>搜索</button>
         <% if @query.present? || @filters.any? %>
           <%= link_to admins_reservation_previews_path, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>

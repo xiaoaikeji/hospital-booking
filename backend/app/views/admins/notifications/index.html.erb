@@ -35,7 +35,7 @@
             <td class="d-none d-md-table-cell"><%= render "admins/shared/list_text", text: row.payload.dig("target", "label") || row.payload.dig("target", "channel_key") %></td>
             <td class="px-2"><%= notification_status_badge(row.delivery_outcome, row.status_label) %></td>
             <td class="d-none d-lg-table-cell px-2 text-nowrap"><%= admin_list_time(row.created_at) %></td>
-            <td class="px-2"><%= link_to admins_notification_path(row), class: "btn btn-sm btn-info text-nowrap" do %><%= render "layouts/admins/icon", name: :eye %>查看<% end %></td>
+            <td class="px-2"><%= link_to admins_notification_path(row, page: params[:page]), class: "btn btn-sm btn-info text-nowrap" do %><%= render "layouts/admins/icon", name: :eye %>查看<% end %></td>
           </tr>
         <% end %>
       </tbody>

@@ -4,27 +4,17 @@
 <%= render "admins/shared/enhanced_select_assets" if logs %>
 
 <% unless logs %>
-  <section class="card mb-3 flex-shrink-0" aria-label="客户筛选条件">
-    <div class="list-group list-group-flush border-bottom-0">
-      <% [["客户状态", :status], ["客户来源", :source]].each do |label, key| %>
-        <%= render "admins/shared/list_filter_row", label: label, key: key, options: @list_options.fetch(key), selected: @list_filters[key], filter_url: filter_url %>
-      <% end %>
-    </div>
-    <div class="collapse<%= ' show' if advanced %>" id="list-example-advanced">
-      <div class="list-group rounded-0">
-        <% [["注册时间", :period], ["客户标签", :tag]].each do |label, key| %>
-          <%= render "admins/shared/list_filter_row", label: label, key: key, options: @list_options.fetch(key), selected: @list_filters[key], filter_url: filter_url, row_class: class_names("border-x-0 rounded-0", "border-bottom-0" => key == :tag) %>
-        <% end %>
-      </div>
-    </div>
-  </section>
+  <% rows = { status: "客户状态", source: "客户来源", period: "注册时间", tag: "客户标签" }.map do |key, label|
+    { label: label, key: key, options: @list_options.fetch(key), selected: @list_filters[key] }
+  end %>
+  <%= render "admins/shared/list_filters", rows: rows, filter_url: filter_url, label: "客户筛选条件", id: "list-example-advanced" %>
 <% end %>
 
 <section class="<%= class_names('card', 'flex-fill' => empty) %>" aria-label="<%= logs ? '操作日志示例' : '客户列表示例' %>">
   <div class="card-header flex-shrink-0">
-    <%= form_with url: admins_components_path, method: :get, class: "row g-3 align-items-center flex-grow-1", html: { role: "search" } do |form| %>
+    <%= form_with url: admins_components_path, method: :get, class: (logs ? "row g-3 align-items-center flex-grow-1" : "list-search"), html: { role: "search" } do |form| %>
       <% base_params.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
-      <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+      <div class="<%= logs ? 'col-12 col-sm-6 col-md-4 col-xl-3' : 'list-keyword' %>">
         <%= form.search_field :q, value: @list_query, class: "form-control", placeholder: (logs ? "操作人" : "客户编号 / 姓名 / 手机号"), aria: { label: (logs ? "搜索操作人" : "搜索客户") } %>
       </div>
       <% if logs %>
@@ -37,12 +27,12 @@
       <% else %>
         <% @list_filters.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
       <% end %>
-      <div class="col-12 col-sm-auto"><div class="btn-list align-items-center">
+      <div class="<%= 'col-12 col-sm-auto' if logs %>"><div class="btn-list align-items-center">
         <button type="submit" class="btn"><%= render "layouts/admins/icon", name: :search %><%= logs ? "筛选" : "搜索" %></button>
         <% if filtered %>
           <%= link_to admins_components_path(base_params), class: "btn" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
         <% end %>
-        <span class="text-secondary"><strong class="text-body"><%= @list_records.size %></strong> <%= logs ? "条日志" : "位客户" %></span>
+        <% if logs %><span class="text-secondary"><strong class="text-body"><%= @list_records.size %></strong> 条日志</span><% end %>
       </div></div>
     <% end %>
   </div>

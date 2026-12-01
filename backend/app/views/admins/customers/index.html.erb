@@ -17,9 +17,9 @@
 
 <section class="<%= class_names("card customer-list-card", "flex-fill" => empty) %>" aria-label="客户记录" data-customer-list>
   <div class="card-header flex-shrink-0">
-    <%= form_with url: admins_customers_path, method: :get, class: "d-flex flex-wrap flex-lg-nowrap align-items-center gap-2 w-100", html: { role: "search", aria: { label: "搜索客户" } } do |form| %>
+    <%= form_with url: admins_customers_path, method: :get, class: "list-search", html: { role: "search", aria: { label: "搜索客户" } } do |form| %>
       <% @filters.except(:q).each do |key, value| %><%= hidden_field_tag key, value %><% end %>
-      <div class="col-12 col-sm-5 col-lg-3 flex-shrink-0">
+      <div class="list-keyword">
         <%= form.search_field :q, value: @filters[:q], class: "form-control text-truncate", placeholder: "昵称 / 手机号 / 用户编号", aria: { label: "昵称、手机号或用户编号" } %>
       </div>
       <%= form.button type: "submit", class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>

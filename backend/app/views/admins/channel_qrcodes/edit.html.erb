@@ -2,7 +2,7 @@
 <%= render layout: 'admins/shared/list_page_header', locals: { title: '配置渠道码回复', icon: :qrcode } do %>
   <%= link_to list_path, class: "btn" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
 <% end %>
-<%= form_with url: admins_app_channel_qrcode_path(@app, @code), method: :patch, class: 'card', data: { admin_form: true } do %>
+<%= form_with url: admins_app_channel_qrcode_path(@app, @code, params.permit(:q, :page)), method: :patch, class: 'card', data: { admin_form: true } do %>
   <div class="card-header">
     <div>
       <div class="d-flex flex-wrap align-items-center gap-2">

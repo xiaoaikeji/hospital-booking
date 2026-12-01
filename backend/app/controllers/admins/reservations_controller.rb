@@ -1,7 +1,5 @@
 module Admins
   class ReservationsController < BaseController
-    PERIODS = { "today" => "今日", "tomorrow" => "明日", "week" => "近7天" }.freeze
-
     skip_before_action :refresh_storage_configuration
     before_action :require_directory_editor!, except: %i[index show]
     before_action :load_reservation, except: %i[index show export]
@@ -13,15 +11,12 @@ module Admins
 
     def index
       @filters = list_filters
-      @department_options = Department.where(id: list_scope.select(:booked_department_id)).order(:name, :id).pluck(:id, :name).to_h
-      @department_options["unverified"] = "原科室待核实" if list_scope.exists?(booked_department_id: nil)
-      @doctor_options = Doctor.where(id: list_scope.select(:doctor_id)).order(:name, :id).pluck(:name, :id)
-      ids = list_scope.distinct.pluck(:source_appid).sort
+      readable = Appointment.readable_by_admin(current_admin)
+      load_directory_options(readable)
+      ids = readable.distinct.pluck(:source_appid).sort
       names = App.where(appid: ids).pluck(:appid, :nickname).to_h
-      @source_options = ids.map { |id| [names[id].presence || id, id] }
-      dates = filter_dates
-      @date_range = @filters[:date_range] || (dates && [ dates.begin, dates.end ].uniq.join(" – "))
-      time_filter = ReservationTimeFilter.new(filtered_appointments(dates))
+      @source_options = ids.index_with { |id| names[id].presence || id }
+      time_filter = ReservationTimeFilter.new(filtered_appointments)
       @time_options = time_filter.options(@filters[:booking_time])
       @pagy, @reservations = pagy(:offset, time_filter.matching(@filters[:booking_time]), limit: 20)
       if @pagy.page > @pagy.last
@@ -32,9 +27,14 @@ module Admins
 
     def export
       @filters = list_filters
-      records = ReservationTimeFilter.new(filtered_appointments(filter_dates)).matching(@filters[:booking_time])
+      records = ReservationTimeFilter.new(filtered_appointments).matching(@filters[:booking_time])
       audit = { category: "booking", action: "appointment.export", actor: current_admin, request: request }
-      details = { filter_types: @filters.keys.map(&:to_s), date_type: @filters[:date_type] || "visit" }
+      date_type = if @filters[:created_date_range]
+        @filters[:date_range] ? "both" : "created"
+      else
+        "visit"
+      end
+      details = { filter_types: @filters.keys.map(&:to_s), date_type: date_type }
       begin
         file, count = ReservationExport.build(records)
       rescue StandardError
@@ -188,54 +188,84 @@ module Admins
     end
 
     def list_filters
-      date_range = params[:date_range].presence if params[:date_range].is_a?(String)
+      dates = params.permit(:date_range, :created_date_range).to_h.symbolize_keys.compact_blank
+      if dates[:date_range].blank? && (range = legacy_period)
+        dates[:date_range] = [ range.begin, range.end ].uniq.join(" – ")
+      end
+      if params[:date_type] == "created" && dates[:date_range]
+        dates[:created_date_range] ||= dates.delete(:date_range)
+      end
       refund_status = params[:refund_status].presence_in(Appointment::REFUND_LABELS.keys - [ "none" ])
       refund_status ||= "requested" if params[:tab] == "refund_reviews"
       {
         booking_time: (params[:booking_time] if ReservationTimeFilter.valid?(params[:booking_time])),
-        period: (params[:period].presence_in(PERIODS.keys) unless date_range),
-        date_range: date_range,
+        **dates,
         status: params[:status].presence_in(Appointment::STATUS_LABELS.keys),
         refund_status: refund_status,
         department_id: department_filter,
         doctor_id: (params[:doctor_id].to_i if params[:doctor_id].is_a?(String) && params[:doctor_id].match?(/\A[1-9]\d{0,17}\z/)),
         source_appid: (params[:source_appid].presence if params[:source_appid].is_a?(String) && params[:source_appid].size <= 100),
         visibility: params[:visibility].presence_in(%w[removed]),
-        date_type: params[:date_type].presence_in(%w[created]),
         q: (params[:q].strip.first(40).presence if params[:q].is_a?(String))
       }.compact
     end
 
     def department_filter
       value = params[:department_id]
-      return "unverified" if value == "unverified"
+      return value if value == "unverified" || (value.is_a?(String) && value.start_with?("path:"))
 
       value.to_i if value.is_a?(String) && value.match?(/\A[1-9]\d{0,17}\z/)
     end
 
-    def filter_dates = @filters[:date_range] ? list_date_range(@filters[:date_range]) : legacy_period
+    # Both older split snapshots and newer complete paths occur in the roster.
+    BOOKED_PATH = "concat_ws(' → ', booked_parent_name, department_name)".freeze
+
+    def load_directory_options(records)
+      roots = Department.where(id: records.select(:booked_department_id)).order(:name, :id).pluck(:id, :name).to_h
+      paths = records.distinct.pluck(:booked_department_id, Arel.sql(BOOKED_PATH))
+      historic_roots = paths.group_by(&:first)
+      @department_options = roots.to_h do |id, name|
+        aliases = historic_roots.fetch(id, []).map { |_, path| path.partition(" → ").first }
+        [ id, ([ name ] + aliases).uniq.sort.join(" / ") ]
+      end
+      paths.sort_by(&:last).each do |id, path|
+        @department_options["path:#{path}"] = path unless path == roots[id]
+      end
+      @department_options["unverified"] = "原科室待核实" if paths.any? { |id, _| id.nil? }
+
+      names = Doctor.where(id: records.select(:doctor_id)).pluck(:id, :name).to_h
+      snapshots = records.distinct.order(:doctor_name).pluck(:doctor_id, :doctor_name)
+      @doctor_options = snapshots.group_by(&:first).to_h do |id, rows|
+        [ id, ([ names[id] ] + rows.map(&:last)).compact.uniq.join(" / ") ]
+      end
+    end
+
     def list_scope = @filters[:visibility] == "removed" ? Appointment.where.not(deleted_at: nil) : Appointment.current
 
     def legacy_period
       today = Date.current
-      case @filters[:period]
+      case params[:period]
       when "today" then today..today
       when "tomorrow" then today.tomorrow..today.tomorrow
       when "week" then (today - 6)..today
       end
     end
 
-    def filtered_appointments(dates)
+    def filtered_appointments
       records = list_scope.newest_first
-      if dates && @filters[:date_type] == "created"
+      records = records.where(appointment_date: list_date_range(@filters[:date_range])) if @filters[:date_range]
+      if @filters[:created_date_range]
+        dates = list_date_range(@filters[:created_date_range])
         records = records.where("created_at >= ?", dates.begin.in_time_zone) if dates.begin
         records = records.where("created_at < ?", dates.end.tomorrow.in_time_zone) if dates.end
-      elsif dates
-        records = records.where(appointment_date: dates)
       end
       records = records.where(@filters.slice(:status, :doctor_id, :source_appid))
       if (department_id = @filters[:department_id])
-        records = records.where(booked_department_id: department_id == "unverified" ? nil : department_id)
+        if department_id.to_s.start_with?("path:")
+          records = records.where("#{BOOKED_PATH} = ?", department_id.delete_prefix("path:"))
+        else
+          records = records.where(booked_department_id: department_id == "unverified" ? nil : department_id)
+        end
       end
       if @filters[:refund_status] == "requested"
         records = records.where("appointments.refund_data @> ?", { items: [ { status: "requested" } ] }.to_json)
@@ -245,10 +275,7 @@ module Admins
       if (query = @filters[:q])
         term = ActiveRecord::Relation::QueryAttribute.new("q", "%#{Appointment.sanitize_sql_like(query)}%", ActiveRecord::Type::String.new)
         bind = Arel::Nodes::BindParam.new(term)
-        predicates = %i[order_no patient_name patient_mobile doctor_name].map { |field| Appointment.arel_table[field].matches(bind) }
-        path = Arel::Nodes::NamedFunction.new("concat_ws", [ Arel::Nodes.build_quoted(" → "),
-          Appointment.arel_table[:booked_parent_name], Appointment.arel_table[:department_name] ])
-        predicates << path.matches(bind)
+        predicates = %i[order_no patient_name patient_mobile].map { |field| Appointment.arel_table[field].matches(bind) }
         records = records.where(predicates.reduce(&:or))
       end
       records

@@ -8,7 +8,7 @@
   <% if current_admin.maintain_booking_directory? %>
     <%= link_to edit_polymorphic_path([:admins, @entry]), class: "btn btn-outline-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :edit %>编辑<% end %>
   <% end %>
-  <%= link_to directory_path, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
+  <%= link_to directory_path(**params.permit(:q, :status, :department_id, :display_on_homepage, :sort, :page).to_h.symbolize_keys), class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
 <% end %>
 <section class="card">
   <div class="card-header justify-content-between flex-wrap gap-2">

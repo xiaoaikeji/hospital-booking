@@ -13,6 +13,7 @@
 </section>
 
 <section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="通知模板">
+  <%= render "admins/shared/filter_reset", url: admins_hospital_notices_path if @kind %>
   <% if empty %>
     <%= render "admins/shared/list_empty", icon: :bell, title: "暂无通知模板",
       description: (@kind ? "当前事件没有通知模板。" : "新增模板后，可为业务事件配置通知。") %>

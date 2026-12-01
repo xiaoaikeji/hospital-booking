@@ -1,39 +1,33 @@
 <% content_for :title, "预约统计 · Booking 管理后台" %>
-<%= render "admins/shared/enhanced_select_assets" %>
+<% filters = params.permit(:period, :unit, :app, :doctor_id, :channel, *(@finance ? [:exclude_merchant] : [])).to_h.symbolize_keys.compact_blank %>
 <% empty = @rows.empty? %>
 <% content_for :fill_content, "true" if empty %>
 <% filtered = @period != "week" || @unit != "day" || params[:app].present? || params[:doctor_id].present? ||
   params[:channel].present? || (@finance && params[:exclude_merchant].present?) %>
 <%= render "admins/shared/list_page_header", title: "预约统计", icon: :chart %>
 
+<% rows = [
+  { label: "统计时段", key: :period, include_all: false, options: Admins::ReservationStatisticsController::PERIODS.transform_values(&:first), selected: @period },
+  { label: "汇总粒度", key: :unit, include_all: false, options: Admins::ReservationStatisticsController::UNITS, selected: @unit },
+  { label: "来源小程序", key: :app, options: @apps.to_h { |name, value| [value, name] }, selected: filters[:app] },
+  { label: "医生", key: :doctor_id, options: @doctors.to_h { |name, id| [id.to_s, name] }, selected: filters[:doctor_id] }
+] %>
+<% if @finance && @merchant_options.any? %>
+  <% rows << { label: "排除商户号", key: :exclude_merchant, include_all: false, options: { nil => "不排除" }.merge(@merchant_options), selected: filters[:exclude_merchant] } %>
+<% end %>
+<%= render "admins/shared/list_filters", rows: rows, filter_url: ->(changes) { admins_reservation_statistics_path(filters.merge(changes).compact) },
+  id: "statistics-extra", label: "统计筛选条件" %>
+
 <section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="预约统计结果">
   <div class="card-header flex-shrink-0">
-    <%= form_with url: admins_reservation_statistics_path, method: :get, class: "row g-2 align-items-end w-100",
+    <%= form_with url: admins_reservation_statistics_path, method: :get, class: "list-search",
       html: { role: "search", aria: { label: "筛选预约统计" } } do |f| %>
-      <% choices = [
-        [:period, "统计时段", Admins::ReservationStatisticsController::PERIODS.map { |key, (name, _)| [name, key] }, @period, "col-6 col-sm-3 col-xxl-auto"],
-        [:unit, "汇总粒度", Admins::ReservationStatisticsController::UNITS.invert, @unit, "col-6 col-sm-3 col-xxl-auto"],
-        [:app, "来源小程序", [["全部来源", ""]] + @apps, params[:app], "col-12 col-sm-6 col-xxl-3"],
-        [:doctor_id, "医生", [["全部医生", ""]] + @doctors, params[:doctor_id], "col-12 col-sm-6 col-lg-3 col-xxl"]
-      ] %>
-      <% choices.each do |key, label, options, selected, column| %>
-        <div class="<%= column %>">
-          <%= f.label key, label, class: "form-label" %>
-          <%= f.select key, options, { selected: selected }, class: "form-select", data: { enhanced_select: (key == :doctor_id ? "search" : "single") } %>
-        </div>
-      <% end %>
-      <div class="col-12 col-sm-6 col-lg-3 col-xxl">
-        <%= f.label :channel, "用户首次渠道", class: "form-label" %>
-        <%= f.search_field :channel, value: params[:channel], class: "form-control", placeholder: "渠道标识" %>
+      <% filters.except(:channel).each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
+      <div class="list-keyword">
+        <%= f.search_field :channel, value: filters[:channel], class: "form-control", placeholder: "用户首次渠道", aria: { label: "用户首次渠道标识" } %>
       </div>
-      <% if @finance %>
-        <div class="col-12 col-sm-6 col-lg-3 col-xxl">
-          <%= f.label :exclude_merchant, "排除商户号", class: "form-label" %>
-          <%= f.search_field :exclude_merchant, value: params[:exclude_merchant], class: "form-control" %>
-        </div>
-      <% end %>
-      <div class="col-auto btn-list">
-        <%= f.button type: "submit", class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>查询<% end %>
+      <div class="list-search-actions">
+        <%= f.button type: "submit", class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>
         <% if filtered %>
           <%= link_to admins_reservation_statistics_path, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
         <% end %>

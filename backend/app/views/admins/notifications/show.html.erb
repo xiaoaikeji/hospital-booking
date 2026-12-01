@@ -1,6 +1,6 @@
 <% content_for :title, "通知 ##{@notification.id} · Booking 管理后台" %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "通知 ##{@notification.id}", icon: :bell } do %>
-  <%= link_to admins_notifications_path, class: "btn" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
+  <%= link_to admins_notifications_path(page: params[:page]), class: "btn" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
 <% end %>
 <div class="card mb-3"><div class="card-body">
   <%= render "admins/shared/field_rows", fields: {

@@ -1,18 +1,15 @@
 <div class="card-header flex-shrink-0">
-  <%= form_with url: admins_doctors_path, method: :get, class: "d-flex flex-wrap flex-lg-nowrap align-items-center gap-2 w-100",
+  <%= form_with url: admins_doctors_path, method: :get, class: "list-search",
     html: { role: "search", aria: { label: "搜索医生" } } do |form| %>
     <% @filters.except(:q).each do |key, value| %>
       <%= hidden_field_tag key, value, id: nil %>
     <% end %>
-    <div class="col-12 col-sm-5 col-lg-3 flex-shrink-0">
+    <div class="list-keyword">
       <%= form.search_field :q, value: @filters[:q], class: "form-control", placeholder: "医生姓名", aria: { label: "医生姓名" } %>
     </div>
     <%= form.button type: "submit", class: "btn flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>
     <% if @filters.any? %>
       <%= link_to admins_doctors_path, class: "btn flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
-    <% end %>
-    <% if @entries.any? %>
-      <div class="directory-fee-compact"><%= render "admins/doctors/fee_sort", compact: true %></div>
     <% end %>
   <% end %>
 </div>

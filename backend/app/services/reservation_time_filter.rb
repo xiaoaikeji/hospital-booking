@@ -12,7 +12,8 @@ class ReservationTimeFilter
 
   def options(selected)
     starts = half_hours.unscope(:order, :select).distinct.pluck(Arel.sql("to_char(#{@start_clock}, 'HH24:MI')"))
-    SHIFTS.invert.to_a + WINDOWS.select { |window| window == selected || starts.include?(window.first(5)) }
+    windows = WINDOWS.select { |window| window == selected || starts.include?(window.first(5)) }
+    SHIFTS.merge(windows.index_with(&:itself))
   end
 
   def matching(value)

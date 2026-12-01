@@ -18,16 +18,16 @@
 
 <section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="<%= title %>">
   <div class="card-header flex-shrink-0">
-    <%= form_with url: list_path.call, method: :get, class: "row g-2 align-items-center w-100", html: { role: "search", aria: { label: "搜索#{title}" } } do |form| %>
+    <%= form_with url: list_path.call, method: :get, class: "list-search", html: { role: "search", aria: { label: "搜索#{title}" } } do |form| %>
       <%= form.hidden_field :status, value: @filters[:status] if @filters[:status] %>
-      <div class="col-12 col-sm-6 col-lg-4">
+      <div class="list-keyword">
         <%= form.search_field :q, value: @filters[:q], class: "form-control", placeholder: search_placeholder, aria: { label: "单号" } %>
       </div>
-      <div class="col-12 col-sm-6 col-lg-4">
+      <div class="list-date">
         <%= render "admins/shared/date_field", id: "record-range", name: :date_range, value: @filters[:date_range], prefix: date_label,
           selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
       </div>
-      <div class="col-auto btn-list">
+      <div class="list-search-actions">
         <%= form.button type: "submit", class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>
         <% if @filters.any? %>
           <%= link_to list_path.call, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>

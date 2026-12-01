@@ -58,8 +58,15 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
       assert_equal expected.map(&:order_no).sort, css_select("tbody tr td:nth-child(2) a").map(&:text).map(&:strip).sort
       assert_select "tbody tr", text: /#{root.name} → 鼻炎/, count: expected.size
     end
-    get admins_reservations_path, params: { q: "#{@department.name} → 鼻炎" }
+    path = css_select('nav[aria-label="科室"] a').find { |a| a.text == "#{@department.name} → 鼻炎" }
+    @doctor.update!(status: 0, name: "改名医生")
+    get path["href"]
     assert_select "tbody tr", count: 2
+    doctor_link = css_select('nav[aria-label="医生"] a').find { |a| a.text.include?(current.doctor_name) }
+    get doctor_link["href"]
+    assert_select "tbody tr", count: 2
+    get admins_reservations_path, params: { q: current.doctor_name }
+    assert_select "tbody tr", count: 0
     assert_equal "鼻炎", legacy.reload.department_name
     legacy.update_columns(booked_department_id: nil, booked_parent_name: nil)
     get admins_reservations_path, params: { department_id: "unverified" }
@@ -220,10 +227,10 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     options = %w[08:00–08:30 09:00–09:30 11:30–12:00 12:00–12:30 17:00–17:30]
     [ 1, 2 ].each do |page|
       get admins_reservations_path, params: { page: page }
-      assert_equal options, css_select("#booking_time option").map(&:text).grep(/–/)
+      assert_equal options, css_select("nav[aria-label='预约时段'] a").map(&:text).grep(/–/)
     end
     get admins_reservations_path, params: { department_id: @other_department.id }
-    assert_empty css_select("#booking_time option").map(&:text).grep(/–/)
+    assert_empty css_select("nav[aria-label='预约时段'] a").map(&:text).grep(/–/)
   end
 
   test "a selected half hour stays visible when another department has only a later booking" do
@@ -236,7 +243,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
 
     slot = "09:00–09:30"
     get admins_reservations_path, params: { department_id: @other_department.id, booking_time: slot }
-    assert_select "#booking_time option[selected]", text: slot
+    assert_select "nav[aria-label='预约时段'] a.active", text: slot
     assert_select "tbody tr", count: 0
     get admins_reservations_path, params: { department_id: @other_department.id, booking_time: "" }
     assert_select "tbody tr", count: 1
@@ -420,6 +427,18 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     get admins_reservations_path, params: filters
     assert_response :success
     assert_select "tbody tr", count: 1
+    order.update_column(:created_at, @day.yesterday.in_time_zone.noon)
+    both = filters.except(:date_type, :page).merge(created_date_range: @day.yesterday.iso8601)
+    get admins_reservations_path, params: both
+    assert_select "tbody tr", count: 1, text: /#{order.order_no}/
+    get admins_reservations_path, params: both.merge(date_range: @day.tomorrow.iso8601)
+    assert_select "tbody tr", count: 0
+    post export_admins_reservations_path, params: both
+    Zip::File.open_buffer(StringIO.new(response.body)) do |zip|
+      rows = Nokogiri::XML(zip.read("xl/worksheets/sheet1.xml")).remove_namespaces!.xpath("//sheetData/row").drop(1)
+      assert_equal [order.order_no], rows.map { |row| row.xpath("c").first.text }
+    end
+    order.update_column(:created_at, @day.in_time_zone.noon)
     post export_admins_reservations_path, params: filters
     assert_response :success
     Zip::File.open_buffer(StringIO.new(response.body)) do |zip|
@@ -430,7 +449,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
         "样单妈妈", "38", "10000000002", "示例症状", "待就诊"]
       assert_includes rows.map { |row| row.xpath("c").map(&:text) }, expected
     end
-    audit = Log.find_by!(action: "appointment.export")
+    audit = Log.where(action: "appointment.export").order(:id).last!
     assert_equal 21, audit.details["export_count"]
     refute_includes audit.details.to_s, order.patient_name
     patch complete_admins_reservation_path(order.order_no)
@@ -533,9 +552,15 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal [["2026-12-02", "0", "0", "1", "0"], ["2026-11-30", "1", "1", "0", "20"]], rows
     get admins_reservation_statistics_path, params: { channel: "其他渠道" }
     assert_select "tbody tr", count: 0
+    order.update_column(:mch_id, "sample_merchant")
+    get admins_reservation_statistics_path, params: { channel: "示例渠道", exclude_merchant: "sample_merchant" }
+    assert_select "tbody tr", count: 0
+    assert_select 'nav[aria-label="排除商户号"] a.active', text: "sample_merchant"
     sign_in Admin.create!(username: "fixture_stats_read", role: "customer_service")
-    get admins_reservation_statistics_path
+    get admins_reservation_statistics_path, params: { exclude_merchant: "sample_merchant" }
     assert_response :success
+    assert_select 'nav[aria-label="排除商户号"]', count: 0
+    assert_not_includes response.body, "sample_merchant"
     assert_select "tbody tr", count: 2
     assert_select "th", text: /实付/, count: 0
   end
