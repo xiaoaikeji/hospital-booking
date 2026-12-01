@@ -4,7 +4,7 @@ module Admins
 
     skip_before_action :refresh_storage_configuration
     before_action :require_directory_editor!, except: %i[index show]
-    before_action :load_reservation, except: %i[index export]
+    before_action :load_reservation, except: %i[index show export]
 
     rescue_from Appointment::InvalidOperation do |error|
       record_rejected_operation
@@ -24,6 +24,9 @@ module Admins
       time_filter = ReservationTimeFilter.new(filtered_appointments(dates))
       @time_options = time_filter.options(@filters[:booking_time])
       @pagy, @reservations = pagy(:offset, time_filter.matching(@filters[:booking_time]), limit: 20)
+      if @pagy.page > @pagy.last
+        return redirect_to admins_reservations_path(@filters.merge(page: @pagy.last))
+      end
       @list_context = @filters.merge(page: (@pagy.page if @pagy.page > 1)).compact
     end
 
@@ -62,14 +65,18 @@ module Admins
     end
 
     def show
+      Appointment.transaction(isolation: :repeatable_read) do
+        @reservation = Appointment.readable_by_admin(current_admin).find_by!(order_no: params[:order_no])
+        events = Log.where(target_type: "Appointment", target_id: @reservation.id, category: "booking",
+          status: %w[started success], action: Admins::RecordHistoryHelper::APPOINTMENT_EVENTS.keys).order(created_at: :desc, id: :desc)
+        @events_pagy, page = pagy(:offset, events, limit: 20, page_key: "events_page")
+        @events = page.to_a
+      end
       @list_context = detail_context
       items = @reservation.readable_refund_items
       @editable = current_admin.maintain_booking_directory? && !@reservation.deleted_at? && items == @reservation.refund_items
       @reservation.refund_data = { "items" => items }
       @reservation.readonly!
-      events = Log.where(target_type: "Appointment", target_id: @reservation.id, category: "booking",
-        status: %w[started success], action: Admins::RecordHistoryHelper::APPOINTMENT_EVENTS.keys).order(created_at: :desc, id: :desc)
-      @events_pagy, @events = pagy(:offset, events, limit: 20, page_key: "events_page")
       @refund_by_id = items.index_by { |item| item["id"] }.except(nil)
       admin_ids = items.filter_map { |item| item["requested_by_id"] if item["requested_by_type"] == "Admin" }
       admin_ids.concat(items.filter_map { |item| item["reviewed_by_admin_id"] })
@@ -141,8 +148,7 @@ module Admins
     end
 
     def load_reservation
-      scope = action_name == "show" ? Appointment.readable_by_admin(current_admin) : Appointment.current
-      @reservation = scope.find_by!(order_no: params[:order_no])
+      @reservation = Appointment.current.find_by!(order_no: params[:order_no])
     end
 
     def request_refund(kind)

@@ -496,9 +496,14 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
         reject_audit = ->(row) { throw(:abort) if row.action == "appointment.refund_sync" && row.status == "success" }
         begin
           Log.set_callback(:create, :before, reject_audit)
-          assert_raises(ActiveRecord::RecordNotSaved) do
-            Appointments::Refunds.new(order, source: "admin", actor: @operator).sync!(item_id)
-          end
+          context = { ledger: "refunds", filters: { q: order.order_no } }
+          post sync_refund_admins_reservation_path(order.order_no, item_id, context)
+          assert_redirected_to admins_reservation_path(order.order_no, context)
+          assert_match(/未保存.*原退款单/, flash[:alert])
+          failure = order_logs(order, "refund_sync").sole
+          assert_equal ["failed", @operator.id, item_id], [failure.status, failure.actor_id, failure.details.fetch("refund_record_id")]
+          get admins_operation_log_path(failure)
+          assert_select "dd", text: "退款核对结果未保存"
         ensure
           Log.skip_callback(:create, :before, reject_audit)
         end
@@ -533,6 +538,64 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
       assert_equal 2 + extra_refunds.size, order.refund_items.size
       assert_equal 2 + 2 * extra_refunds.size, order_logs(order, "refund_result").where("details ->> 'channel_outcome' = 'SUCCESS'").count
     end
+  end
+
+  test "a difference form can only replay the same amount and reason" do
+    order = book!
+    settle_payment(order)
+    sign_in @operator
+    requests = stub_v3_refunds(order)
+    path = refund_difference_admins_reservation_path(order.order_no)
+    original = refund_form(order, reason: "调整费用", amount: "5")
+    post path, params: { refund: original }
+    send_v3_refund(order, requests.sole, 500)
+    post path, params: { refund: original.merge(amount: "5.00", reason: " 调整费用 ") }
+    assert_equal "医院退款处理结果已更新", flash[:notice]
+    [ { amount: "3" }, { reason: "再次调价" } ].each do |change|
+      post path, params: { refund: original.merge(change) }
+      assert_match(/重新打开预约详情/, flash[:alert])
+    end
+    assert_equal 1, requests.size
+    assert_equal [500], order.reload.refund_items.pluck("amount_cents")
+    post path, params: { refund: refund_form(order, reason: "再次调价", amount: "3") }
+    assert_equal [500, 300], requests.map { |r| r.dig("amount", "refund") }
+  end
+
+  %w[approve reject].each do |decision|
+    test "only the original reviewer and note can replay #{decision}" do
+      order = book!
+      settle_payment(order)
+      request_return(order)
+      sign_in @operator
+      requests = stub_v3_refunds(order)
+      review(order, 1, decision, "已联系患者")
+      review(order, 1, decision, " 已联系患者 ")
+      assert_equal "审核结果已保存", flash[:notice]
+      review(order, 1, decision, "另一条意见")
+      assert_match(/申请已处理/, flash[:alert])
+      sign_in Admin.create!(username: "second_reviewer", role: "operator")
+      review(order, 1, decision, "已联系患者")
+      assert_match(/申请已处理/, flash[:alert])
+      assert_equal [@operator.id, "已联系患者"], order.reload.refund_items.sole.values_at("reviewed_by_admin_id", "review_note")
+      assert_equal [@operator.id], order_logs(order, "refund_review").where(status: "success").pluck(:actor_id)
+      assert_equal(decision == "approve" ? 1 : 0, requests.size)
+    end
+  end
+
+  test "a second hospital return form points staff to the original processing return" do
+    order = book!
+    settle_payment(order)
+    sign_in @operator
+    requests = stub_v3_refunds(order)
+    path = return_booking_admins_reservation_path(order.order_no)
+    original = refund_form(order, reason: "医生停诊")
+    post path, params: { refund: original }
+    post path, params: { refund: original.merge(reason: "更换原因") }
+    assert_match(/重新打开预约详情/, flash[:alert])
+    post path, params: { refund: original.merge(idempotency_key: SecureRandom.uuid) }
+    assert_match(/查看原申请/, flash[:alert])
+    assert_equal "医生停诊", order.reload.refund_items.sole.fetch("reason")
+    assert_equal 1, requests.size
   end
 
   test "a fully refunded receipt retains just one financial refund when the patient returns the booking" do
@@ -693,6 +756,29 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_redirected_to admins_refund_records_path(filters)
     follow_redirect!
     assert_select ".empty-title", text: "暂无退款记录"
+  end
+
+  test "reviewing the last booking on page two returns to the remaining filtered bookings" do
+    order = book!
+    settle_payment(order)
+    20.times do |index|
+      other = order.dup
+      other.daily_number = order.daily_number + index + 1
+      other.update!(order_no: Appointment.generate_order_no, payment_no: Appointment.generate_order_no,
+        transaction_no: Appointment.generate_order_no, idempotency_key: SecureRandom.uuid)
+      request_return(other)
+    end
+    request_return(order)
+    sign_in @operator
+    filters = { department_id: @department.id, refund_status: "requested", date_range: order.appointment_date.iso8601 }
+    get admins_reservations_path(filters.merge(page: 2))
+    get css_select("tbody td:last-child a").sole["href"]
+    patch css_select("form[data-refund-review]").sole["action"], params: { refund: { decision: "reject", note: "保留预约" } }
+    follow_redirect!
+    get css_select("a").find { |link| link.text.include?("返回列表") }["href"]
+    assert_redirected_to admins_reservations_path(filters.merge(page: 1))
+    follow_redirect!
+    assert_select "tbody tr", count: 20
   end
 
   test "refund pagination and permissions apply to detail rows" do

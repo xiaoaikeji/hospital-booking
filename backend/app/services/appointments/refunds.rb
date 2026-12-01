@@ -19,7 +19,7 @@ module Appointments
 
         items = @appointment.refund_items.deep_dup
         if (previous = items.find { |row| row["idempotency_key"] == key })
-          unless previous.values_at("kind", "requested_by_type", "requested_by_id") == [ kind, @actor.class.name, @actor.id ]
+          unless same_request?(previous, kind, amount, reason)
             raise Appointment::InvalidOperation, "请重新打开预约详情后提交"
           end
           next previous.fetch("id")
@@ -28,7 +28,7 @@ module Appointments
         if kind == "cancel"
           active = @appointment.active_refunds.find { |row| row["kind"] == "cancel" }
           if active
-            raise Appointment::InvalidOperation, "请在原申请上处理退号" if staff? && active["status"] == "requested"
+            raise Appointment::InvalidOperation, "已有退号申请，请查看原申请" if staff?
 
             next active.fetch("id")
           end
@@ -75,8 +75,9 @@ module Appointments
         items = @appointment.refund_items.deep_dup
         item = find_item!(items, id)
         unless item["status"] == "requested"
-          unchanged = decision == "approve" ? item["review_decision"] == "approve" : item["status"] == "rejected"
-          raise Appointment::InvalidOperation, "申请已处理，请核对最新状态" unless unchanged
+          unless item.values_at("reviewed_by_admin_id", "review_decision", "review_note") == [ @actor.id, decision, note.to_s.strip.presence ]
+            raise Appointment::InvalidOperation, "申请已处理，请核对最新状态"
+          end
           next
         end
 
@@ -154,15 +155,22 @@ module Appointments
         raise Appointment::InvalidOperation, "该申请尚未提交微信"
       end
 
+      sync_with_channel!(item)
+    end
+
+    private
+
+    def sync_with_channel!(item)
       @payments.query_refund(@appointment.payment_no, refund_no: item.fetch("refund_no")) do
         raise ActiveRecord::RecordNotSaved unless event!("refund_sync", item).persisted?
       end
     rescue Payments::Error, WechatPaySettings::Invalid
       record_sync_failure(item, "微信退款查询失败")
       raise Appointment::InvalidOperation, "微信退款结果待核实，请稍后重试"
+    rescue ActiveRecord::ActiveRecordError
+      record_sync_failure(item, "退款核对结果未保存")
+      raise Appointment::InvalidOperation, "退款核对结果未保存，请按原退款单重新核对"
     end
-
-    private
 
     def record_sync_failure(item, reason)
       event!("refund_sync", item, status: "failed", reason: reason)
@@ -178,6 +186,18 @@ module Appointments
 
     def find_item!(items, id)
       items.find { |row| row.fetch("id").to_s == id.to_s } || raise(ActiveRecord::RecordNotFound)
+    end
+
+    def same_request?(item, kind, amount, reason)
+      return false unless item.values_at("kind", "requested_by_type", "requested_by_id", "reason") ==
+        [ kind, @actor.class.name, @actor.id, reason.to_s.strip.presence ]
+
+      kind == "cancel" || item["amount_cents"] == difference_cents(amount)
+    end
+
+    def difference_cents(amount)
+      value = amount.to_s.strip
+      (BigDecimal(value) * 100).to_i if /\A[0-9]{1,10}(?:\.[0-9]{1,2})?\z/.match?(value)
     end
 
     def check_confirmation!(confirmed_available, kind, item: nil)
@@ -202,8 +222,7 @@ module Appointments
       unless staff? && kind == "admin_refund" && @appointment.price_refund_allowed?
         raise Appointment::InvalidOperation, "当前预约无法办理退差价"
       end
-      value = amount.to_s.strip
-      cents = (BigDecimal(value) * 100).to_i if /\A[0-9]{1,10}(?:\.[0-9]{1,2})?\z/.match?(value)
+      cents = difference_cents(amount)
       unless cents&.positive? && cents <= @appointment.available_refund_cents
         raise Appointment::InvalidOperation, "请输入大于 0 且不超过剩余可退金额的金额，最多两位小数"
       end

@@ -61,7 +61,7 @@ class OperationLogDetails
     "appointment.payment_confirmed" => APPOINTMENT_PAYMENT.merge("paid_amount_cents" => 0..ID.end),
     "appointment.hospital_refund" => BOOKING_REFUND.merge("automatic" => :boolean),
     "appointment.refund_review" => BOOKING_REFUND.merge("decision" => %w[approve reject], "reason" => %w[visit_completed]),
-    "appointment.refund_sync" => BOOKING_REFUND.merge("reason" => %w[该申请尚未提交微信 微信退款查询失败]),
+    "appointment.refund_sync" => BOOKING_REFUND.merge("reason" => %w[该申请尚未提交微信 微信退款查询失败 退款核对结果未保存]),
     "notification.hospital_enable" => { "reason" => ["模板启用失败"] },
     "notification.hospital_disable" => { "reason" => ["模板停用失败"] },
     "appearance.update" => APPEARANCE, "personal_appearance.update" => APPEARANCE,

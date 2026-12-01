@@ -3,6 +3,7 @@ require_relative "../support/wechat_pay_protocol"
 
 class MiniProgramAppointmentRacesTest < ActionDispatch::IntegrationTest
   include Rails.application.routes.url_helpers
+  include Devise::Test::IntegrationHelpers
   include WechatPayProtocol
 
   self.use_transactional_tests = false
@@ -83,6 +84,42 @@ class MiniProgramAppointmentRacesTest < ActionDispatch::IntegrationTest
     end
     status, body = request_booking(0, draft(patient_name: "虚构新家属"))
     assert_equal [422, "daily_limit"], [status, body["code"]]
+  end
+
+  test "a payment confirmed during a detail read appears with its history on the next read" do
+    enable_paid_bookings
+    assert_equal 201, request_booking(0, draft).first
+    order = @users.first.appointments.sole
+    support = Admin.create!(username: "reader_#{SecureRandom.hex(4)}", role: "customer_service")
+    sign_in support
+
+    reader = Thread.current
+    confirmed = false
+    confirm_after_read = lambda do |event|
+      next unless Thread.current == reader && !confirmed && event.payload[:name] == "Appointment Load"
+
+      confirmed = Thread.new do
+        Appointment.connection_pool.with_connection do
+          Appointments::PaymentReceiver.new(source: "webhook").with_payment(order.payment_no) do |payment|
+            payment.apply!(kind: :payment, state: "SUCCESS", transaction_id: "420#{order.payment_no}",
+              paid_cents: order.payable_amount_cents, paid_at: Time.current)
+          end
+        end
+      end.value
+    end
+    path = admins_reservation_path(order.order_no)
+    ActiveSupport::Notifications.subscribed(confirm_after_read, "sql.active_record") { get path }
+    assert confirmed
+    assert_select ".badge", text: "待支付", minimum: 1
+    assert_select "#booking-history", text: /确认微信收款/, count: 0
+    # Integration tests share a query cache across requests; a new HTTP request starts fresh.
+    Appointment.connection_pool.clear_query_cache
+    get path
+    assert_select ".badge", text: "已支付"
+    assert_select "#booking-history", text: /确认微信收款/
+  ensure
+    Log.where(target_type: "Appointment", target_id: order.id).delete_all if order
+    support&.destroy!
   end
 
   private
