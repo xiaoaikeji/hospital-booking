@@ -227,7 +227,9 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     options = %w[08:00–08:30 09:00–09:30 11:30–12:00 12:00–12:30 17:00–17:30]
     [ 1, 2 ].each do |page|
       get admins_reservations_path, params: { page: page }
-      assert_equal options, css_select("nav[aria-label='预约时段'] a").map(&:text).grep(/–/)
+      assert_select "nav[aria-label='预约时段'] > a", count: 5
+      assert_select "nav[aria-label='预约时段'] > a[title='09:00–09:30']", text: "上午"
+      assert_equal options, css_select("nav[aria-label='预约时段'] .dropdown-item").map(&:text)
     end
     get admins_reservations_path, params: { department_id: @other_department.id }
     assert_empty css_select("nav[aria-label='预约时段'] a").map(&:text).grep(/–/)
@@ -243,7 +245,9 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
 
     slot = "09:00–09:30"
     get admins_reservations_path, params: { department_id: @other_department.id, booking_time: slot }
-    assert_select "nav[aria-label='预约时段'] a.active", text: slot
+    assert_select "nav[aria-label='预约时段'] button.active", text: slot
+    assert_select "nav[aria-label='预约时段'] .dropdown-item.active", text: slot
+    assert_select "nav[aria-label='预约时段'] > a.active", count: 0
     assert_select "tbody tr", count: 0
     get admins_reservations_path, params: { department_id: @other_department.id, booking_time: "" }
     assert_select "tbody tr", count: 1

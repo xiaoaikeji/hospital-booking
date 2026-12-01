@@ -17,7 +17,11 @@ module Admins
       names = App.where(appid: ids).pluck(:appid, :nickname).to_h
       @source_options = ids.index_with { |id| names[id].presence || id }
       time_filter = ReservationTimeFilter.new(filtered_appointments)
-      @time_options = time_filter.options(@filters[:booking_time])
+      @time_windows = time_filter.window_options(@filters[:booking_time])
+      settings = AppointmentSettings.new
+      @shift_hints = AppointmentSettings::SHIFT_TIME_DEFAULTS.transform_values do |fields|
+        fields.keys.map { |field| settings.shift_time(field) }.join("–")
+      end
       @pagy, @reservations = pagy(:offset, time_filter.matching(@filters[:booking_time]), limit: 20)
       if @pagy.page > @pagy.last
         return redirect_to admins_reservations_path(@filters.merge(page: @pagy.last))

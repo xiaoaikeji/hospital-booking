@@ -10,10 +10,9 @@ class ReservationTimeFilter
     @start_clock = "(booking_start_at AT TIME ZONE #{zone})::time"
   end
 
-  def options(selected)
+  def window_options(selected)
     starts = half_hours.unscope(:order, :select).distinct.pluck(Arel.sql("to_char(#{@start_clock}, 'HH24:MI')"))
-    windows = WINDOWS.select { |window| window == selected || starts.include?(window.first(5)) }
-    SHIFTS.merge(windows.index_with(&:itself))
+    WINDOWS.select { |window| window == selected || starts.include?(window.first(5)) }
   end
 
   def matching(value)
