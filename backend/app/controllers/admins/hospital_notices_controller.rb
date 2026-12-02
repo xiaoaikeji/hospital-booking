@@ -73,7 +73,11 @@ module Admins
     end
 
     def prepare_editor
-      text = "{event_name}\n预约号：{order_no}"
+      text = if @kind == "phone_authorized"
+        "#{Appointments::GroupNotice::EVENTS.fetch(@kind)}\n用户编号：{user_no}\n手机号尾号：{phone_tail}"
+      else
+        "{event_name}\n预约号：{order_no}"
+      end
       text += "\n{result}，本次已确认现金实退：{refunded}" if @kind == "appointment_returned"
       text += "\n{failure_reason}" if @kind == "refund_attention"
       default = { "id" => "notice", "type" => "text", "content" => { "text" => text } }

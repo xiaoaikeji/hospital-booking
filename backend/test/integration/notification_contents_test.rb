@@ -14,6 +14,26 @@ class NotificationContentsTest < ActionDispatch::IntegrationTest
 
   def input(texts) = texts.each_with_index.map { |text, i| { id: "text_#{i}", type: "text", content: { text: text } } }
 
+  test "each hospital event can preview and save the text supplied by its new template form" do
+    sign_in Admin.create!(username: "notice_editor", role: "super_admin")
+
+    Appointments::GroupNotice::EVENTS.each do |event, label|
+      get new_admins_hospital_notice_path(event: event)
+      assert_response :success
+      messages = JSON.parse(css_select("[data-reply-editor]").sole["data-reply"]).fetch("messages")
+      payload = { notification_content: { name: label, messages: messages } }
+
+      post preview_admins_hospital_notices_path(event: event), params: payload, as: :json
+      assert_response :success
+      assert_predicate response.parsed_body.fetch("texts").join, :present?
+      post admins_hospital_notices_path(event: event), params: payload, as: :json
+      assert_response :success
+      template = HospitalNoticeTemplate.find_by!(event: event, name: label)
+      assert_equal messages.pluck("content"), template.messages.pluck("content")
+      assert_not template.enabled?
+    end
+  end
+
   test "通用入口接收业务数据并固定替换结果，重复登记沿用原记录" do
     target = Notifications::Channels::WecomGroup.target("demo-content-group-a")
     rows = input([ "活动：{activity_name}，时间：{starts_at}" ])
