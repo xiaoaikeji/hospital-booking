@@ -3,50 +3,91 @@ module AdminsHelper
 
   def patient_label = @patient_label ||= AppointmentSettings.new.patient_label
 
-  def system_settings_pages
-    return [] unless current_admin&.super_admin?
+  def financial_navigation_kind
+    return request.path_parameters[:kind] if controller_path == "admins/financial_records"
 
+    @list_context&.fetch(:ledger, nil) if controller_path == "admins/reservations"
+  end
+
+  def shortcut_navigation
+    reservations = controller_path == "admins/reservations" && financial_navigation_kind.nil?
+    filters = @list_context || {}
+    today = { date_range: Date.current.iso8601, status: "waiting" }
+    clinic = reservations && filters.slice(:date_range, :status, :doctor_id) == today
+    reviews = reservations && filters[:refund_status] == "patient_cancel"
     [
-      [ "存储设置", edit_admins_system_settings_storage_path, "admins/system_settings/storage" ],
-      [ "医院资料", edit_admins_system_settings_hospital_path, "admins/system_settings/hospital" ],
-      [ "预约设置", edit_admins_system_settings_appointment_path, "admins/system_settings/appointment" ],
-      [ "微信支付", edit_admins_system_settings_wechat_pay_path, "admins/system_settings/wechat_pay" ],
-      [ "地图服务", edit_admins_system_settings_map_path, "admins/system_settings/map" ],
-      [ "外观设置", edit_admins_system_settings_appearance_path, "admins/system_settings/appearance" ],
-      [ "企微通知设置", edit_admins_system_settings_wecom_notifications_path, "admins/system_settings/wecom_notifications" ]
-    ]
+      [ "首页", admins_root_path, :home, controller_path == "admins/dashboard" ],
+      [ "预约列表", admins_reservations_path, :calendar, reservations && !clinic && !reviews ],
+      [ "今日接诊", admins_reservations_path(period: "today", status: "waiting"), :clock, clinic && !reviews ],
+      ([ "退号待审", admins_reservations_path(refund_status: "patient_cancel"), :history, reviews ] if current_admin.maintain_booking_directory?),
+      [ "客户列表", admins_customers_path, :users, controller_path == "admins/customers" ],
+      [ "医生列表", admins_doctors_path, :users, %w[admins/doctors admins/doctor_schedules].include?(controller_path) ],
+      ([ "收款记录", admins_payment_records_path, :wallet, financial_navigation_kind == "payments" ] if current_admin.view_financial_records?)
+    ].compact
+  end
+
+  def settings_navigation
+    {
+      "医院设置" => [
+        [ "医院资料", edit_admins_system_settings_hospital_path, "admins/system_settings/hospital" ],
+        [ "预约设置", edit_admins_system_settings_appointment_path, "admins/system_settings/appointment" ]
+      ],
+      "接入设置" => [
+        [ "微信支付", edit_admins_system_settings_wechat_pay_path, "admins/system_settings/wechat_pay" ],
+        [ "地图服务", edit_admins_system_settings_map_path, "admins/system_settings/map" ],
+        [ "企业微信", edit_admins_system_settings_wecom_notifications_path, "admins/system_settings/wecom_notifications" ],
+        [ "存储设置", edit_admins_system_settings_storage_path, "admins/system_settings/storage" ]
+      ],
+      "外观设置" => [[ "外观设置", edit_admins_system_settings_appearance_path, "admins/system_settings/appearance" ]]
+    }
   end
 
   def management_navigation_groups
-    groups = [ [ "基础资料", :package, [
-      [ "科室管理", admins_departments_path, "admins/departments" ],
-      [ "医生资料", admins_doctors_path, %w[admins/doctors admins/doctor_schedules] ]
-    ] ] ]
-    admin_pages = []
+    groups = [
+      [ "预约管理", :calendar, [
+        [ "预约列表", admins_reservations_path, ("admins/reservations" unless financial_navigation_kind) ],
+        [ "预约统计", admins_reservation_statistics_path, "admins/reservation_statistics" ]
+      ] ],
+      [ "客户管理", :users, [[ "客户列表", admins_customers_path, "admins/customers" ]] ],
+      [ "医生管理", :users, [[ "医生列表", admins_doctors_path, %w[admins/doctors admins/doctor_schedules] ]] ],
+      [ "科室管理", :package, [[ "科室列表", admins_departments_path, "admins/departments" ]] ]
+    ]
+    if current_admin.view_financial_records?
+      groups << [ "财务管理", :wallet, [
+        [ "收款记录", admins_payment_records_path, (controller_path if financial_navigation_kind == "payments") ],
+        [ "退款记录", admins_refund_records_path, (controller_path if financial_navigation_kind == "refunds") ]
+      ] ]
+    end
+    system_pages = []
     if current_admin.super_admin?
       groups << [ "应用管理", :device_mobile, [
-        [ "应用列表", admins_apps_path, "admins/apps" ],
-        [ "小程序用户共享", edit_admins_user_sharing_path, "admins/user_sharing" ],
-        [ "小程序页面配置", admins_page_links_path, "admins/page_links" ],
-        [ "插件列表", admins_plugins_path, "admins/plugins" ]
+        [ "应用列表", admins_apps_path, %w[admins/apps admins/plugins admins/app_plugins admins/wechat_qrcodes admins/template_messages] ],
+        [ "用户共享", edit_admins_user_sharing_path, "admins/user_sharing" ]
       ] ]
-      groups << [ "运营工具", :templates, [
-        [ "公众号粉丝", admins_official_account_fans_path, "admins/official_account_fans" ],
-        [ "公众号自定义菜单", admins_official_account_menus_path, "admins/official_account_menus" ],
+      groups << [ "公众号管理", :templates, [
+        [ "粉丝列表", admins_official_account_fans_path, "admins/official_account_fans" ],
+        [ "自定义菜单", admins_official_account_menus_path, "admins/official_account_menus" ],
+        [ "回复管理", admins_reply_contents_path, %w[admins/reply_contents admins/reply_rules] ]
+      ] ]
+      groups << [ "运营管理", :templates, [
+        [ "小程序页面", admins_page_links_path, "admins/page_links" ],
         [ "渠道二维码", admins_channel_qrcodes_path, "admins/channel_qrcodes" ],
-        [ "通用海报", admins_posters_path, "admins/posters" ]
+        [ "通用海报", admins_posters_path, %w[admins/posters admins/poster_codes] ]
       ] ]
       groups << [ "通知管理", :bell, [
         [ "通知列表", admins_hospital_notices_path, "admins/hospital_notices" ],
         [ "通知记录", admins_notifications_path, %w[admins/notifications admins/wechat_notifications] ]
       ] ]
-      admin_pages << [ "管理员", admins_administrators_path, "admins/administrators" ]
-      admin_pages << [ "系统记录", admins_system_logs_path, "admins/system_logs" ]
-      admin_pages << [ "后台任务", admins_background_jobs_path, "admins/background_jobs" ]
+      settings = settings_navigation.map { |label, tabs| [ label, tabs.first.second, tabs.map(&:last) ] }
+      groups << [ "设置管理", :settings, settings ]
+      system_pages << [ "管理员列表", admins_administrators_path, "admins/administrators" ]
     end
-    admin_pages << [ "操作日志", admins_operation_logs_path, "admins/operation_logs" ]
-    admin_pages << [ "组件规范", admins_components_path, "admins/components" ]
-    groups << [ "后台管理", :settings, admin_pages ]
+    system_pages << [ "操作日志", admins_operation_logs_path, "admins/operation_logs" ]
+    if current_admin.super_admin?
+      system_pages << [ "系统记录", admins_system_logs_path, "admins/system_logs" ]
+      system_pages << [ "后台任务", admins_background_jobs_path, "admins/background_jobs" ]
+    end
+    groups << [ "系统管理", :settings, system_pages ]
   end
 
   def admin_appearance

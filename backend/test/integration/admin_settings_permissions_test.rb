@@ -11,27 +11,31 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
 
   test "super admin sees the settings menus and can edit global settings and clear storage" do
     admin = sign_in_role("super_admin")
-    assert_select "#sidebar-menu .dropdown-toggle", text: /系统设置/
-    assert_select "header nav a[href=?]", edit_admins_system_settings_storage_path, text: /系统设置/
-    assert_select "header a.dropdown-item[href=?]", edit_admins_system_settings_storage_path, text: "系统设置"
-    pages = [ edit_admins_system_settings_storage_path, edit_admins_system_settings_appearance_path, edit_admins_system_settings_wecom_notifications_path ]
-    pages.each { |path| assert_select "#sidebar-menu a[href=?]", path }
+    assert_select "header nav a[href^='/admins/system_settings']", count: 0
+    hospital = [ edit_admins_system_settings_hospital_path, edit_admins_system_settings_appointment_path ]
+    access = [ edit_admins_system_settings_wechat_pay_path, edit_admins_system_settings_map_path,
+      edit_admins_system_settings_wecom_notifications_path, edit_admins_system_settings_storage_path ]
     assert_select "#sidebar-menu li.dropdown" do |groups|
       navigation = groups.to_h { |group| [ group.at_css(".dropdown-toggle").text.strip, group.css(".dropdown-item").map { |a| a["href"] } ] }
       assert_includes navigation.fetch("应用管理"), admins_apps_path
-      assert_includes navigation.fetch("运营工具"), admins_channel_qrcodes_path
+      assert_includes navigation.fetch("运营管理"), admins_channel_qrcodes_path
       assert_includes navigation.fetch("通知管理"), admins_notifications_path
-      assert_includes navigation.fetch("后台管理"), admins_background_jobs_path
-      assert_not_includes navigation.fetch("系统设置"), admins_notifications_path
-      assert_includes navigation.fetch("系统设置"), edit_admins_system_settings_wecom_notifications_path
+      assert_includes navigation.fetch("系统管理"), admins_background_jobs_path
+      assert_equal [ hospital.first, access.first, edit_admins_system_settings_appearance_path ], navigation.fetch("设置管理")
     end
     check_personal_appearance(admin)
 
-    (pages + [ edit_admins_system_settings_path ]).each do |path|
-      get path
-      assert_response :success
-      pages.each { |tab| assert_select "nav[aria-label='系统设置'] a[href=?]", tab }
+    [ hospital, access ].each do |tabs|
+      tabs.each do |path|
+        get path
+        assert_response :success
+        assert_equal tabs, css_select("nav[aria-label='系统设置'] a").map { |link| link["href"] }
+        assert_select "nav[aria-label='系统设置'] a.active[href=?]", path
+      end
     end
+    get edit_admins_system_settings_path
+    assert_response :success
+    assert_select "nav[aria-label='系统设置'] a.active[href=?]", access.last
     assert_no_changes -> { Admin.order(:id).pluck(:id, :appearance_overrides) } do
       patch admins_system_settings_appearance_path, params: { revision: AppearanceSettings.new.revision, appearance: { navbar_style: "default" } }
       assert_redirected_to edit_admins_system_settings_appearance_path
@@ -48,9 +52,9 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
   %w[operator customer_service].each do |role|
     test "#{role} has only personal appearance access across current and legacy settings routes" do
       admin = sign_in_role(role)
-      assert_select "#sidebar-menu a, header a", text: /系统设置/, count: 0
+      assert_select "#sidebar-menu a, header a", text: /设置管理/, count: 0
       assert_select "a[href^='/admins/system_settings']", count: 0
-      assert_select "#sidebar-menu .dropdown-toggle", text: /应用管理|运营工具|通知管理/, count: 0
+      assert_select "#sidebar-menu .dropdown-toggle", text: /应用管理|运营管理|通知管理/, count: 0
       assert_select "#sidebar-menu a[href=?]", admins_notifications_path, count: 0
       assert_select "#sidebar-menu a[href=?]", admins_operation_logs_path
       check_personal_appearance(admin)

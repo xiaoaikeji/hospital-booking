@@ -33,6 +33,10 @@ class Appointment < ApplicationRecord
     records = current.effective_bookings
     mode == "waiting" ? records.where.not(status: "completed") : records
   }
+  scope :patient_cancel_reviews, -> {
+    requested = { items: [ { kind: "cancel", status: "requested", requested_by_type: "User" } ] }
+    current.where("refund_data @> ?", requested.to_json).reorder(:cancel_requested_at, :id)
+  }
   scope :by_daily_number, -> { order(:daily_number, :id) }
   scope :wechat_receipts, -> { where(payment_channel: "wechat_jsapi", payment_status: "paid") }
 

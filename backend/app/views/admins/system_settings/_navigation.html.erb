@@ -1,11 +1,11 @@
 <%= render layout: "admins/shared/list_page_header", locals: { title: title, icon: :settings } do %>
   <%= local_assigns[:actions] %>
 <% end %>
-<% pages = system_settings_pages %>
-<% if pages.any? %>
+<% pages = settings_navigation.values.find { |tabs| tabs.any? { |_, _, controller| controller == controller_path } } %>
+<% if pages && pages.size > 1 %>
   <nav class="nav nav-tabs mb-3" aria-label="系统设置">
-    <% pages.each do |label, path| %>
-      <%= link_to label, path, class: class_names("nav-link", active: label == title), aria: { current: ("page" if label == title) } %>
+    <% pages.each do |label, path, controller| %>
+      <%= link_to label, path, class: class_names("nav-link", active: controller == controller_path), aria: { current: ("page" if controller == controller_path) } %>
     <% end %>
   </nav>
 <% end %>

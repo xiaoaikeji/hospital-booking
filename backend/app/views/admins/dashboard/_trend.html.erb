@@ -21,14 +21,14 @@
   <% if @buckets.size <= 7 %>
     <div class="d-flex">
       <% @buckets.each do |day| %>
-        <%= link_to bucket_path(day), class: class_names("flex-fill text-center rounded small py-1", day == @date ? "bg-primary-lt" : "text-secondary") do %>
+        <%= link_to bucket_path(day), class: class_names("flex-fill text-center text-decoration-none rounded small py-1", day == @date ? "bg-primary-lt" : "text-secondary") do %>
           <%= day == @today ? "今天" : "周#{"日一二三四五六"[day.wday]}" %><br><%= day.strftime("%-m/%-d") %>
         <% end %>
       <% end %>
     </div>
   <% else %>
     <div class="d-flex align-items-center gap-2">
-      <%= link_to "← 返回全年", dashboard_path(month: nil), class: "small" if @month %>
+      <%= link_to "← 返回全年", dashboard_path(month: nil), class: "small text-decoration-none" if @month %>
       <span class="small text-secondary"><%= "浅色为部分月份" if partial_months.any? %></span>
       <select aria-label="<%= @monthly ? "查看月份" : "查看日期" %>" class="form-select form-select-sm w-auto ms-auto" data-chart-jump>
         <option value=""><%= @monthly ? "查看月份" : "查看日期" %></option>
@@ -36,5 +36,5 @@
       </select>
     </div>
   <% end %>
-  <%= link_to "← 返回全年", dashboard_path(month: nil), class: "small" if @month && @buckets.size <= 7 %>
+  <%= link_to "← 返回全年", dashboard_path(month: nil), class: "small text-decoration-none" if @month && @buckets.size <= 7 %>
 </div>

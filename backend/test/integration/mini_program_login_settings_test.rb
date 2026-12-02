@@ -93,7 +93,7 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
   test "appointment settings save both switches together, reject stale or invalid values and audit actual changes" do
     row = Setting.create!(key: "appointment", settings: { "other" => 1 })
     revision = edit_revision(edit_admins_system_settings_appointment_path)
-    assert_select "#sidebar-menu a[href=?]", edit_admins_system_settings_appointment_path
+    assert_select "#sidebar-menu a.active[href=?]", edit_admins_system_settings_hospital_path
     assert_select "form.card[action=?]", admins_system_settings_appointment_path, count: 1 do
       assert_select "input[type=checkbox][name='appointment[require_mobile_auth]']"
       assert_select "input[type=checkbox][name='appointment[booking_enable_evening]']"

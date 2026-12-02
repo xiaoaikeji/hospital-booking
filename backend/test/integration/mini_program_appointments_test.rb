@@ -611,6 +611,70 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_select "main .display-6", count: 3
   end
 
+  test "the clinic distinguishes a day off from an empty or hidden shift" do
+    submit
+    sign_in Admin.create!(username: "clinic_calendar", role: "operator")
+    @doctor.schedules.create!(weekday: @day.wday, start_date: @day, end_date: @day, time_slot: "OFF")
+    get admins_root_path
+    assert_select "#schedule", text: /休诊.*原预约仍待接诊 1 笔/m
+    get admins_root_path(date: @day.tomorrow)
+    assert_select "#schedule", text: /无排班/
+    change_shift("NIGHT")
+    get admins_root_path
+    assert_select "#schedule", text: /无排班/
+    @settings.update!(settings: @settings.settings.merge(Schedule::NIGHT_SETTING => true))
+    get admins_root_path
+    assert_select "#schedule", text: /晚班/
+    assert_select "#schedule button[title*='按当前排班规则显示']", count: 0
+    travel_to @day.tomorrow.noon
+    get admins_root_path(date: @day)
+    assert_select "#schedule button[title*='按当前排班规则显示']"
+    assert_select "main tbody", text: /虚构就诊人/
+  end
+
+  test "the patient review preview and queue share ordering and exclude staff differences" do
+    submit
+    first = Appointment.sole
+    records = 7.times.map do |index|
+      record = index.zero? ? first : first.dup
+      kind, actor = index == 6 ? %w[admin_refund Admin] : %w[cancel User]
+      record.update!(order_no: Appointment.generate_order_no, idempotency_key: SecureRandom.uuid,
+        appointment_date: @day + index.days, patient_name: "虚构#{index}", created_at: @day.noon - index.hours,
+        cancel_requested_at: @day.noon + [3, 5, 4, 0, 2, 1, 6].fetch(index).hours,
+        refund_data: { items: [{ kind: kind, status: "requested", requested_by_type: actor }] })
+      record
+    end
+    sign_in Admin.create!(username: "review_queue", role: "operator")
+    get admins_root_path
+    card = css_select("section.card").find { |section| section.at_css("h2")&.text == "退号待审核" }
+    assert_equal "6 笔", card.at_css(".badge").text
+    expected = records.first(6).sort_by(&:cancel_requested_at).map(&:patient_name)
+    assert_equal expected.first(5), card.css(".list-group-item strong").map(&:text)
+    get card.at_css(".card-footer a")["href"]
+    assert_equal expected, css_select("main tbody tr td:nth-child(3)").map { |cell| cell.text.strip }
+    get admins_reservations_path(refund_status: "requested")
+    assert_select "main tbody tr", count: 7
+  end
+
+  test "removing the roster constraint retains the selected doctor and visit day" do
+    submit
+    current = Appointment.sole
+    removed = current.dup
+    removed.update!(order_no: Appointment.generate_order_no, idempotency_key: SecureRandom.uuid,
+      daily_number: 2, deleted_at: Time.current)
+    sign_in Admin.create!(username: "roster_reader", role: "customer_service")
+    Appointment::ROSTER_LABELS.each_key do |status|
+      get admins_reservations_path(date_range: @day.iso8601, doctor_id: @doctor.id, status: status)
+      assert_select "main a[aria-label=?]", "查看预约 #{current.order_no}"
+      get css_select("nav[aria-label='记录范围'] a").last["href"]
+      assert_select "main tbody tr", count: 1
+      assert_select "main a[aria-label=?]", "查看预约 #{removed.order_no}"
+      assert_select "nav[aria-label='预约状态'] a.active", text: "全部"
+      assert_select "nav[aria-label='医生'] a.active", text: @doctor.name
+      assert_select "input[name=date_range][value=?]", @day.iso8601
+    end
+  end
+
   private
 
   def headers_for(user, app)

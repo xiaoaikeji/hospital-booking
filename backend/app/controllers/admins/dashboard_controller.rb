@@ -1,6 +1,7 @@
 module Admins
   class DashboardController < BaseController
     PERIODS = { "week" => "本周", "last7" => "近7天", "month" => "近1个月", "year" => "近1年" }.freeze
+    PREVIEW_LIMIT = 5
 
     def index
       @today = Date.current
@@ -57,14 +58,13 @@ module Admins
       roster = day.clinic_roster(@mode)
       roster = roster.where(doctor_id: @doctor.id) if @doctor
       @roster_count = roster.count
-      @roster = roster.by_daily_number.limit(4)
+      @roster = roster.by_daily_number.limit(PREVIEW_LIMIT)
     end
 
     def load_reviews
-      requested = { items: [ { kind: "cancel", status: "requested", requested_by_type: "User" } ] }
-      reviews = @records.current.where("refund_data @> ?", requested.to_json)
+      reviews = @records.patient_cancel_reviews
       @review_count = reviews.count
-      @reviews = reviews.order(:cancel_requested_at, :id).limit(3)
+      @reviews = reviews.limit(PREVIEW_LIMIT)
     end
   end
 end

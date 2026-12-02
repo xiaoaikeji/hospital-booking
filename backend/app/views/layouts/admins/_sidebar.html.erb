@@ -23,41 +23,21 @@
     </div>
     <nav class="collapse navbar-collapse" id="sidebar-menu" aria-label="后台菜单">
       <ul class="navbar-nav pt-lg-3">
-        <li class="nav-section-title">工作台</li>
         <li class="nav-item<%= " active" if controller_path == "admins/dashboard" %>">
           <a class="nav-link" href="<%= admins_root_path %>" aria-current="<%= controller_path == "admins/dashboard" ? "page" : "false" %>">
             <span class="nav-link-icon"><%= render "layouts/admins/icon", name: :home %></span>
-            <span class="nav-link-title">首页概览</span>
+            <span class="nav-link-title">首页</span>
           </a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" href="<%= admins_reservation_statistics_path %>"><span class="nav-link-icon"><%= render "layouts/admins/icon", name: :chart %></span><span class="nav-link-title">数据概况</span></a>
-        </li>
-        <% finance_pages = []
-        if current_admin.view_financial_records?
-          finance_pages << ["收款记录", admins_payment_records_path, ("admins/financial_records" if request.path == admins_payment_records_path)]
-          finance_pages << ["退款记录", admins_refund_records_path, ("admins/financial_records" if request.path == admins_refund_records_path)]
-        end
-        finance_pages << ["经营概况", admins_reservation_statistics_path]
-        groups = [
-          ["预约管理", :calendar, [["预约列表", admins_reservations_path, "admins/reservations"], ["预约统计", admins_reservation_statistics_path, "admins/reservation_statistics"], ["今日排期", admins_root_path(anchor: "schedule")]]],
-          ["客户管理", :users, [["客户列表", admins_customers_path, "admins/customers"], ["服务团队", admins_doctors_path]]],
-          ["服务管理", :package, [["服务项目", admins_departments_path], (["预约规则", edit_admins_system_settings_appointment_path] if current_admin.super_admin?)].compact],
-          ["财务管理", :wallet, finance_pages]
-        ]
-        settings_pages = system_settings_pages
-        groups << ["系统设置", :settings, settings_pages] if settings_pages.any? %>
-        <% groups.each do |label, icon, children| %>
-          <%= render "layouts/admins/sidebar_group", label: label, icon: icon, children: children %>
-        <% end %>
-        <li class="nav-section-title">管理</li>
         <% management_navigation_groups.each do |label, icon, children| %>
           <%= render "layouts/admins/sidebar_group", label: label, icon: icon, children: children %>
         <% end %>
-        <li class="nav-item mt-auto">
-          <button type="button" class="nav-link" data-bs-toggle="offcanvas" data-bs-target="#theme-settings" aria-controls="theme-settings">
-            <span class="nav-link-icon"><%= render "layouts/admins/icon", name: :brush %></span><span class="nav-link-title">个人外观</span>
+        <li class="nav-item dropdown admin-sidebar-account mt-auto">
+          <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="nav-link-icon"><%= render "layouts/admins/icon", name: :users %></span>
+            <span class="nav-link-title">个人账号</span>
           </button>
+          <div class="dropdown-menu"><%= render "layouts/admins/account_actions" %></div>
         </li>
       </ul>
     </nav>

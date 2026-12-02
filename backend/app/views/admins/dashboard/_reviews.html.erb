@@ -1,16 +1,32 @@
+<% has_reviews = @reviews.present? %>
 <section class="card flex-fill">
   <div class="card-header py-3">
     <div><h2 class="card-title">退号待审核</h2><div class="card-subtitle">所有就诊日期 · 先申请先显示</div></div>
-    <span class="badge bg-warning-lt ms-auto"><%= @review_count %> 笔</span>
+    <span class="<%= class_names("badge ms-auto", has_reviews ? "bg-warning-lt" : "bg-secondary-lt") %>"><%= @review_count %> 笔</span>
   </div>
-  <div class="list-group list-group-flush flex-grow-1">
-    <% @reviews.each do |record| %>
-      <%= link_to admins_reservation_path(record.order_no, refund_status: "requested"), class: "list-group-item list-group-item-action flex-fill d-flex align-items-center justify-content-between gap-2 py-2" do %>
-        <span><strong><%= record.patient_name %></strong><small class="d-block text-secondary"><%= record.cancel_requested_at&.strftime("%m/%d %H:%M") %> 申请</small></span>
-        <span class="text-end"><%= record.appointment_date.strftime("%m/%d") %> · <%= record.slot_label %><small class="d-block text-secondary"><%= record.doctor_name %> 门诊</small></span>
+  <% if has_reviews %>
+    <div class="clinic-preview-list list-group list-group-flush flex-fill">
+      <% @reviews.each do |record| %>
+        <% visit_time = [record.appointment_date.strftime("%m/%d"), record.slot_label].compact.join(" · ") %>
+        <%= link_to admins_reservation_path(record.order_no, refund_status: "patient_cancel"), class: "list-group-item list-group-item-action d-flex align-items-center gap-2 py-2" do %>
+          <span class="flex-fill overflow-hidden lh-sm">
+            <strong class="d-block text-truncate" title="<%= record.patient_name %>"><%= record.patient_name %></strong>
+            <small class="d-block text-secondary text-nowrap"><%= record.cancel_requested_at&.strftime("%m/%d %H:%M") %> 申请</small>
+          </span>
+          <span class="w-50 flex-shrink-0 overflow-hidden text-end small">
+            <span class="d-block text-truncate" title="<%= visit_time %>"><%= visit_time %></span>
+            <span class="d-block text-secondary text-truncate" title="<%= record.doctor_name %> 门诊"><%= record.doctor_name %> 门诊</span>
+          </span>
+        <% end %>
       <% end %>
+    </div>
+  <% else %>
+    <div class="clinic-preview-list card-body d-flex align-items-center justify-content-center py-3 text-center text-secondary" role="status">暂无待审核申请</div>
+  <% end %>
+  <div class="card-footer py-2 text-end">
+    <%= link_to admins_reservations_path(refund_status: "patient_cancel"), class: "d-inline-flex align-items-center gap-1 small me-5 text-decoration-none" do %>
+      <%= has_reviews ? "查看全部 #{@review_count} 笔" : "查看申请列表" %>
+      <%= render "layouts/admins/icon", name: :chevron_right, icon_class: "icon-sm" %>
     <% end %>
   </div>
-  <% if @reviews.empty? %><div class="card-body text-secondary">暂无待审核申请</div><% end %>
-  <div class="card-footer py-2 text-center"><%= link_to "查看申请列表 →", admins_reservations_path(refund_status: "requested") %></div>
 </section>

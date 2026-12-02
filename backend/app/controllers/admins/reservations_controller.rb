@@ -2,6 +2,7 @@ module Admins
   class ReservationsController < BaseController
     skip_before_action :refresh_storage_configuration
     before_action :require_directory_editor!, except: %i[index show]
+    before_action :require_review_access!, only: %i[index show]
     before_action :load_reservation, except: %i[index show export]
 
     rescue_from Appointment::InvalidOperation do |error|
@@ -132,6 +133,10 @@ module Admins
 
     private
 
+    def require_review_access!
+      require_directory_editor! if params[:refund_status] == "patient_cancel"
+    end
+
     def record_rejected_operation
       event = { "destroy" => "remove", "review_refund" => "refund_review", "return_booking" => "hospital_refund",
         "refund_difference" => "hospital_refund", "complete" => "complete",
@@ -201,10 +206,14 @@ module Admins
       end
       refund_status = params[:refund_status].presence_in(Appointment::REFUND_LABELS.keys - [ "none" ])
       refund_status ||= "requested" if params[:tab] == "refund_reviews"
+      removed = params[:visibility] == "removed"
+      status = params[:status].presence_in(Appointment::STATUS_LABELS.keys + Appointment::ROSTER_LABELS.keys)
+      status = nil if removed && Appointment::ROSTER_LABELS.key?(status)
+      refund_status = "patient_cancel" if !removed && params[:refund_status] == "patient_cancel"
       {
         booking_time: (params[:booking_time] if ReservationTimeFilter.valid?(params[:booking_time])),
         **dates,
-        status: params[:status].presence_in(Appointment::STATUS_LABELS.keys + Appointment::ROSTER_LABELS.keys),
+        status: status,
         refund_status: refund_status,
         department_id: department_filter,
         doctor_id: (params[:doctor_id].to_i if params[:doctor_id].is_a?(String) && params[:doctor_id].match?(/\A[1-9]\d{0,17}\z/)),
@@ -274,7 +283,9 @@ module Admins
           records = records.where(booked_department_id: department_id == "unverified" ? nil : department_id)
         end
       end
-      if @filters[:refund_status] == "requested"
+      if @filters[:refund_status] == "patient_cancel"
+        records = records.patient_cancel_reviews
+      elsif @filters[:refund_status] == "requested"
         records = records.where("appointments.refund_data @> ?", { items: [ { status: "requested" } ] }.to_json)
       elsif @filters[:refund_status]
         records = records.where(refund_status: @filters[:refund_status])

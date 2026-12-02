@@ -1,4 +1,5 @@
 <%= render "admins/shared/chart_assets" %>
+<%= render "admins/shared/enhanced_select_assets" %>
 <% content_for :title, "首页概览 · Booking 管理后台" %>
 <section class="card mb-3">
   <div class="card-body py-3">
@@ -19,7 +20,7 @@
     </div>
   </div>
 </section>
-<div class="clinic-dashboard row g-3 <%= "clinic-support" unless @reviews %>">
+<div class="clinic-dashboard row g-3 <%= "clinic-support" unless @reviews %>" style="--clinic-preview-limit: <%= Admins::DashboardController::PREVIEW_LIMIT %>">
   <div class="clinic-agenda col-lg-8 d-flex flex-column">
     <section class="clinic-trend card">
       <%= render "trend" %>

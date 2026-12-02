@@ -1,14 +1,16 @@
 <% content_for :title, "预约列表 · Booking 管理后台" %>
 <% empty = @reservations.empty? %>
 <% content_for :fill_content, "true" if empty %>
-<% filter_url = ->(changes) { admins_reservations_path(@filters.merge(changes).compact) } %>
+<% filter_url = method(:reservation_filter_path) %>
 <% filtered = @filters.any? %>
 
+<% refund_options = Appointment::REFUND_LABELS.except("none").merge("requested" => "待审核") %>
+<% refund_options["patient_cancel"] = "退号待审" if current_admin.maintain_booking_directory? %>
 <% rows = [
   { label: "科室", key: :department_id, options: @department_options },
   { label: "医生", key: :doctor_id, options: @doctor_options },
   { label: "预约状态", key: :status, options: Appointment::STATUS_LABELS.merge(Appointment::ROSTER_LABELS) },
-  { label: "退款状态", key: :refund_status, options: Appointment::REFUND_LABELS.except("none").merge("requested" => "待审核") },
+  { label: "退款状态", key: :refund_status, options: refund_options },
   { label: "预约时段", key: :booking_time, options: ReservationTimeFilter::SHIFTS, option_hints: @shift_hints,
     after_options: (render("time_windows", windows: @time_windows, selected: @filters[:booking_time], filter_url: filter_url) if @time_windows.any?) },
   { label: "来源小程序", key: :source_appid, options: @source_options },

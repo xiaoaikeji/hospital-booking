@@ -3,6 +3,12 @@ document.addEventListener("DOMContentLoaded", () => {
     select.addEventListener("change", () => { if (select.value) window.location.assign(select.value); });
   });
   document.querySelectorAll("[data-clinic-date]").forEach(input => {
+    input.addEventListener("click", () => input.showPicker?.());
+    input.addEventListener("keydown", event => {
+      if (event.key !== "ArrowDown" || !input.showPicker) return;
+      event.preventDefault();
+      input.showPicker();
+    });
     input.addEventListener("change", () => {
       if (!input.value || !input.validity.valid) return;
       const url = new URL(input.dataset.clinicDate, window.location.origin);

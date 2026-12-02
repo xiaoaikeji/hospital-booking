@@ -6,3 +6,7 @@
     display: none;
   }
 }
+
+html:not([data-bs-navbar-position="vertical"]) .admin-sidebar-account {
+  display: none;
+}

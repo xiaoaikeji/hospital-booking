@@ -87,7 +87,7 @@ class WechatPaySettingsTest < ActionDispatch::IntegrationTest
     post admin_session_path, params: { admin: { username: admin.username, password: Admin::DEFAULT_PASSWORD } }
     get edit_admins_system_settings_wechat_pay_path
     assert_response :success
-    assert_select "nav[aria-label='系统设置'] a[href=?] + a[href=?]", edit_admins_system_settings_appointment_path, edit_admins_system_settings_wechat_pay_path
+    assert_select "nav[aria-label='系统设置'] a[href=?] + a[href=?]", edit_admins_system_settings_wechat_pay_path, edit_admins_system_settings_map_path
     revision = css_select("#wechat_pay_revision").first["value"]
     v2 = payment_settings("v2")
     v2["v2_api_key"] = v2["v2_certificate"] = ""

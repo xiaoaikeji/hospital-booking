@@ -36,6 +36,17 @@ module Admins::ReservationsHelper
     nil
   end
 
+  def reservation_filter_path(changes)
+    filters = @filters.merge(changes)
+    if changes[:visibility] == "removed"
+      filters.delete(:status) if Appointment::ROSTER_LABELS.key?(filters[:status])
+      filters.delete(:refund_status) if filters[:refund_status] == "patient_cancel"
+    elsif Appointment::ROSTER_LABELS.key?(changes[:status]) || changes[:refund_status] == "patient_cancel"
+      filters.delete(:visibility)
+    end
+    admins_reservations_path(filters.compact)
+  end
+
   def reservation_list_return_path
     return admins_refund_records_path(@list_context.fetch(:filters, {})) if @list_context[:ledger] == "refunds"
     return admins_payment_records_path(@list_context.fetch(:filters, {})) if @list_context[:ledger] == "payments"
