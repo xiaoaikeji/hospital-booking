@@ -2,7 +2,7 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 
-  .nav-item.active::after { bottom: 0; }
+  .nav-item.active::after { display: none; }
 
   &::-webkit-scrollbar {
     display: none;
