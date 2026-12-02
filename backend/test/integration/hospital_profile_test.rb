@@ -13,7 +13,7 @@ class HospitalProfileTest < ActionDispatch::IntegrationTest
     record = Setting.create!(key: "hospital", settings: { "unrelated_key" => "internal-only-value" })
     app = App.create!(provider: "wechat", app_type: "mini_program", appid: "wxhospitaldemo", nickname: "小艾预约挂号小程序", status: "active")
     config_path = api_app_configuration_path(app.provider, app.appid)
-    patch admins_system_settings_hospital_path, params: { hospital: { company_name: "示例医院",
+    patch admins_system_settings_hospital_path, params: { hospital: { revision: HospitalProfile.new.revision, company_name: "示例医院",
       address: "门诊楼一号入口", mobile: "010-00000000", time_range: "周一至周六 08:00–17:30",
       introduction: "医院介绍", announcement: "门诊通知\r\n请提前取号",
       show_phone_on_homepage: "1", image: fixture_file_upload("storage.png", "image/png") } }
@@ -40,7 +40,7 @@ class HospitalProfileTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "image/png", response.media_type
 
-    patch admins_system_settings_hospital_path, params: { hospital: { address: "门诊楼二号入口" } }
+    patch admins_system_settings_hospital_path, params: { hospital: { revision: HospitalProfile.new.revision, address: "门诊楼二号入口" } }
     assert_redirected_to edit_admins_system_settings_hospital_path
     get config_path
     assert_equal profile.merge("address" => "门诊楼二号入口"), response.parsed_body.fetch("hospital")
@@ -50,7 +50,7 @@ class HospitalProfileTest < ActionDispatch::IntegrationTest
     get admins_operation_log_path(log)
     assert_select "dd", text: "address"
 
-    patch admins_system_settings_hospital_path, params: { hospital: { announcement: " \n", show_phone_on_homepage: "0" } }
+    patch admins_system_settings_hospital_path, params: { hospital: { revision: HospitalProfile.new.revision, announcement: " \n", show_phone_on_homepage: "0" } }
     assert_redirected_to edit_admins_system_settings_hospital_path
     get config_path
     profile = response.parsed_body.fetch("hospital")
@@ -71,7 +71,7 @@ class HospitalProfileTest < ActionDispatch::IntegrationTest
     post admin_session_path, params: { admin: { username: admin.username, password: Admin::DEFAULT_PASSWORD } }
     Setting.create!(key: "active_storage", settings: { "service" => "invalid" })
 
-    patch admins_system_settings_hospital_path, params: { hospital: { address: "门诊楼一号入口" } }
+    patch admins_system_settings_hospital_path, params: { hospital: { revision: HospitalProfile.new.revision, address: "门诊楼一号入口" } }
     assert_redirected_to edit_admins_system_settings_hospital_path
     follow_redirect!
     assert_response :success
@@ -80,7 +80,7 @@ class HospitalProfileTest < ActionDispatch::IntegrationTest
     assert_equal "门诊楼一号入口", record.settings.fetch("address")
     assert_equal({ "fields" => [ "address" ] }, Log.find_by!(action: "hospital.update", target_id: record.id, status: "success").details)
 
-    patch admins_system_settings_hospital_path, params: { hospital: {
+    patch admins_system_settings_hospital_path, params: { hospital: { revision: HospitalProfile.new.revision,
       address: "门诊楼二号入口", image: fixture_file_upload("storage.png", "image/png")
     } }
     assert_response :service_unavailable
@@ -97,7 +97,7 @@ class HospitalProfileTest < ActionDispatch::IntegrationTest
     longitude = 116.403988
     latitude = 39.914266
 
-    patch admins_system_settings_hospital_path, params: { hospital: {
+    patch admins_system_settings_hospital_path, params: { hospital: { revision: HospitalProfile.new.revision,
       address: "验收门诊入口", address_longitude: longitude.to_s, address_latitude: latitude.to_s
     } }
     assert_redirected_to edit_admins_system_settings_hospital_path
@@ -106,13 +106,13 @@ class HospitalProfileTest < ActionDispatch::IntegrationTest
     assert_select "#hospital_address_latitude[value=?][disabled]", latitude.to_s
     assert_equal %w[address address_longitude address_latitude], Log.where(action: "hospital.update").last.details.fetch("fields")
 
-    patch admins_system_settings_hospital_path, params: { hospital: { address: "二号入口", address_latitude: "91", address_longitude: longitude } }
+    patch admins_system_settings_hospital_path, params: { hospital: { revision: HospitalProfile.new.revision, address: "二号入口", address_latitude: "91", address_longitude: longitude } }
     assert_response :unprocessable_content
     get config_path
     profile = response.parsed_body.fetch("hospital")
     assert_equal [ "验收门诊入口", longitude, latitude ], profile.values_at("address", "address_longitude", "address_latitude")
 
-    patch admins_system_settings_hospital_path, params: { hospital: { address_longitude: "", address_latitude: "" } }
+    patch admins_system_settings_hospital_path, params: { hospital: { revision: HospitalProfile.new.revision, address_longitude: "", address_latitude: "" } }
     assert_redirected_to edit_admins_system_settings_hospital_path
     get config_path
     profile = response.parsed_body.fetch("hospital")

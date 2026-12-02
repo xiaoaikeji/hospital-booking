@@ -26,7 +26,7 @@ module Admins
 
     def update
       if PosterSaving.call(@poster, attributes: poster_params, file: params.dig(:poster, :background), actor: current_admin, request: request)
-        redirect_to edit_admins_poster_path(@poster), notice: "海报已保存", status: :see_other
+        redirect_to edit_admins_poster_path(@poster, list_page_params), notice: "海报已保存", status: :see_other
       else
         prepare_options
         render :edit, status: :unprocessable_content

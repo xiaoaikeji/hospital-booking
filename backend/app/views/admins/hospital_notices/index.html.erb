@@ -33,7 +33,7 @@
       <tbody>
         <% @templates.each do |row| %>
           <% event = Appointments::GroupNotice::EVENTS.fetch(row.event) %>
-          <% edit_url = edit_admins_hospital_notice_path(row) %>
+          <% edit_url = edit_admins_hospital_notice_path(row, event: @kind, **list_page_params) %>
           <tr>
             <td class="text-secondary px-2"><%= render "admins/shared/list_text", text: "##{row.id}" %></td>
             <td class="px-2">

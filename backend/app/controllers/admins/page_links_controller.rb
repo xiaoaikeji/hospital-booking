@@ -95,7 +95,7 @@ module Admins
       @position = @link.position
     end
 
-    def list_path = admins_page_links_path(app_id: @app&.id, position: @position)
+    def list_path = admins_page_links_path(app_id: @app&.id, position: @position, **list_page_params)
 
     def save_link(action, template)
       input = params.require(:link).permit(:name, :link_type, :url, :sort_order, :status, :target_appid, :page_query, :image, :remove_image)

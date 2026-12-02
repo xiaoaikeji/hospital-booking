@@ -98,7 +98,7 @@ module Admins
     end
 
     def schedule_path(tab: nil, date: nil, month: calendar_month)
-      admins_doctor_schedule_path(@doctor, tab: tab, date: date&.iso8601, month: month.strftime("%Y-%m"))
+      admins_doctor_schedule_path(@doctor, **helpers.directory_list_context, tab: tab, date: date&.iso8601, month: month.strftime("%Y-%m"))
     end
 
     def render_schedule(tab, status: :ok)

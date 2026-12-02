@@ -38,6 +38,36 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  test "reservation dates accept typed ranges and keep invalid filters available for correction" do
+    submit
+    number = response.parsed_body.fetch("order_no")
+    sign_in Admin.create!(username: "roster_dates", role: "operator")
+    filters = { q: number, status: "waiting", date_range: "2026-12-01 至 2026-12-02", created_date_range: @day.iso8601 }
+
+    get admins_reservations_path, params: filters
+    assert_response :success
+    assert_select "tbody tr", text: /#{number}/
+    post export_admins_reservations_path, params: filters
+    assert_response :success
+    assert_equal ScheduleExport::CONTENT_TYPE, response.media_type
+
+    invalid = filters.merge(date_range: "2026-02-30", created_date_range: "2026-12-03 – 2026-12-01")
+    get admins_reservations_path, params: invalid
+    assert_response :unprocessable_content
+    assert_select "input[name=q][value=?]", number
+    assert_select "input[name=status][value=waiting]"
+    invalid.slice(:date_range, :created_date_range).each do |field, value|
+      assert_select "input.is-invalid[name=?][value=?][aria-describedby=?]", field.to_s, value, "reservation-#{field}-error"
+      assert_select "#reservation-#{field}-error.d-block"
+    end
+    assert_select "table tbody tr", count: 0
+    assert_select "form[action*='/export'] button[disabled]"
+    assert_no_difference -> { Log.where(action: "appointment.export", status: "success").count } do
+      post export_admins_reservations_path, params: invalid
+      assert_redirected_to admins_reservations_path(invalid)
+    end
+  end
+
   test "the front desk filters by the booked root after a disease changes department" do
     disease = Department.create!(name: "鼻炎", parent: @department)
     @doctor.departments = [ disease ]
@@ -140,7 +170,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
   test "moving the clinic clears its old pin and preserves each booking's original destination" do
     sign_in Admin.create!(username: "hospital_move", role: "super_admin")
     save_profile = lambda do |values|
-      patch admins_system_settings_hospital_path, params: { hospital: values }
+      patch admins_system_settings_hospital_path, params: { hospital: values.merge(revision: HospitalProfile.new.revision) }
       assert_redirected_to edit_admins_system_settings_hospital_path
     end
     public_hospital = lambda do
@@ -164,6 +194,8 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     save_profile.call(address: " 示例东院 ", announcement: "正常接诊")
     assert_equal old_address.merge(east), public_hospital.call.slice(*snapshot_fields)
 
+    get edit_admins_system_settings_hospital_path
+    old_revision = css_select("#hospital_revision").sole["value"]
     save_profile.call(new_address)
     assert_equal new_address, public_hospital.call.slice(*snapshot_fields)
     assert_equal snapshot_fields.sort, Log.where(action: "hospital.update").order(:id).last.details.fetch("fields").sort
@@ -173,6 +205,16 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
 
     save_profile.call(west)
     assert_equal new_address.merge(west), public_hospital.call.slice(*snapshot_fields)
+    patch admins_system_settings_hospital_path, params: { hospital: old_address.merge(revision: old_revision, announcement: "新公告") }
+    assert_response :conflict
+    assert_select ".alert-danger", text: /医院资料已变化/
+    assert_select "#hospital_address[value=?]", new_address.fetch("address")
+    revision = css_select("#hospital_revision").sole["value"]
+    assert_equal new_address.merge(west), public_hospital.call.slice(*snapshot_fields)
+    patch admins_system_settings_hospital_path, params: { hospital: new_address.merge(revision: revision, announcement: "新公告") }
+    assert_response :redirect
+    assert_equal new_address.merge(west, "announcement" => "新公告"), public_hospital.call.slice(*snapshot_fields, "announcement")
+
     third = book.call("10:00", "10:30")
     [ [first, old_address.merge(east)], [second, new_address], [third, new_address.merge(west)] ].each do |number, destination|
       get api_mini_program_appointment_path(@mini_program.appid, number), headers: @owner_headers

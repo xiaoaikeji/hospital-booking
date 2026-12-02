@@ -24,9 +24,9 @@ module Admins
     def retry_failed
       row = Notification.find(params[:id])
       Notifications.retry_failed!(row, ids: params[:message_ids], actor: current_admin, request: request)
-      redirect_to admins_notification_path(row), notice: "失败消息已安排补发", status: :see_other
+      redirect_to admins_notification_path(row, list_page_params), notice: "失败消息已安排补发", status: :see_other
     rescue Notifications::Error => error
-      redirect_to admins_notification_path(row), alert: error.message, status: :see_other
+      redirect_to admins_notification_path(row, list_page_params), alert: error.message, status: :see_other
     end
   end
 end

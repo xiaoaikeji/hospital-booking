@@ -22,7 +22,7 @@
   <%= render layout: "admins/shared/list_page_header", locals: { title: "预约列表", icon: :calendar } do %>
     <%= filter_toggle %>
     <% if current_admin.maintain_booking_directory? %>
-      <%= button_to export_admins_reservations_path(@filters), method: :post, class: "btn btn-outline-secondary text-nowrap" do %>
+      <%= button_to export_admins_reservations_path(@filters), method: :post, disabled: @date_errors.any?, class: "btn btn-outline-secondary text-nowrap" do %>
         <%= render "layouts/admins/icon", name: :export %>导出
       <% end %>
     <% end %>
@@ -38,9 +38,11 @@
           aria: { label: "预约号 / #{patient_label} / 电话 / 单日号" } %>
       </div>
       <% { date_range: "就诊日期", created_date_range: "下单日期" }.each do |key, label| %>
+        <% error_id = "reservation-#{key}-error" if @date_errors[key] %>
         <div class="list-date">
           <%= render "admins/shared/date_field", id: "reservation-#{key}", name: key, prefix: label, value: @filters[key],
-            selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
+            selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false, error_id: error_id %>
+          <%= admin_field_error(@date_errors[key], id: error_id) %>
         </div>
       <% end %>
       <div class="list-search-actions">
@@ -52,7 +54,9 @@
     <% end %>
   </div>
 
-  <% if empty %>
+  <% if @date_errors.any? %>
+    <%= render "admins/shared/list_empty", icon: :calendar, title: "请修正日期后重新搜索" %>
+  <% elsif empty %>
     <%= render "admins/shared/list_empty", icon: :calendar, title: (filtered ? "没有找到匹配的预约" : "暂无预约") %>
   <% else %>
     <%= render "appointments_table", reservations: @reservations, list_context: @list_context %>

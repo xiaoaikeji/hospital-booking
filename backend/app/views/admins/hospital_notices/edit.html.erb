@@ -1,14 +1,15 @@
 <% title = @template.persisted? ? "编辑模板" : (@source ? "复制模板" : "新增模板") %>
+<% back = admins_hospital_notices_path(event: params[:event].presence_in(Appointments::GroupNotice::EVENTS.keys), **list_page_params) %>
 <% choose_event = @template.new_record? && !@source %>
 <% content_for :title, "#{title} · Booking 管理后台" %>
 <% content_for :head do %><%= javascript_include_tag "admins/reply_composer", defer: true %><% end %>
 <%= render "admins/shared/enhanced_select_assets" %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: title, icon: :bell } do %>
-  <%= link_to admins_hospital_notices_path, class: "btn" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
+  <%= link_to back, class: "btn" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
 <% end %>
 <div data-reply-editor data-reply="<%= @reply.to_json %>" data-input="<%= @input.to_json %>" data-payload-key="notification_content"
      data-variables="<%= @variable_fields.to_json %>" data-examples="<%= @variable_examples.to_json %>"
-     data-preview="<%= preview_admins_hospital_notices_path(event: @kind) %>" data-save="<%= @template.persisted? ? admins_hospital_notice_path(@template) : admins_hospital_notices_path(event: @kind) %>" data-back="<%= admins_hospital_notices_path %>">
+     data-preview="<%= preview_admins_hospital_notices_path(event: @kind) %>" data-save="<%= @template.persisted? ? admins_hospital_notice_path(@template) : admins_hospital_notices_path(event: @kind) %>" data-back="<%= back %>">
   <div class="alert alert-danger" data-reply-error hidden role="alert"></div>
   <div class="row g-3 align-items-start">
     <div class="col-12 col-lg-8"><section class="card">

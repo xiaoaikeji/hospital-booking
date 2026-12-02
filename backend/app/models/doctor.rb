@@ -20,6 +20,12 @@ class Doctor < DirectoryEntry
   validate :fee_precision
   validate :within_enabled_limit, if: -> { enabled? && deleted_at.nil? && (new_record? || will_save_change_to_status? || will_save_change_to_deleted_at?) }
 
+  def edit_revision
+    values = [ id, name, main_title, department_ids.sort, fee, sort_order, good_in, introduction,
+      display_on_homepage, image_attachment&.blob_id ]
+    Digest::SHA256.hexdigest(values.to_json)
+  end
+
   def fee_in_yuan
     fee.to_s("F").sub(/\.?0+\z/, "")
   end

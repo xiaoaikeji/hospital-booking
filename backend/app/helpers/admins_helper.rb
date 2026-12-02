@@ -3,6 +3,10 @@ module AdminsHelper
 
   def patient_label = @patient_label ||= AppointmentSettings.new.patient_label
 
+  def directory_list_context
+    params.permit(:q, :status, :department_id, :display_on_homepage, :sort).to_h.symbolize_keys.merge(list_page_params)
+  end
+
   def financial_navigation_kind
     return request.path_parameters[:kind] if controller_path == "admins/financial_records"
 

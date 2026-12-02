@@ -42,11 +42,20 @@ class Admin < ApplicationRecord
   def role_name = ROLES.fetch(role)
   def active_for_authentication? = super && enabled?
 
+  def managed_revision
+    Digest::SHA256.hexdigest([ id, username, name, role, enabled, authenticatable_salt ].to_json)
+  end
+
   # 锁住启用超管后再刷新目标账号，防止并发停用或降级导致没有可用超管。
-  def self.update_managed(record, attributes, actor:, request: nil)
+  def self.update_managed(record, attributes, actor:, request: nil, expected_revision: record.managed_revision)
     record.with_operation_log("admin.update", actor: actor, request: request) do
       where(role: "super_admin", enabled: true).order(:id).lock.load
-      record.reload.update(attributes)
+      record.reload(lock: true)
+      if record.managed_revision != expected_revision
+        record.errors.add(:base, :stale, message: "账号资料已变化，已显示最新资料，请核对后重新保存")
+        next false
+      end
+      record.update(attributes)
     end
   end
 
@@ -68,6 +77,7 @@ class Admin < ApplicationRecord
     end
     return true if saved
 
+    reason = "账号资料已变化" if errors.of_kind?(:base, :stale)
     Log.record!(**audit, status: "failed", details: { reason: reason })
     false
   end

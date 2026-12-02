@@ -11,6 +11,7 @@
   <% end %>
 <% end %>
 <%= form_with model: @profile, scope: :hospital, url: admins_system_settings_hospital_path, method: :patch, class: "card", data: { admin_form: true } do |f| %>
+  <%= f.hidden_field :revision, value: @form_revision || @profile.revision %>
   <%= render layout: "admins/shared/configuration_card", locals: { title: "医院介绍", record: @profile,
     title_help: "医院介绍展示在小程序「我的 → 了解我院」。", footer_actions: cancel,
     footer_actions_class: "pe-6 pe-md-5" } do %>

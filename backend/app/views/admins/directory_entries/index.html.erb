@@ -89,7 +89,7 @@
                   <%= link_to detail_path, class: "btn btn-sm btn-info text-nowrap" do %><%= render "layouts/admins/icon", name: :eye %>查看<% end %>
                 <% end %>
                 <% if editable %>
-                  <%= link_to edit_polymorphic_path([:admins, entry]), class: "btn btn-sm btn-outline-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :edit %>编辑<% end %>
+                  <%= link_to edit_polymorphic_path([:admins, entry], @filters.merge(list_page_params)), class: "btn btn-sm btn-outline-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :edit %>编辑<% end %>
                   <% if doctor %>
                     <div class="dropdown">
                       <button type="button" class="btn btn-sm dropdown-toggle text-nowrap" data-bs-toggle="dropdown" aria-expanded="false">更多</button>

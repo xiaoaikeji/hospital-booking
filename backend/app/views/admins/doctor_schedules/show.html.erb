@@ -4,7 +4,7 @@
   <% content_for :head do %><%= javascript_include_tag "admins/doctor_schedules", defer: true %><% end %>
 <% end %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "#{@doctor.name} · 排班", icon: :calendar } do %>
-  <%= link_to admins_doctor_path(@doctor), class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回医生资料<% end %>
+  <%= link_to admins_doctor_path(@doctor, directory_list_context), class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回医生资料<% end %>
 <% end %>
 
 <section class="card">

@@ -13,7 +13,7 @@ class OperationLogsTest < ActionDispatch::IntegrationTest
       Log.find_by!(action: "personal_appearance.update", actor_id: admin.id)
     end
     login(root)
-    patch admins_administrator_path(operator), params: { administrator: { name: "运营" } }
+    patch admins_administrator_path(operator), params: { administrator: { revision: operator.reload.managed_revision, name: "运营" } }
     assert_redirected_to admins_administrators_path
     targeted = Log.find_by!(action: "admin.update", actor_id: root.id, target_id: operator.id)
 

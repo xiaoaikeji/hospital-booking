@@ -50,12 +50,42 @@ class AdminManagementTest < ActionDispatch::IntegrationTest
     assert_redirected_to admins_administrators_path
     helper = Admin.find_by!(username: "helper")
     assert helper.valid_password?("123456")
-    patch admins_administrator_path(helper), params: { administrator: { name: "客服同事", role: "customer_service", password: "" } }
+    patch admins_administrator_path(helper), params: { administrator: { revision: helper.reload.managed_revision, name: "客服同事", role: "customer_service", password: "" } }
     assert_redirected_to admins_administrators_path
     assert helper.reload.valid_password?("123456")
-    patch admins_administrator_path(@root), params: { administrator: { enabled: "false" } }
+    patch admins_administrator_path(@root), params: { administrator: { revision: @root.reload.managed_revision, enabled: "false" } }
     assert_response :unprocessable_content
     assert @root.reload.enabled?
+  end
+
+  test "stale account edits preserve a confirmed disable until the administrator explicitly enables it" do
+    clerk = Admin.create!(username: "clerk", role: "customer_service")
+    login(@root)
+    get edit_admins_administrator_path(clerk)
+    old = { revision: css_select("#administrator_revision").sole["value"], enabled: "true" }
+    patch admins_administrator_path(clerk), params: { administrator: old.merge(enabled: "false") }
+    assert_response :redirect
+    patch admins_administrator_path(clerk), params: { administrator: old.merge(name: "新姓名") }
+    assert_response :conflict
+    assert_select ".alert-danger", text: /账号资料已变化/
+    assert_select "#administrator_enabled option[value=false][selected]"
+    assert_nil clerk.reload.name
+    revision = css_select("#administrator_revision").sole["value"]
+    patch admins_administrator_path(clerk), params: { administrator: { revision: revision, name: "新姓名", enabled: "false" } }
+    assert_response :redirect
+    browser = open_session
+    credentials = { admin: { username: clerk.username, password: Admin::DEFAULT_PASSWORD } }
+    browser.post admin_session_path, params: credentials
+    browser.get admins_root_path
+    browser.assert_redirected_to new_admin_session_path
+
+    get edit_admins_administrator_path(clerk)
+    patch admins_administrator_path(clerk), params: { administrator: { revision: css_select("#administrator_revision").sole["value"], enabled: "true" } }
+    assert_response :redirect
+    browser.post admin_session_path, params: credentials
+    browser.assert_redirected_to admins_root_path
+    browser.get admins_root_path
+    browser.assert_response :success
   end
 
   test "administrator status and keyword filters narrow the same list" do

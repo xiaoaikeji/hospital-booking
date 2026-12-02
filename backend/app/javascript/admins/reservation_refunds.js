@@ -1,4 +1,10 @@
 (() => {
+  if (document.querySelector("#complete-visit[data-reconfirm-visit]")) {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelector('[data-bs-target="#confirm-completed-visit"]').click();
+    }, { once: true });
+  }
+
   document.querySelectorAll("form[data-refund-review]").forEach((form) => {
     form.addEventListener("submit", (event) => {
       if (form.dataset.confirmed !== "true" || form.hasAttribute("aria-busy")) {

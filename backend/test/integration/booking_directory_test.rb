@@ -57,7 +57,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     get edit_admins_doctor_path(doctor)
     assert_response :success
 
-    patch admins_doctor_path(doctor), params: { doctor: { fee: "21.235", department_ids: [ other.id.to_s ] } }
+    patch admins_doctor_path(doctor), params: { doctor: { revision: doctor.reload.edit_revision, fee: "21.235", department_ids: [ other.id.to_s ] } }
     assert_response :unprocessable_content
     assert_select "#fee-error", text: "挂号费最多保留两位小数"
     assert_select "select[name='doctor[department_ids][]'] option[selected]", count: 1 do |options|
@@ -67,7 +67,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     assert_equal "20", doctor.fee_in_yuan
     assert_equal 0, Log.where(action: "doctor.change_fee", target_id: doctor.id, status: "success").count
 
-    patch admins_doctor_path(doctor), params: { doctor: { fee: "21.50", sort_order: 3 } }
+    patch admins_doctor_path(doctor), params: { doctor: { revision: doctor.reload.edit_revision, fee: "21.50", sort_order: 3 } }
     assert_redirected_to admins_doctors_path
     price = Log.find_by!(action: "doctor.change_fee", target_id: doctor.id, status: "success")
     assert_equal @admin.id, price.actor_id
@@ -95,7 +95,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     department = Department.find_by!(name: "耳鼻喉科")
     doctor = Doctor.create!(name: "张医生", fee: 20, departments: [ department ])
 
-    patch admins_doctor_path(doctor), params: { doctor: { fee: "25" } }
+    patch admins_doctor_path(doctor), params: { doctor: { revision: doctor.reload.edit_revision, fee: "25" } }
     assert_redirected_to admins_doctors_path
     assert_equal "25", doctor.reload.fee_in_yuan
 
@@ -280,7 +280,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     assert_select "label", text: "首页推荐" do
       assert_select "input[name='doctor[display_on_homepage]'][checked]"
     end
-    patch admins_doctor_path(doctor), params: { doctor: { display_on_homepage: "0", recommend: "0" } }
+    patch admins_doctor_path(doctor), params: { doctor: { revision: doctor.reload.edit_revision, display_on_homepage: "0", recommend: "0" } }
     assert_redirected_to admins_doctors_path
     assert doctor.reload.recommend?
     update = Log.find_by!(action: "doctor.update", target_id: doctor.id)

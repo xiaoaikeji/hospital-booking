@@ -11,7 +11,14 @@ module Admins
       render file: Rails.public_path.join("503.html"), layout: false, status: :service_unavailable
     end
 
+    helper_method :list_page_params
+
     private
+
+    def list_page_params
+      page = params[:page]
+      page.is_a?(String) && page.match?(/\A[1-9]\d{0,8}\z/) ? { page: page } : {}
+    end
 
     # Tabler 的范围框使用短划线分隔起止日，单独选择一天时只提交一个日期。
     def list_date_range(value)

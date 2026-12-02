@@ -4,6 +4,7 @@ module Admins
     before_action :require_directory_editor!, except: %i[index show]
     before_action :require_review_access!, only: %i[index show]
     before_action :load_reservation, except: %i[index show export]
+    before_action :load_list_filters, only: %i[index export]
 
     rescue_from Appointment::InvalidOperation do |error|
       record_rejected_operation
@@ -11,7 +12,6 @@ module Admins
     end
 
     def index
-      @filters = list_filters
       readable = Appointment.readable_by_admin(current_admin)
       load_directory_options(readable)
       ids = readable.distinct.pluck(:source_appid).sort
@@ -24,14 +24,16 @@ module Admins
         fields.keys.map { |field| settings.shift_time(field) }.join("–")
       end
       @pagy, @reservations = pagy(:offset, time_filter.matching(@filters[:booking_time]), limit: 20)
-      if @pagy.page > @pagy.last
+      if @date_errors.empty? && @pagy.page > @pagy.last
         return redirect_to admins_reservations_path(@filters.merge(page: @pagy.last))
       end
       @list_context = @filters.merge(page: (@pagy.page if @pagy.page > 1)).compact
+      render :index, status: :unprocessable_content if @date_errors.any?
     end
 
     def export
-      @filters = list_filters
+      return redirect_to admins_reservations_path(@filters), status: :see_other if @date_errors.any?
+
       records = ReservationTimeFilter.new(filtered_appointments).matching(@filters[:booking_time])
       audit = { category: "booking", action: "appointment.export", actor: current_admin, request: request }
       date_type = if @filters[:created_date_range]
@@ -105,7 +107,10 @@ module Admins
     end
 
     def complete
-      refund_service.complete_visit!
+      if refund_service.complete_visit!(confirmed_return_id: params[:confirmed_return_id]) == :confirmation_required
+        flash[:reconfirm_visit] = @reservation.order_no
+        return redirect_to reservation_path, status: :see_other
+      end
       redirect_to reservation_path, notice: "已登记就诊", status: :see_other
     end
 
@@ -196,6 +201,22 @@ module Admins
       false
     end
 
+    def load_list_filters
+      @filters = list_filters
+      @date_errors = {}
+      @date_ranges = {}
+      @filters.slice(:date_range, :created_date_range).each do |field, input|
+        range = list_date_range(input.to_s.tr("至", "–"))
+        if range.begin && range.end && range.begin > range.end
+          @date_errors[field] = "结束日期不能早于开始日期"
+        else
+          @date_ranges[field] = range
+        end
+      rescue ActionController::BadRequest
+        @date_errors[field] = "请输入有效日期，例如 2026-12-02 或 2026-12-02 至 2026-12-16"
+      end
+    end
+
     def list_filters
       dates = params.permit(:date_range, :created_date_range).to_h.symbolize_keys.compact_blank
       if dates[:date_range].blank? && (range = legacy_period)
@@ -265,12 +286,13 @@ module Admins
     end
 
     def filtered_appointments
+      return Appointment.none if @date_errors.any?
+
       roster = Appointment::ROSTER_LABELS.key?(@filters[:status])
       records = list_scope.merge(Appointment.readable_by_admin(current_admin))
       records = roster ? records.clinic_roster(@filters[:status]).by_daily_number : records.newest_first
-      records = records.where(appointment_date: list_date_range(@filters[:date_range])) if @filters[:date_range]
-      if @filters[:created_date_range]
-        dates = list_date_range(@filters[:created_date_range])
+      records = records.where(appointment_date: @date_ranges[:date_range]) if @date_ranges[:date_range]
+      if (dates = @date_ranges[:created_date_range])
         records = records.where("created_at >= ?", dates.begin.in_time_zone) if dates.begin
         records = records.where("created_at < ?", dates.end.tomorrow.in_time_zone) if dates.end
       end
@@ -294,8 +316,7 @@ module Admins
         term = ActiveRecord::Relation::QueryAttribute.new("q", "%#{Appointment.sanitize_sql_like(query)}%", ActiveRecord::Type::String.new)
         bind = Arel::Nodes::BindParam.new(term)
         predicates = %i[order_no patient_name patient_mobile].map { |field| Appointment.arel_table[field].matches(bind) }
-        if @filters[:date_range] && query.match?(/\A[1-9]\d{0,8}\z/)
-          dates = list_date_range(@filters[:date_range])
+        if (dates = @date_ranges[:date_range]) && query.match?(/\A[1-9]\d{0,8}\z/)
           predicates << Appointment.arel_table[:daily_number].eq(query.to_i) if dates.begin == dates.end
         end
         records = records.where(predicates.reduce(&:or))

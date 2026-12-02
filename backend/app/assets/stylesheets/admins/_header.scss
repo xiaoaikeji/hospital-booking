@@ -2,6 +2,8 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 
+  .nav-item.active::after { bottom: 0; }
+
   &::-webkit-scrollbar {
     display: none;
   }

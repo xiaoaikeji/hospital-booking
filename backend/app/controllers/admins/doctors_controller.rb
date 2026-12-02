@@ -8,6 +8,19 @@ module Admins
     before_action(only: %i[destroy export_schedule]) { require_directory_editor! }
     before_action(only: :index) { @department_options = Department.where(parent_id: nil).ordered.pluck(:name, :id) }
 
+    class StaleProfile < StandardError; end
+
+    def update
+      @form_revision = params.dig(:doctor, :revision).to_s
+      super
+    rescue StaleProfile
+      @form_revision = nil
+      reason = "医生资料已变化，已显示最新资料，请核对后重新保存"
+      @entry.errors.add(:base, reason)
+      audit(:update, status: "failed", reason: reason)
+      render_form(:edit, status: :conflict)
+    end
+
     def destroy
       Doctor.transaction(requires_new: true) do
         @entry = entry_scope.lock.find(params[:id])
@@ -47,7 +60,7 @@ module Admins
     def entry_scope = Doctor.current
     def image_label = "头像"
     def upload_purpose = :doctor_portrait
-    def permitted_fields = super + [ :main_title, :good_in, :introduction, :fee, :display_on_homepage, department_ids: [] ]
+    def permitted_fields = super + [ :revision, :main_title, :good_in, :introduction, :fee, :display_on_homepage, department_ids: [] ]
 
     def list_filters
       query = params[:q].strip.presence if params[:q].is_a?(String)
@@ -110,9 +123,11 @@ module Admins
       end
     end
 
-    def entry_attributes(attributes) = attributes.except(:department_ids)
+    def entry_attributes(attributes) = attributes.except(:department_ids, :revision)
 
     def assign_entry_attributes(attributes)
+      raise StaleProfile if @entry.persisted? && @form_revision != @entry.edit_revision
+
       fields = super
       return fields unless attributes.key?(:department_ids)
 

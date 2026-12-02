@@ -1,9 +1,9 @@
 <% content_for :title, "#{title} · Booking 管理后台" %>
 <% content_for :head do %><%= javascript_include_tag "admins/page_links", defer: true %><% end %>
 <%= render "admins/shared/enhanced_select_assets" %>
-<% context = { app_id: @app&.id, position: @position } %>
+<% context = { app_id: @app&.id, position: @position, **list_page_params } %>
 <% list_url = admins_page_links_path(context) %>
-<% save_url = @link.persisted? ? admins_page_link_path(@link) : list_url %>
+<% save_url = @link.persisted? ? admins_page_link_path(@link, list_page_params) : list_url %>
 <% banner = @link.banner? %>
 <% image = { asset: image_admins_page_link_path(@link), title: @link.name } if @link.image.attached? %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: title, icon: :device_mobile } do %>

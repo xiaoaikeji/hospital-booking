@@ -30,15 +30,15 @@
   <% if empty %>
     <%= render "admins/shared/list_empty", icon: :users, title: (filters.any? ? "没有找到匹配的管理员" : "暂无管理员"), description: ("试试其他关键词，或重置筛选。" if filters.any?) %>
   <% else %>
-    <table class="table table-fixed table-vcenter card-table table-hover admin-list-table mb-0">
+    <table class="table table-fixed table-vcenter card-table table-hover admin-list-table administrators-table mb-0">
       <thead><tr>
         <th scope="col" class="list-column-id px-2">ID</th>
         <th scope="col" class="px-2">用户名</th>
         <th scope="col" class="d-none d-sm-table-cell">姓名</th>
         <th scope="col" class="d-none d-md-table-cell">角色</th>
         <th scope="col" class="list-column-status px-2">状态</th>
-        <th scope="col" class="list-column-time d-none d-lg-table-cell">最近登录</th>
-        <th scope="col" class="list-column-time d-none d-xl-table-cell">创建时间</th>
+        <th scope="col" class="list-column-time px-2 d-none d-lg-table-cell">最近登录</th>
+        <th scope="col" class="list-column-time px-2 d-none d-xl-table-cell">创建时间</th>
         <th scope="col" class="list-column-action px-2">操作</th>
       </tr></thead>
       <tbody>
@@ -49,8 +49,8 @@
             <td class="d-none d-sm-table-cell"><%= render "admins/shared/list_text", text: administrator.name.presence || "—" %></td>
             <td class="d-none d-md-table-cell"><%= render "admins/shared/list_text", text: administrator.role_name %></td>
             <td class="px-2"><span class="badge bg-<%= administrator.enabled? ? 'success' : 'secondary' %>-lt"><%= administrator.enabled? ? "启用" : "停用" %></span></td>
-            <td class="d-none d-lg-table-cell"><%= render "admins/shared/list_text", text: admin_list_time(administrator.current_sign_in_at, fallback: "尚未登录") %></td>
-            <td class="d-none d-xl-table-cell"><%= render "admins/shared/list_text", text: admin_list_time(administrator.created_at) %></td>
+            <td class="px-2 d-none d-lg-table-cell"><%= render "admins/shared/list_text", text: admin_list_time(administrator.current_sign_in_at, fallback: "尚未登录") %></td>
+            <td class="px-2 d-none d-xl-table-cell"><%= render "admins/shared/list_text", text: admin_list_time(administrator.created_at) %></td>
             <td class="px-2"><%= link_to edit_admins_administrator_path(administrator, list_context), class: "btn btn-sm btn-outline-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :edit %>编辑<% end %></td>
           </tr>
         <% end %>

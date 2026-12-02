@@ -17,14 +17,18 @@
 <% end %>
 
 <% if @editable && reservation.can_complete? %>
-  <%= form_with url: complete_admins_reservation_path(reservation.order_no, @list_context), method: :patch, id: "complete-visit", hidden: true do %><% end %>
-  <% description = "请确认患者已经就诊。登记后，预约将办结并关闭退号入口。" %>
-  <% if reservation.refund_items.any? { |item| item["kind"] == "cancel" && item["status"] == "requested" } %>
-    <% description += "当前待审核的退号申请将被拒绝。" %>
+  <% pending_return = reservation.refund_items.find { |item| item["kind"] == "cancel" && item["status"] == "requested" } %>
+  <% reconfirm = flash[:reconfirm_visit] == reservation.order_no %>
+  <%= form_with url: complete_admins_reservation_path(reservation.order_no, @list_context), method: :patch,
+    id: "complete-visit", hidden: true, data: { reconfirm_visit: (true if reconfirm) } do %>
+    <%= hidden_field_tag :confirmed_return_id, pending_return.fetch("id") if pending_return %>
   <% end %>
+  <% description = "请确认患者已经就诊。登记后，预约将办结并关闭退号入口。" %>
+  <% description = "当前有待审核的退号申请。继续登记将拒绝该申请，并将预约登记为已就诊。" if pending_return %>
   <%= render "admins/shared/confirmation_modal", modal_id: "confirm-completed-visit", form_id: "complete-visit", color: "warning",
-    title: "登记已就诊", context: reservation.order_no, description: description,
-    cancel_icon: :close, confirm_icon: :check, confirm_label: "确定登记" %>
+    title: (reconfirm ? "退号申请已变化，请重新确认" : "登记已就诊"), context: reservation.order_no, description: description,
+    cancel_icon: :close, confirm_icon: :check, cancel_label: (pending_return ? "取消，保留申请" : "取消"),
+    confirm_label: (pending_return ? "拒绝退号并登记就诊" : "确定登记") %>
 <% end %>
 
 <% if @editable && reservation.removable? %>

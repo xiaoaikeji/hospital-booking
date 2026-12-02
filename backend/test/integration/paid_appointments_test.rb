@@ -33,6 +33,29 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     Sidekiq.testing!(:fake) { super }
   end
 
+  test "a stale doctor profile cannot turn a paid appointment into a free booking" do
+    @doctor.update!(fee: 0)
+    sign_in @operator
+    get edit_admins_doctor_path(@doctor)
+    old = { revision: css_select("#doctor_revision").sole["value"], fee: css_select("#doctor_fee").sole["value"] }
+    patch admins_doctor_path(@doctor), params: { doctor: old.merge(fee: "20") }
+    assert_response :redirect
+    patch admins_doctor_path(@doctor), params: { doctor: old.merge(introduction: "补充简介") }
+    assert_response :conflict
+    assert_select ".alert-danger", text: /医生资料已变化/
+    assert_select "#doctor_fee[value='20.0']"
+    assert_nil @doctor.reload.introduction
+
+    revision = css_select("#doctor_revision").sole["value"]
+    patch admins_doctor_path(@doctor), params: { doctor: { revision: revision, fee: "20", introduction: "补充简介" } }
+    assert_response :redirect
+    assert_equal "补充简介", @doctor.reload.introduction
+    get api_app_configuration_path(@mini_program.provider, @mini_program.appid)
+    assert_equal "20", response.parsed_body.fetch("directory").fetch("doctors").sole.fetch("fee")
+    order = book!
+    assert_equal ["pending_payment", 2000, nil, 0], [order.status, order.fee_cents, order.daily_number, remaining(order)]
+  end
+
   test "resume after the slot starts and expire from the first creation without freeing early" do
     draft = booking_draft
     order = book!(draft)
@@ -420,7 +443,9 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     request_return(order)
     sign_in @operator
     context = { ledger: "payments", filters: { q: order.order_no, page: "2" } }
-    patch complete_admins_reservation_path(order.order_no, context)
+    get admins_reservation_path(order.order_no, context)
+    assert_select "#confirm-completed-visit button", text: "拒绝退号并登记就诊"
+    patch css_select("form#complete-visit").sole["action"], params: { confirmed_return_id: css_select("#confirmed_return_id").sole["value"] }
     assert_redirected_to admins_reservation_path(order.order_no, context)
     assert_equal [ "completed", @operator.id, @started_at, 0 ], [ order.reload.status, order.completed_by_admin_id, order.completed_at, remaining(order) ]
     assert_equal "rejected", order.refund_items.sole.fetch("status")
@@ -430,6 +455,40 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "当前预约无法退号"
     refute_includes response.body, "医院退号</button>"
     assert_equal 0, remaining(order)
+  end
+
+  test "visit completion requires confirmation of the current return request under the booking lock" do
+    order = book!
+    settle_payment(order)
+    sign_in @operator
+    get admins_reservation_path(order.order_no)
+    action = css_select("form#complete-visit").sole["action"]
+    assert_select "#confirmed_return_id", count: 0
+
+    request_return(order)
+    patch action
+    follow_redirect!
+    assert_select "#complete-visit[data-reconfirm-visit]"
+    assert_select "#confirm-completed-visit button", text: "取消，保留申请"
+    first_id = css_select("#confirmed_return_id").sole["value"]
+    assert_equal ["cancel_requested", "requested"], [order.reload.status, order.refund_items.sole.fetch("status")]
+
+    review(order, first_id.to_i, "reject", "患者撤回原申请")
+    request_return(order)
+    patch action, params: { confirmed_return_id: first_id }
+    follow_redirect!
+    assert_select "#complete-visit[data-reconfirm-visit]"
+    second_id = css_select("#confirmed_return_id").sole["value"]
+    refute_equal first_id, second_id
+    assert_equal ["rejected", "requested"], order.reload.refund_items.pluck("status")
+    assert_empty order_logs(order, "complete")
+
+    2.times { patch action, params: { confirmed_return_id: second_id } }
+    get patient_path(order), headers: @headers, as: :json
+    assert_equal "completed", response.parsed_body.fetch("status")
+    assert_equal ["rejected", "医院已登记就诊"], order.reload.refund_items.last.values_at("status", "review_note")
+    assert_equal 1, order_logs(order, "complete").count
+    assert_equal 1, order_logs(order, "refund_review").where("details ->> 'refund_record_id' = ?", second_id).count
   end
 
   test "only staff may initiate a hospital return after the patient's deadline and days off stay closed" do

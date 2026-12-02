@@ -11,6 +11,7 @@ class HospitalProfile
   INVALID_LOCATION = "医院坐标无效，请重新地图选点"
 
   class InvalidLocation < StandardError; end
+  class StaleProfile < StandardError; end
 
   TEXT_FIELDS.each { |field| attribute field, :string }
   COORDINATE_FIELDS.each_key { |field| attribute field, :float }
@@ -27,6 +28,11 @@ class HospitalProfile
     Setting.with_attached_hospital_image.find_by(key: KEY)
   end
 
+  def revision
+    values = FIELDS.map { |field| record&.settings&.[](field) }
+    Digest::SHA256.hexdigest([ *values, record&.hospital_image_attachment&.blob_id ].to_json)
+  end
+
   def public_values
     stored = record&.settings || {}
     stored.slice(*TEXT_FIELDS).merge(HOME_PHONE_FIELD => show_phone_on_homepage == true).merge(coordinates(stored) || {})
@@ -34,6 +40,7 @@ class HospitalProfile
 
   def save(input, actor:, request:)
     audit = { category: "settings", action: "hospital.update", actor: actor, request: request }
+    @expected_revision = input[:revision]
     updates = input.slice(*FIELDS).to_h
     point = updates.slice(*COORDINATE_FIELDS.keys)
     if point.any?
@@ -53,6 +60,9 @@ class HospitalProfile
       persist(audit, updates.keys, remove_image: input[:remove_image] == "1")
     end
     true
+  rescue StaleProfile
+    Log.record!(**audit, target: record, status: "failed", details: { reason: "医院资料已变化" })
+    raise
   rescue InvalidLocation, MediaUpload::Invalid, MediaUpload::Failed, IntegrationSettings::ConfigurationError, ActiveRecord::ActiveRecordError => error
     @record = self.class.load_record
     reason = error.is_a?(InvalidLocation) ? INVALID_LOCATION : FAILURE
@@ -84,6 +94,8 @@ class HospitalProfile
     Setting.transaction(requires_new: true) do
       Setting.insert_all([ { key: KEY } ], unique_by: :key)
       @record = Setting.lock.find_by!(key: KEY)
+      raise StaleProfile unless @expected_revision == revision
+
       fields = updated_fields.select do |field|
         previous = record.settings[field]
         if field == HOME_PHONE_FIELD

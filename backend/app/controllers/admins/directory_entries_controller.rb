@@ -13,6 +13,8 @@ module Admins
       @filters = list_filters
       rows = list_scope(@filters).ordered.with_attached_image
       @pagy, @entries = pagy(:offset, rows, limit: 20)
+      return redirect_to directory_path(**@filters, page: @pagy.last) if @pagy.page > @pagy.last
+
       render "admins/directory_entries/index"
     end
 
@@ -107,7 +109,7 @@ module Admins
       else
         persist_entry(action, attributes, remove_image: input[:remove_image] == "1")
       end
-      redirect_to directory_path, notice: "#{entry_label}已保存", status: :see_other
+      redirect_to directory_path(**list_filters.merge(list_page_params)), notice: "#{entry_label}已保存", status: :see_other
     rescue IntegrationSettings::ConfigurationError
       audit(action, status: "failed", reason: SAVE_FAILURE)
       raise

@@ -39,8 +39,12 @@ module Admins
 
     def update
       @administrator = Admin.find(params[:id])
-      if Admin.update_managed(@administrator, administrator_params, actor: current_admin, request: request)
+      @form_revision = params.dig(:administrator, :revision).to_s
+      if Admin.update_managed(@administrator, administrator_params, actor: current_admin, request: request, expected_revision: @form_revision)
         redirect_to admins_administrators_path(list_context), notice: "管理员已更新", status: :see_other
+      elsif @administrator.errors.of_kind?(:base, :stale)
+        @form_revision = nil
+        render :edit, status: :conflict
       else
         render :edit, status: :unprocessable_content
       end

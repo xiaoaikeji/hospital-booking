@@ -96,15 +96,17 @@ module Appointments
       end
     end
 
-    def complete_visit!
+    def complete_visit!(confirmed_return_id:)
       require_staff!
       @appointment.with_lock do
-        next if @appointment.status == "completed"
+        next :completed if @appointment.status == "completed"
         raise Appointment::InvalidOperation, "当前状态无法登记已就诊" unless @appointment.can_complete?
 
         attributes = { status: "completed", completed_at: Time.current, completed_by_admin: @actor }
         items = @appointment.refund_items.deep_dup
         pending = items.find { |row| row["kind"] == "cancel" && row["status"] == "requested" }
+        next :confirmation_required unless pending&.fetch("id").to_s == confirmed_return_id.to_s
+
         if pending
           review_item!(pending, "reject", "医院已登记就诊")
           pending["status"] = "rejected"
@@ -114,6 +116,7 @@ module Appointments
           @appointment.update!(**attributes)
         end
         @appointment.record_event!("complete", **@audit)
+        :completed
       end
     end
 
