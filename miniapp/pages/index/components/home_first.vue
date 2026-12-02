@@ -14,7 +14,7 @@ function openReminder(reminder) {
   uni.navigateTo({ url: '/pages/ucenter/appointment_detail?no=' + encodeURIComponent(reminder.order_no) })
 }
 const banners = computed(() => pageLinks.value.home_banner)
-const homePhone = computed(() => hospitalProfile.value.show_phone_on_homepage ? hospitalProfile.value.mobile : '')
+const homePhone = computed(() => hospitalProfile.value.show_phone_on_homepage ? hospitalProfile.value.mobile?.trim() : '')
 const homeNotices = computed(() => [
   { title: '医院公告', text: hospitalProfile.value.announcement },
   { title: '预约须知', text: bookingNotice.value },
@@ -56,11 +56,12 @@ function openEntry(entry) {
         <view v-if="banners.length === 1" class="banner-dot" />
       </view>
 
-      <view v-if="reminder" class="visit-reminder" role="link" @tap="openReminder(reminder)">
+      <view v-if="reminder" class="visit-reminder" aria-role="link" hover-class="reminder-pressed" @tap="openReminder(reminder)">
         <view class="reminder-heading">
-          <text class="notice-title">就诊提醒</text><view class="reminder-link">查看预约<view class="chevron" /></view>
+          <text class="reminder-title">就诊提醒</text>
+          <view class="reminder-link">查看预约<view class="chevron" aria-hidden="true" /></view>
         </view>
-        <view class="notice-text">{{ reminder.text }}</view>
+        <view class="reminder-text">{{ reminder.text }}</view>
       </view>
       <view v-if="homeNotices.length" class="home-notices">
         <view v-for="notice in homeNotices" :key="notice.title" class="home-notice">
@@ -78,13 +79,17 @@ function openEntry(entry) {
         </view>
       </view>
 
-      <hospital-consultation>
-        <view class="consult-row"><view class="chat-mark" aria-hidden="true" /><text>在线咨询</text><view class="chevron" /></view>
-      </hospital-consultation>
-      <button v-if="homePhone" class="home-phone" hover-class="none" :aria-label="'拨打医院电话 ' + homePhone"
-        @tap="callHospital(homePhone)">
-        <text>联系电话</text><text class="phone-number">{{ homePhone }}</text>
-      </button>
+      <view class="home-services">
+        <hospital-consultation>
+          <view class="service-row" hover-class="service-pressed">
+            <text>在线咨询</text><view class="chevron" aria-hidden="true" />
+          </view>
+        </hospital-consultation>
+        <button v-if="homePhone" class="service-row home-phone" hover-class="service-pressed"
+          :aria-label="'拨打医院电话 ' + homePhone" @tap="callHospital(homePhone)">
+          <text class="service-label">联系电话</text><text class="phone-number">{{ homePhone }}</text>
+        </button>
+      </view>
 
       <view v-if="bookingDepartments.length" class="clinics-section">
         <text class="section-title">科室</text>
@@ -169,24 +174,44 @@ function openEntry(entry) {
   gap: 18rpx 22rpx;
 }
 .home-banner + .home-entries { margin-top: 30rpx; }
-.home-banner + .home-notices { margin-top: 20rpx; }
-.home-notices { display: flex; flex-direction: column; gap: 16rpx; margin-bottom: 20rpx; }
-.visit-reminder { margin: 20rpx 0; padding: 24rpx 26rpx; border: 1rpx solid #c5deed; border-radius: 18rpx; background: #f2f9fd; }
-.reminder-heading, .reminder-link, .consult-row { display: flex; align-items: center; }
-.reminder-heading { justify-content: space-between; gap: 16rpx; color: #245875; }
-.reminder-link { gap: 8rpx; font-size: 24rpx; color: #376881; }
-.chevron { width: 12rpx; height: 12rpx; border-top: 2rpx solid currentColor; border-right: 2rpx solid currentColor; transform: rotate(45deg); }
-.visit-reminder .notice-text { margin-top: 12rpx; line-height: 1.6; color: #263f4e; }
-.consult-row { min-height: 88rpx; gap: 18rpx; margin-top: 18rpx; padding: 0 26rpx; border-radius: 17rpx; background: #f1f7fa; color: #234c65; font-size: 29rpx; }
-.consult-row .chevron { margin-left: auto; }
-.chat-mark { position: relative; box-sizing: border-box; width: 34rpx; height: 28rpx; border: 3rpx solid #467d98; border-radius: 10rpx 10rpx 10rpx 2rpx; }
-.chat-mark::after { content: ''; position: absolute; width: 14rpx; height: 3rpx; top: 9rpx; left: 7rpx; background: #467d98; }
-.home-notice { padding: 18rpx 22rpx; border-radius: 17rpx; background: #edf6fc; }
-.notice-title { font-size: 28rpx; font-weight: 600; line-height: 40rpx; }
-.notice-text { margin-top: 6rpx; color: #333; font-size: 26rpx; line-height: 39rpx; white-space: pre-wrap; overflow-wrap: anywhere; }
-.home-phone { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin: 18rpx 0 0; padding: 15rpx 22rpx; border-radius: 17rpx; background: #edf6fc; color: #111; font-size: 28rpx; line-height: 40rpx; text-align: left; }
+.home-banner + .visit-reminder, .home-banner + .home-notices { margin-top: 22rpx; }
+.visit-reminder { margin-bottom: 24rpx; padding: 24rpx; border-radius: 17rpx; background: #edf6fc; }
+.reminder-pressed { background: #dceef9; }
+.reminder-heading, .reminder-link { display: flex; align-items: center; }
+.reminder-heading { justify-content: space-between; gap: 16rpx; }
+.reminder-title { color: #234c65; font-size: max(34rpx, 18px); font-weight: 600; line-height: 1.4; }
+.reminder-link { flex: none; gap: 8rpx; color: #326b94; font-size: max(28rpx, 15px); }
+.chevron { flex: none; width: 12rpx; height: 12rpx; margin-right: 3rpx; border-top: 2rpx solid currentColor; border-right: 2rpx solid currentColor; transform: rotate(45deg); }
+.reminder-text, .notice-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reminder-text { margin-top: 12rpx; color: #263f4e; font-size: max(30rpx, 16px); line-height: 1.6; }
+.home-notices { margin: 0 22rpx 28rpx; }
+.home-notice + .home-notice { margin-top: 18rpx; padding-top: 18rpx; border-top: 1rpx solid #eee; }
+.notice-title { color: #333; font-size: max(29rpx, 16px); font-weight: 600; line-height: 1.45; }
+.notice-text { margin-top: 4rpx; color: #555; font-size: max(28rpx, 15px); line-height: 1.55; }
+.home-services { margin-top: 22rpx; overflow: hidden; border: 1rpx solid #e4e9ed; border-radius: 17rpx; }
+.service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: max(92rpx, 48px);
+  margin: 0;
+  padding: 16rpx 22rpx;
+  border-radius: 0;
+  background: #fff;
+  color: #111;
+  font-size: max(30rpx, 16px);
+  line-height: 1.45;
+  text-align: left;
+}
+.service-row .chevron { color: #326b94; }
+.home-phone { border-top: 1rpx solid #eee; }
 .home-phone::after { border: 0; }
-.phone-number { min-width: 0; color: #2877b7; overflow-wrap: anywhere; }
+.service-label { flex: none; }
+.phone-number { min-width: 0; color: #2877b7; text-align: right; overflow-wrap: anywhere; }
+.service-pressed { background: #f4f7fa; }
 .entry-card {
   position: relative;
   overflow: hidden;
