@@ -1,13 +1,4 @@
-.app-admins .admin-header__nav {
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-
-  .nav-item.active::after { display: none; }
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
+.app-admins .admin-header__nav .nav-item.active::after { display: none; }
 
 @media (max-width: 991.98px) {
   .navbar-vertical .navbar-toggler {

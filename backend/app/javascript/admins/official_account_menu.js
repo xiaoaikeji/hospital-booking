@@ -1,6 +1,23 @@
 document.addEventListener("DOMContentLoaded", () => {
   const editor = document.getElementById("official-menu-editor");
   if (!editor) return;
+  if (navigator.clipboard?.writeText) {
+    document.querySelectorAll(".code-block-copy[data-bs-toggle='clipboard']").forEach(button => {
+      button.hidden = false;
+      const hint = button.closest("details").querySelector("[data-copy-error]");
+      button.addEventListener("copied.bs.clipboard", () => { hint.hidden = true; });
+      button.addEventListener("error.bs.clipboard", () => {
+        hint.hidden = false;
+        const code = document.querySelector(button.dataset.bsTarget);
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        code.parentElement.focus();
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      });
+    });
+  }
   const el = (id) => document.getElementById("menu-" + id);
   const buttons = JSON.parse(editor.dataset.buttons);
   const editable = editor.dataset.editable === "true";

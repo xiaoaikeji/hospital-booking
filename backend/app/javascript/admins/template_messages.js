@@ -8,8 +8,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!choice) return;
     const fields = section.querySelector("[data-template-fields]"), preview = section.querySelector("[data-template-preview]");
     let mapping = {};
+    let renderedTemplateId;
     function enhance(select) { if (window.TomSelect && !select.tomselect) new window.TomSelect(select, { create: false, controlInput: null, dropdownParent: "body" }); }
     function draw() {
+      renderedTemplateId = choice.value;
       const template = templates.find(t => t.template_id === choice.value);
       fields.querySelectorAll("select").forEach(select => select.tomselect?.destroy());
       fields.replaceChildren(); mapping = {};
@@ -31,7 +33,11 @@ document.addEventListener("DOMContentLoaded", () => {
       preview.textContent = (templates.find(t => t.template_id === choice.value)?.content || "选择模板后预览字段")
         .replace(/\{\{\s*(\w+)\.DATA\s*\}\}/g, (_, key) => definition.fields[mapping[key]]?.example || ""); preview.style.whiteSpace = "pre-wrap";
     }
-    choice.onchange = draw; enhance(choice); draw();
+    choice.addEventListener("change", draw);
+    draw();
+    window.addEventListener("pageshow", () => {
+      setTimeout(() => { if (choice.value !== renderedTemplateId) draw(); }, 0);
+    });
     const save = section.querySelector("[data-template-save]");
     save.onclick = async () => {
       if (save.disabled) return;

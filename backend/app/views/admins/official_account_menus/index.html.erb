@@ -14,9 +14,7 @@
   <% unless @menu.pending_buttons.nil? %>
     <div class="alert alert-warning d-block"><strong>菜单发布结果待核实</strong><p class="mb-0">请从微信读取当前菜单，再决定是否重新发布。</p>
     <% unless @menu.observed_buttons.nil? %>
-      <% [["上次提交", @menu.pending_buttons], ["微信当前菜单", @menu.observed_buttons]].each do |label, buttons| %>
-        <details class="mt-2"><summary><%= label %>（<%= buttons.size %> 个一级菜单）</summary><pre class="admin-detail-text"><%= JSON.pretty_generate(Wechat::MenuButtons.wire(buttons)) %></pre></details>
-      <% end %>
+      <%= render "comparison", menu: @menu %>
       <% if Wechat::AccessToken.configured?(@app) %><button type="button" class="btn mt-2" data-bs-toggle="modal" data-bs-target="#menu-accept"><%= render "layouts/admins/icon", name: :check %>采用微信当前菜单</button><% end %>
     <% end %></div>
     <% if !@menu.observed_buttons.nil? && Wechat::AccessToken.configured?(@app) %><%= form_with url: pull_admins_app_official_account_menu_path(@app), id: "accept-menu-form", class: "d-none" do %><%= hidden_field_tag :revision, @menu.revision %><%= hidden_field_tag :accept, "1" %><% end %>

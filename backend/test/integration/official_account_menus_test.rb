@@ -112,6 +112,23 @@ class OfficialAccountMenusTest < ActionDispatch::IntegrationTest
     assert_equal 2, @writes.size
   end
 
+  test "菜单核对按位置展示子菜单的变更、增减和两份完整内容" do
+    submitted = { name: "就医", sub_button: [{ name: "预约", type: "view", url: "https://example.test/old" }] }
+    observed = { name: "就医", sub_button: [{ name: "挂号", type: "view", url: "https://example.test/new" },
+      { name: "指南", type: "view", url: "https://example.test/guide" }] }
+    OfficialAccountMenu.create!(app: @a, pending_buttons: [submitted, { name: "旧菜单", type: "click", key: "old" }],
+      observed_buttons: [observed])
+    get admins_official_account_menus_path(app_id: @a.id)
+    assert_response :success
+    rows = css_select("table[aria-label='按菜单位置核对差异'] tbody tr").map { |row| row.css("td, th").map(&:text) }
+    assert_includes rows, ["1 / 1", "名称", "预约", "挂号"]
+    assert_includes rows, ["1 / 1", "跳转地址", "https://example.test/old", "https://example.test/new"]
+    assert_includes rows, ["1 / 2", "菜单项", "无", "指南"]
+    assert_includes rows, ["2", "菜单项", "旧菜单", "无"]
+    assert_equal "旧菜单", JSON.parse(css_select("#submitted-menu-json").sole.text).last.fetch("name")
+    assert_equal "指南", JSON.parse(css_select("#observed-menu-json").sole.text).first.fetch("sub_button").last.fetch("name")
+  end
+
   test "微信返回系统繁忙也先查单，已生效的菜单不再发送" do
     @error = -1
     node = { name: "官网", type: "view", url: "https://example.test" }

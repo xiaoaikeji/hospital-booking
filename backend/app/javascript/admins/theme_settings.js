@@ -88,13 +88,6 @@
       form.querySelector('[data-theme-setting="sidebar"]').hidden = position === 'horizontal'
       form.querySelector('[data-theme-setting="navbar"]').hidden = position === 'vertical'
       document.querySelector('[data-admin-horizontal-brand]')?.classList.toggle('d-none', position !== 'horizontal')
-      const shortcuts = document.querySelector('.admin-header__nav')
-      const current = shortcuts?.querySelector('[aria-current="page"]')
-      if (current) {
-        const item = current.getBoundingClientRect()
-        const viewport = shortcuts.getBoundingClientRect()
-        shortcuts.scrollLeft += Math.min(0, item.left - viewport.left) + Math.max(0, item.right - viewport.right)
-      }
       window.dispatchEvent(new Event('resize'))
     }
 

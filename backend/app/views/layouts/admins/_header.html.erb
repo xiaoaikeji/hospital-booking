@@ -18,7 +18,7 @@
         </div>
       </div>
     </div>
-    <nav class="navbar-collapse overflow-x-auto admin-header__nav" aria-label="快捷导航" tabindex="0">
+    <nav class="nav-overflow admin-header__nav" aria-label="快捷导航" data-bs-toggle="nav-overflow" data-bs-more-text="更多">
       <ul class="navbar-nav flex-row flex-nowrap">
         <% shortcut_navigation.each do |label, path, icon, active| %>
           <li class="nav-item flex-shrink-0<%= " active" if active %>">
