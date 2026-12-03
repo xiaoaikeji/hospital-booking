@@ -67,7 +67,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   form.querySelectorAll("[data-code-input]").forEach((input) => input.addEventListener(input.tagName === "SELECT" ? "change" : "input", () => targetsChanged(input)));
   fields.forEach((input) => input.addEventListener("input", render));
-  backgroundInput.addEventListener("change", () => invalidatePreview("请预览海报。"));
+  const dropzone = backgroundInput.closest("[data-poster-background]");
+  ["added", "removed"].forEach((action) => {
+    dropzone.addEventListener(`${action}.bs.dropzone`, () => {
+      queueMicrotask(() => invalidatePreview("请预览海报。"));
+    });
+  });
   const point = (event) => {
     const rect = canvas.getBoundingClientRect();
     return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
