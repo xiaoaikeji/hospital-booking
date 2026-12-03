@@ -1,0 +1,11 @@
+<% fields = { "预约号" => order_no } %>
+<% if reason.present? %>
+  <% fields[local_assigns.fetch(:reason_label, "原因")] = tag.div(reason, class: "admin-detail-text") %>
+<% end %>
+
+<div class="border-top pt-3 text-start">
+  <% if amount.present? %>
+    <%= tag.p(amount, class: "fs-2 fw-bold mb-3", hidden: local_assigns[:hide_amount]) %>
+  <% end %>
+  <%= render "admins/shared/field_rows", fields: fields, full: fields.keys %>
+</div>

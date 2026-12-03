@@ -52,15 +52,10 @@
   </div>
 <% end %>
 
-<% summary = capture do %>
-  <dl class="mb-0">
-    <dt class="visually-hidden">金额</dt>
-    <dd class="fs-2 fw-bold mb-2" data-refund-summary-amount></dd>
-    <dt class="text-secondary">原因</dt>
-    <dd class="text-break mb-0" data-refund-summary-reason></dd>
-  </dl>
-<% end %>
+<% summary = render "refund_confirmation_summary", order_no: reservation.order_no,
+  amount: tag.span(data: { refund_summary_amount: true }), hide_amount: reservation.available_refund_cents.zero?,
+  reason: tag.span(data: { refund_summary_reason: true }) %>
 <%= render "admins/shared/confirmation_modal", modal_id: "confirm-hospital-refund", color: "warning",
-  title: "确认退款", context: reservation.order_no, description: "", summary: summary,
+  title: "确认退款", description: "", summary: summary,
   cancel_label: "返回修改", stacked: true,
   confirm_label: "确认退款", confirm_data: { bs_dismiss: nil, refund_submit: true }, preview_note: false %>

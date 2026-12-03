@@ -24,12 +24,6 @@
     <% free_return = cancel && available.zero? %>
     <% waiting = cancel && reservation.refund_difference_pending? %>
     <% confirm_amount = format("%.2f", (cancel ? available : item.fetch("amount_cents")).to_d / 100) %>
-    <% review_summary = capture do %>
-      <% unless free_return %><p class="fs-2 fw-bold mb-2">本次退款 <%= confirm_amount %> 元</p><% end %>
-      <% if item["reason"].present? %>
-        <p class="text-break mb-0"><%= item["reason"] %></p>
-      <% end %>
-    <% end %>
     <%= form_with scope: :refund, url: review_refund_admins_reservation_path(reservation.order_no, item["id"], @list_context),
       method: :patch, id: "#{anchor}-review", class: "mt-3", data: { refund_review: true } do |form| %>
       <%= form.hidden_field :confirmed_available, value: available, id: nil %>
@@ -47,9 +41,11 @@
     <% if waiting %>
       <p class="text-secondary mt-2 mb-0">已有退差价尚未办结，收到微信结果后可审核同意。</p>
     <% else %>
+      <% review_summary = render "refund_confirmation_summary", order_no: reservation.order_no,
+        amount: ("本次退款 #{confirm_amount} 元" unless free_return), reason: item["reason"], reason_label: "申请原因" %>
       <%= render "admins/shared/confirmation_modal", modal_id: "#{anchor}-approval", form_id: "#{anchor}-review",
         submitter_id: "#{anchor}-approve", color: "warning", title: (cancel ? "同意退号申请" : "同意退差价申请"),
-        context: reservation.order_no, description: (free_return ? "确认后取消预约并释放号源" : (cancel ? "将取消预约" : "原预约保留")), summary: review_summary,
+        description: (free_return ? "确认后取消预约并释放号源" : (cancel ? "将取消预约" : "原预约保留")), summary: review_summary,
         cancel_label: "返回修改", confirm_class: "text-dark", confirm_label: (free_return ? "确认退号" : "确认退款 ¥#{confirm_amount}") %>
     <% end %>
     <%= render "admins/shared/confirmation_modal", modal_id: "#{anchor}-rejection", form_id: "#{anchor}-review",

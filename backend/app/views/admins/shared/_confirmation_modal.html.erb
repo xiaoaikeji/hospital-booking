@@ -8,7 +8,9 @@
       <div class="modal-body d-flex flex-column align-items-center text-center py-5 px-3 px-sm-5">
         <%= render "layouts/admins/icon", name: :alert, icon_class: "icon-lg d-block mx-auto mb-3 text-#{color}" %>
         <h2 class="h2 fs-1 mb-3 w-100" id="<%= modal_id %>-title"><%= title.delete_suffix("？").delete_suffix("?") %></h2>
-        <div class="fw-medium fs-3 text-wrap mb-3 w-100"><%= context %></div>
+        <% if local_assigns[:context].present? %>
+          <div class="fw-medium fs-3 text-wrap mb-3 w-100"><%= context %></div>
+        <% end %>
         <p class="text-secondary fs-3 mb-0 w-100" id="<%= modal_id %>-description"><%= safe_join(description.scan(/[^，。！？；]+[，。！？；]?/).map { |clause| tag.span(clause, class: "d-inline-block") }) %></p>
         <% if local_assigns[:summary] %><div class="w-100 mt-3"><%= summary %></div><% end %>
         <% if local_assigns[:form_body] %><div class="w-100 text-start mt-3"><%= form_body %></div><% end %>
