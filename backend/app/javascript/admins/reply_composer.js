@@ -156,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   function draw() {
     items.querySelectorAll("select").forEach(select => select.tomselect?.destroy());
-    items.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(help => window.tabler.Tooltip.getInstance(help)?.dispose());
+    window.tabler.dispose(items);
     items.replaceChildren();
     items.hidden = reply.messages.length === 0;
     reply.messages.forEach((m, i) => {
@@ -256,9 +256,10 @@ document.addEventListener("DOMContentLoaded", () => {
       panel.addEventListener("hide.bs.collapse", () => { if (expandedMessage === m) expandedMessage = null; });
       box.addEventListener("input", () => { dirty = true; drawPreview(); });
       items.append(box);
-      window.initializeAdminSelects(box);
-      box.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(help => window.tabler.Tooltip.getOrCreateInstance(help));
-    }); drawPreview();
+    });
+    window.tabler.init(items);
+    window.initializeAdminSelects(items);
+    drawPreview();
   }
   function showError(text) { error.textContent = text; error.hidden = !text; }
   async function request(url, method, data) {
