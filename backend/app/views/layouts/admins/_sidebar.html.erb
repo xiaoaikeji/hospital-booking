@@ -16,7 +16,7 @@
         <li class="nav-item">
           <a href="<%= edit_admins_account_path %>" class="nav-link">
             <span class="avatar avatar-sm bg-primary-lt"><%= current_admin.display_name.first %></span>
-            <div class="nav-link-title"><%= current_admin.display_name %><div class="small text-secondary"><%= current_admin.role_name %></div></div>
+            <div class="nav-link-title"><%= current_admin.display_name %><div class="admin-sidebar-role small text-secondary"><%= current_admin.role_name %></div></div>
           </a>
         </li>
       </ul>
@@ -33,7 +33,7 @@
           <%= render "layouts/admins/sidebar_group", label: label, icon: icon, children: children %>
         <% end %>
         <li class="nav-item dropdown admin-sidebar-account mt-auto">
-          <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          <button type="button" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-label="个人账号" aria-expanded="false">
             <span class="nav-link-icon"><%= render "layouts/admins/icon", name: :users %></span>
             <span class="nav-link-title">个人账号</span>
           </button>

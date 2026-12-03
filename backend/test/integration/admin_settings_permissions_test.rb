@@ -98,7 +98,7 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
   end
 
   def check_personal_appearance(admin)
-    assert_select "button.btn-floating[data-bs-target='#theme-settings']"
+    assert_select "header button[aria-label='个人外观'][data-bs-target='#theme-settings']"
     assert_select "#theme-settings[data-url=?] #reset-theme-settings", admins_personal_appearance_path
     revision = css_select("#theme-settings").first["data-revision"]
     assert_no_changes -> { [ @appearance.reload.settings, @other.reload.appearance_overrides ] } do

@@ -1,7 +1,4 @@
 <%# Controls and illustrations from Desktop/tabler-1.7.1/dashboard/index.html, theme settings. %>
-<button type="button" class="<%= class_names("btn btn-floating btn-icon btn-primary d-print-none", "d-none d-md-inline-flex" => content_for?(:mobile_theme_menu)) %>" data-bs-toggle="offcanvas" data-bs-target="#theme-settings" aria-controls="theme-settings" aria-label="自定义主题">
-  <%= render "layouts/admins/icon", name: :brush %>
-</button>
 <form class="offcanvas offcanvas-end" tabindex="-1" id="theme-settings" aria-labelledby="theme-settings-title"
       <%= tag.attributes(data: { url: (admins_personal_appearance_path if current_admin), revision: admin_appearance.revision,
         defaults: admin_appearance.defaults, overrides: admin_appearance.overrides }) %>>

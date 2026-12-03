@@ -1,5 +1,4 @@
 <% content_for :title, "后台任务 · Booking 管理后台" %>
-<% content_for :mobile_theme_menu, "true" %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "后台任务", icon: :chart } do %>
   <span class="text-secondary small">只读快照<% if @overview %> · <%= l(@overview.captured_at, format: "%H:%M:%S") %><% end %></span>
 <% end %>

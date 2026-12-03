@@ -5,12 +5,16 @@
       <span class="d-none d-xl-inline">Booking</span>
     </a>
     <div class="navbar-nav flex-row flex-shrink-0 order-last">
+      <div class="nav-item">
+        <%= render "layouts/admins/theme_button", button_class: "nav-link px-2", label: "个人外观" %>
+      </div>
       <div class="nav-item dropdown">
         <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown" aria-expanded="false" aria-label="打开管理员菜单">
           <span class="avatar avatar-sm bg-primary-lt"><%= current_admin.display_name.first %></span>
           <div class="d-none d-xxl-block ps-2"><div><%= current_admin.display_name %></div><div class="mt-1 small text-secondary"><%= current_admin.role_name %></div></div>
         </a>
         <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
+          <span class="dropdown-header"><%= current_admin.role_name %></span>
           <%= render "layouts/admins/account_actions" %>
         </div>
       </div>

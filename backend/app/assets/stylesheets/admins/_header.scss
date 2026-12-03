@@ -12,3 +12,11 @@
 html:not([data-bs-navbar-position="vertical"]) .admin-sidebar-account {
   display: none;
 }
+
+html[data-bs-navbar-position="vertical"] .admin-sidebar-role {
+  display: none;
+}
+
+.admin-sidebar-account .dropdown-divider {
+  margin: .25rem .5rem;
+}
