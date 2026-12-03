@@ -62,5 +62,5 @@
 <% end %>
 <%= render "admins/shared/confirmation_modal", modal_id: "confirm-hospital-refund", color: "warning",
   title: "确认退款", context: reservation.order_no, description: "", summary: summary,
-  cancel_label: "返回修改", stacked: true, dialog_size: nil,
+  cancel_label: "返回修改", stacked: true,
   confirm_label: "确认退款", confirm_class: "text-dark", confirm_data: { bs_dismiss: nil, refund_submit: true }, preview_note: false %>
