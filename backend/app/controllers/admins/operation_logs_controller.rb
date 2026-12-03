@@ -43,7 +43,9 @@ module Admins
     def filter_params
       keys = %i[operation status date_range from to]
       keys << :actor_id if current_admin.super_admin?
-      params.permit(*keys).to_h.compact_blank
+      filters = params.permit(*keys).to_h.compact_blank
+      filters.delete(:actor_id) if filters[:actor_id] == "all"
+      filters
     end
   end
 end
