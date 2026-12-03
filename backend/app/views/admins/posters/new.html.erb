@@ -7,8 +7,12 @@
   <div class="card-body">
     <%= render "admins/shared/form_errors", record: @poster %>
     <div class="row g-3">
-      <div class="col-md-6"><%= f.label :name, "海报名称", class: "form-label required" %><%= f.text_field :name, maxlength: 120, size: nil, required: true, class: admin_field_class(@poster, :name) %><%= admin_field_errors(@poster, :name) %></div>
-      <div class="col-md-6"><%= render "background_field", form: f %></div>
+      <div class="col-12">
+        <%= f.label :name, "海报名称", class: "form-label required" %>
+        <%= f.text_field :name, maxlength: 120, size: nil, required: true, class: admin_field_class(@poster, :name) %>
+        <%= admin_field_errors(@poster, :name) %>
+      </div>
+      <div class="col-12"><%= render "background_field", form: f %></div>
     </div>
   </div>
   <div class="card-footer btn-list justify-content-end"><%= render "admins/shared/submit_button", label: "保存并设置扫码目标", icon: :save %></div>
