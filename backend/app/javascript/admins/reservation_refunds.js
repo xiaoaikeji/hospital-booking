@@ -49,18 +49,8 @@
       dialog.querySelector("[data-refund-summary-reason]").textContent = reason.value.trim();
       confirm.textContent = freeReturn ? "确认退号" : `确认退款 ¥${yuan}`;
 
-      const editor = form.closest(".modal");
-      editor.addEventListener("hidden.bs.modal", () => {
-        window.tabler.Modal.getOrCreateInstance(dialog).show();
-      }, { once: true });
-      window.tabler.Modal.getOrCreateInstance(editor).hide();
+      window.tabler.Modal.getOrCreateInstance(dialog).show(event.submitter || reason);
     });
-  });
-
-  dialog.querySelector("[data-refund-back]").addEventListener("click", () => {
-    dialog.addEventListener("hidden.bs.modal", () => {
-      window.tabler.Modal.getOrCreateInstance(draft.closest(".modal")).show();
-    }, { once: true });
   });
 
   confirm.addEventListener("click", () => {

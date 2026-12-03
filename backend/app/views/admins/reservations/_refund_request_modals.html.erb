@@ -8,7 +8,7 @@
   <% free_return = !difference && reservation.available_refund_cents.zero? %>
   <% waiting = !difference && reservation.refund_difference_pending? %>
   <div class="modal modal-blur fade" id="refund-<%= kind %>" tabindex="-1" aria-labelledby="refund-<%= kind %>-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
           <h2 class="modal-title" id="refund-<%= kind %>-title"><%= title %></h2>
@@ -62,5 +62,5 @@
 <% end %>
 <%= render "admins/shared/confirmation_modal", modal_id: "confirm-hospital-refund", color: "warning",
   title: "确认退款", context: reservation.order_no, description: "", summary: summary,
-  cancel_label: "返回修改", cancel_data: { refund_back: true },
+  cancel_label: "返回修改", stacked: true, dialog_size: nil,
   confirm_label: "确认退款", confirm_class: "text-dark", confirm_data: { bs_dismiss: nil, refund_submit: true }, preview_note: false %>

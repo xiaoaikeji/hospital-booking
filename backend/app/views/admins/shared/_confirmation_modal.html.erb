@@ -1,6 +1,7 @@
 <%# Tabler modals.html, Danger modal. Without form_id this remains a read-only demonstration. %>
-<div class="modal modal-blur fade" id="<%= modal_id %>" tabindex="-1" aria-labelledby="<%= modal_id %>-title" aria-describedby="<%= modal_id %>-description" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+<div class="modal modal-blur fade" id="<%= modal_id %>" tabindex="-1" aria-labelledby="<%= modal_id %>-title" aria-describedby="<%= modal_id %>-description" aria-hidden="true"
+     <%= tag.attributes(data: { bs_stacked: local_assigns[:stacked] }) %>>
+  <div class="<%= class_names('modal-dialog modal-dialog-centered', local_assigns.fetch(:dialog_size, 'modal-lg')) %>">
     <div class="modal-content">
       <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭确认弹窗"></button>
       <div class="modal-status bg-<%= color %>"></div>
