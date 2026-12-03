@@ -1,6 +1,11 @@
-<table class="table table-fixed table-vcenter card-table table-hover admin-list-table mb-0">
+<table class="<%= class_names('table table-fixed table-vcenter card-table table-hover admin-list-table mb-0', 'table-selectable' => export_form_id.present?) %>">
   <thead><tr>
-    <th scope="col" class="list-column-id px-2">ID</th>
+    <th scope="col" class="list-column-id px-2">
+      <div class="d-flex align-items-center gap-2">
+        <%= render "admins/shared/export_checkbox", label: "全选本页预约" if export_form_id %>
+        ID
+      </div>
+    </th>
     <th scope="col" class="px-2">预约号</th>
     <th scope="col" class="d-none d-md-table-cell text-wrap text-break px-2"><%= patient_label %></th>
     <th scope="col" class="d-none d-lg-table-cell px-2">医生 / 科室与病种</th>
@@ -13,7 +18,12 @@
       <% detail = admins_reservation_path(record.order_no, list_context) %>
       <% statuses = render "reservation_statuses", record: record %>
       <tr>
-        <td class="text-secondary px-2"><%= render "admins/shared/list_text", text: "##{record.id}" %></td>
+        <td class="text-secondary px-2">
+          <div class="d-flex align-items-center gap-2">
+            <%= render "admins/shared/export_checkbox", label: "选择预约 #{record.order_no}", form_id: export_form_id, record_id: record.id if export_form_id %>
+            <%= render "admins/shared/list_text", text: "##{record.id}" %>
+          </div>
+        </td>
         <td class="px-2">
           <%= render "admins/shared/list_text", text: record.order_no, url: detail %>
           <div class="d-md-none mt-1"><%= statuses %></div>

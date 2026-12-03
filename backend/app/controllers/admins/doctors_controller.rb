@@ -1,5 +1,7 @@
 module Admins
   class DoctorsController < DirectoryEntriesController
+    include ExportSelection
+
     ENTRY_MODEL = Doctor
     ENTRY_TITLE = "医生资料"
     ENTRY_LABEL = "医生"
@@ -42,9 +44,12 @@ module Admins
         department_id: filters[:department_id], doctor_status: DirectoryEntry::STATUSES[filters[:status]],
         display_on_homepage: (filters[:display_on_homepage] == "1" if filters.key?(:display_on_homepage)) }.compact
       return export_failed(filters, details, ScheduleExport::INVALID_MONTH) unless month
+      details[:selection] = "selected" if params[:export_scope] == "selected"
 
       begin
-        doctors = list_scope(filters.except(:sort)).ordered
+        doctors = export_selection(list_scope(filters.except(:sort)).ordered)
+        return export_failed(filters, details, ExportSelection::INVALID) unless doctors
+
         file, row_count = ScheduleExport.new(doctors, month).build
       rescue StandardError => error
         Rails.logger.error { "Schedule export failed (#{error.class.name})" }
@@ -91,7 +96,7 @@ module Admins
 
     def export_failed(filters, details, reason)
       audit_export(details.merge(reason:), status: "failed")
-      redirect_to directory_path(**filters), alert: reason, status: :see_other
+      redirect_to directory_path(**filters.merge(list_page_params)), alert: reason, status: :see_other
     end
 
     def audit_export(details, status: "success")

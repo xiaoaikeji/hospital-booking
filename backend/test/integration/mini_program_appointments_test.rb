@@ -61,7 +61,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
       assert_select "#reservation-#{field}-error.d-block"
     end
     assert_select "table tbody tr", count: 0
-    assert_select "form[action*='/export'] button[disabled]"
+    assert_select "button[data-bs-target='#reservation-export'][disabled]"
     assert_no_difference -> { Log.where(action: "appointment.export", status: "success").count } do
       post export_admins_reservations_path, params: invalid
       assert_redirected_to admins_reservations_path(invalid)
@@ -498,6 +498,25 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     audit = Log.where(action: "appointment.export").order(:id).last!
     assert_equal 21, audit.details["export_count"]
     refute_includes audit.details.to_s, order.patient_name
+
+    post export_admins_reservations_path, params: filters.merge(export_scope: "selected", selected_ids: [order.id])
+    assert_response :success
+    Zip::File.open_buffer(StringIO.new(response.body)) do |zip|
+      rows = Nokogiri::XML(zip.read("xl/worksheets/sheet1.xml")).remove_namespaces!.xpath("//sheetData/row").drop(1)
+      assert_equal [order.order_no], rows.map { |row| row.xpath("c").first.text }
+    end
+
+    outside_filter = Appointment.where.not(id: order.id).first!
+    outside_filter.update!(patient_name: "另一位患者")
+    post export_admins_reservations_path, params: filters.merge(export_scope: "selected", selected_ids: [order.id, outside_filter.id])
+    assert_response :see_other
+    assert_nil response.headers["Content-Disposition"]
+    assert_equal "failed", Log.where(action: "appointment.export").last!.status
+
+    post export_admins_reservations_path, params: filters.merge(export_scope: "selected")
+    assert_response :see_other
+    assert_nil response.headers["Content-Disposition"]
+
     patch complete_admins_reservation_path(order.order_no)
     delete admins_reservation_path(order.order_no), params: { settlement_note: "虚构办结备注" }
     assert_equal "[FILTERED]", request.filtered_parameters["settlement_note"]
@@ -509,7 +528,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_select "td a", text: order.order_no
     get admins_reservation_path(order.order_no)
     assert_response :success
-    post export_admins_reservations_path
+    post export_admins_reservations_path, params: { export_scope: "selected", selected_ids: [order.id] }
     assert_response :forbidden
     delete admins_reservation_path(order.order_no)
     assert_response :forbidden

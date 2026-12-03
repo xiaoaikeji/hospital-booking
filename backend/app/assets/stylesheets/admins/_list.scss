@@ -82,6 +82,7 @@
 }
 
 .admin-list-table .list-column-id { width: 3.25rem; }
+.admin-list-table.table-selectable .list-column-id { width: 4.75rem; }
 .admin-list-table .list-column-phone { width: 7.5rem; }
 .admin-list-table .list-column-number { width: 10.5rem; }
 .admin-list-table .list-column-status { width: 4.75rem; }
@@ -233,6 +234,7 @@
       align-items: center;
       height: auto;
     }
+    .table-selectable tr { grid-template-columns: 4.75rem minmax(0, 1fr) 3.5rem 4.75rem; }
     table td { min-width: 0; border-bottom: 0; }
     tbody > tr:not(:last-child) { border-bottom: var(--tblr-border-width) solid var(--tblr-border-color); }
     .directory-fee { display: none; }

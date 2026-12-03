@@ -58,7 +58,7 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
       Doctor.create!(name: "张医师 #{index + 1}", status: 0, display_on_homepage: false, departments: [ department ])
     end
     Doctor.create!(name: "张医生（展示）", status: 0, display_on_homepage: true, departments: [ department ])
-    Doctor.create!(name: "张医生（启用）", status: 1, display_on_homepage: false, departments: [ department ])
+    outside_filter = Doctor.create!(name: "张医生（启用）", status: 1, display_on_homepage: false, departments: [ department ])
     Doctor.create!(name: "张医生（无科室）", status: 0, display_on_homepage: false)
     filters = { q: "张", department_id: department.id, status: 0, display_on_homepage: "0" }
 
@@ -94,11 +94,21 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     assert_equal({ "schedule_month" => month, "name_filtered" => true, "department_id" => department.id,
       "doctor_status" => "已停用", "display_on_homepage" => false, "row_count" => rows.size }, event.details)
 
+    post export_schedule_admins_doctors_path, params: filters.merge(month:, export_scope: "selected", selected_ids: [@doctor.id])
+    assert_response :success
+    assert_equal rows, exported_rows.drop(1)
+
+    post export_schedule_admins_doctors_path, params: filters.merge(month:, export_scope: "selected", selected_ids: [@doctor.id, outside_filter.id])
+    assert_redirected_to admins_doctors_path(**filters)
+
+    post export_schedule_admins_doctors_path, params: filters.merge(month:, export_scope: "selected")
+    assert_redirected_to admins_doctors_path(**filters)
+
     sign_in Admin.create!(username: "export_customer_service", role: "customer_service")
     get admins_doctors_path, params: filters.merge(page: 2)
     assert_select "#doctor_#{@doctor.id}", count: 1
     assert_select "#doctor-schedule-export", count: 0
-    post export_schedule_admins_doctors_path, params: filters.merge(month:)
+    post export_schedule_admins_doctors_path, params: filters.merge(month:, export_scope: "selected", selected_ids: [@doctor.id])
     assert_response :forbidden
   end
 

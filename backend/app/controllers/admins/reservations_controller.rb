@@ -1,5 +1,7 @@
 module Admins
   class ReservationsController < BaseController
+    include ExportSelection
+
     skip_before_action :refresh_storage_configuration
     before_action :require_directory_editor!, except: %i[index show]
     before_action :require_review_access!, only: %i[index show]
@@ -34,7 +36,6 @@ module Admins
     def export
       return redirect_to admins_reservations_path(@filters), status: :see_other if @date_errors.any?
 
-      records = ReservationTimeFilter.new(filtered_appointments).matching(@filters[:booking_time])
       audit = { category: "booking", action: "appointment.export", actor: current_admin, request: request }
       date_type = if @filters[:created_date_range]
         @filters[:date_range] ? "both" : "created"
@@ -42,6 +43,13 @@ module Admins
         "visit"
       end
       details = { filter_types: @filters.keys.map(&:to_s), date_type: date_type }
+      details[:selection] = "selected" if params[:export_scope] == "selected"
+      records = export_selection(ReservationTimeFilter.new(filtered_appointments).matching(@filters[:booking_time]))
+      unless records
+        Log.record!(**audit, status: "failed", details: details.merge(reason: ExportSelection::INVALID))
+        return redirect_to admins_reservations_path(@filters.merge(list_page_params)), alert: ExportSelection::INVALID, status: :see_other
+      end
+
       begin
         file, count = ReservationExport.build(records)
       rescue StandardError

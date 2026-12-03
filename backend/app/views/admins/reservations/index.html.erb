@@ -3,6 +3,8 @@
 <% content_for :fill_content, "true" if empty %>
 <% filter_url = method(:reservation_filter_path) %>
 <% filtered = @filters.any? %>
+<% exportable = current_admin.maintain_booking_directory? && @date_errors.empty? %>
+<% export_form_id = "reservation-export-form" %>
 
 <% refund_options = Appointment::REFUND_LABELS.except("none").merge("requested" => "待审核") %>
 <% refund_options["patient_cancel"] = "退号待审" if current_admin.maintain_booking_directory? %>
@@ -22,14 +24,16 @@
   <%= render layout: "admins/shared/list_page_header", locals: { title: "预约列表", icon: :calendar } do %>
     <%= filter_toggle %>
     <% if current_admin.maintain_booking_directory? %>
-      <%= button_to export_admins_reservations_path(@filters), method: :post, disabled: @date_errors.any?, class: "btn btn-outline-secondary text-nowrap" do %>
+      <%= button_tag type: :button, disabled: !exportable, class: "btn btn-outline-secondary text-nowrap",
+            data: { bs_toggle: "modal", bs_target: "#reservation-export" } do %>
         <%= render "layouts/admins/icon", name: :export %>导出
       <% end %>
     <% end %>
   <% end %>
 <% end %>
 
-<section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="预约记录">
+<section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="预约记录"
+         <%= tag.attributes(data: { bs_toggle: "select-all", export_selection: export_form_id }) if exportable %>>
   <div class="card-header flex-shrink-0">
     <%= form_with url: admins_reservations_path, method: :get, class: "list-search", html: { role: "search", aria: { label: "搜索预约" } } do |form| %>
       <% @filters.except(:q, :date_range, :created_date_range).each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
@@ -59,7 +63,14 @@
   <% elsif empty %>
     <%= render "admins/shared/list_empty", icon: :calendar, title: (filtered ? "没有找到匹配的预约" : "暂无预约") %>
   <% else %>
-    <%= render "appointments_table", reservations: @reservations, list_context: @list_context %>
+    <%= render "admins/shared/export_selection_count", unit: "笔预约" if exportable %>
+    <%= render "appointments_table", reservations: @reservations, list_context: @list_context,
+          export_form_id: (export_form_id if exportable) %>
     <%= render "admins/shared/pagination", pagy: @pagy, url: ->(page) { filter_url.call(page: page) } %>
   <% end %>
 </section>
+<% if exportable %>
+  <%= render "admins/shared/export_selection_modal", modal_id: "reservation-export", form_id: export_form_id,
+        title: "导出预约名单", url: export_admins_reservations_path, filters: @filters.merge(list_page_params),
+        count: @pagy.count, unit: "笔预约" %>
+<% end %>

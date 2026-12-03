@@ -2,6 +2,8 @@
 <% content_for :fill_content, "true" if @entries.empty? %>
 <% editable = current_admin.maintain_booking_directory? %>
 <% doctor = entry_model == Doctor %>
+<% selectable = doctor && editable %>
+<% export_form_id = "doctor-schedule-export-form" %>
 <% entry_icon = doctor ? :users : :package %>
 <% filter_url = ->(changes) { directory_path(**@filters.merge(changes).compact) } %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: entry_title, icon: entry_icon } do %>
@@ -28,7 +30,8 @@
   </div>
 </section>
 
-<section class="<%= class_names("card directory-list-card", "doctor-list-card" => doctor, "flex-fill" => @entries.empty?) %>" aria-label="<%= entry_label %>列表">
+<section class="<%= class_names("card directory-list-card", "doctor-list-card" => doctor, "flex-fill" => @entries.empty?) %>" aria-label="<%= entry_label %>列表"
+         <%= tag.attributes(data: { bs_toggle: "select-all", export_selection: export_form_id }) if selectable %>>
   <%= render "admins/shared/filter_reset", url: directory_path if !doctor && @filters.any? %>
   <%= render "admins/doctors/search" if doctor %>
   <% if @entries.empty? %>
@@ -37,10 +40,16 @@
     <% if doctor %>
       <div class="directory-fee-compact px-2"><%= render "admins/doctors/fee_sort", compact: true %></div>
     <% end %>
-    <table class="table table-fixed table-vcenter card-table table-hover admin-list-table mb-0">
+    <%= render "admins/shared/export_selection_count", unit: "位医生" if selectable %>
+    <table class="<%= class_names('table table-fixed table-vcenter card-table table-hover admin-list-table mb-0', 'table-selectable' => selectable) %>">
       <thead>
         <tr>
-          <th scope="col" class="list-column-id px-2">ID</th>
+          <th scope="col" class="list-column-id px-2">
+            <div class="d-flex align-items-center gap-2">
+              <%= render "admins/shared/export_checkbox", label: "全选本页医生" if selectable %>
+              ID
+            </div>
+          </th>
           <th scope="col" class="px-2"><%= doctor ? "医生姓名" : "科室或病种" %></th>
           <%= render "#{controller_path}/columns", entry: nil %>
           <th scope="col" class="directory-order px-2">排序</th>
@@ -56,7 +65,12 @@
             department_names = entry.department_names.presence || "—"
           end %>
           <tr id="<%= dom_id(entry) %>">
-            <td class="text-secondary px-2"><%= render "admins/shared/list_text", text: "##{entry.id}" %></td>
+            <td class="text-secondary px-2">
+              <div class="d-flex align-items-center gap-2">
+                <%= render "admins/shared/export_checkbox", label: "选择医生 #{entry.name}", form_id: export_form_id, record_id: entry.id if selectable %>
+                <%= render "admins/shared/list_text", text: "##{entry.id}" %>
+              </div>
+            </td>
             <td class="px-2">
               <div class="d-flex align-items-center gap-2">
                 <% if entry.image.attached? %>
@@ -118,7 +132,7 @@
   <% end %>
 </section>
 
-<%= render "admins/doctors/export_modal" if doctor && editable %>
+<%= render "admins/doctors/export_modal", export_form_id: export_form_id if selectable %>
 
 <% @entries.each do |entry| %>
   <% if entry.image.attached? %>
