@@ -15,7 +15,7 @@
     after_options: (render("time_windows", windows: @time_windows, selected: @filters[:booking_time], filter_url: filter_url) if @time_windows.any?) },
   { label: "来源小程序", key: :source_appid, options: @source_options },
   { label: "记录范围", key: :visibility, include_all: false, options: { nil => "当前名单", "removed" => "已移除" } }
-].map { |row| row.merge(selected: @filters[row[:key]]) } %>
+].map { |row| row.merge(selected: @filters[row[:key]], text_color_class: "text-body") } %>
 <%= render layout: "admins/shared/list_filters", locals: {
   rows: rows, filter_url: filter_url, label: "预约筛选条件", id: "reservation-extra", toggle_in_header: true
 } do |filter_toggle| %>

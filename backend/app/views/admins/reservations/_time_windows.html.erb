@@ -1,6 +1,6 @@
 <% current = selected if windows.include?(selected) %>
 <div class="dropdown reservation-time-picker">
-  <button type="button" class="<%= class_names("nav-link dropdown-toggle text-nowrap w-100 justify-content-between", active: current.present?) %>"
+  <button type="button" class="<%= class_names("nav-link dropdown-toggle text-nowrap w-100 justify-content-between", current.present? ? "active" : "text-body") %>"
     data-bs-toggle="dropdown" aria-expanded="false" aria-label="<%= ["具体时段", current].compact.join(" ") %>"><%= current || "具体时段" %></button>
   <div class="dropdown-menu dropdown-menu-scrollable reservation-time-menu" aria-label="具体时段">
     <% windows.each do |window| %>
