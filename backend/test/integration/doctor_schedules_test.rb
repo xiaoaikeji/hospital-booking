@@ -92,14 +92,18 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     event = Log.operations_visible_to(@operator).find_by!(action: "schedule.export")
     assert_equal "success", event.status
     assert_equal({ "schedule_month" => month, "name_filtered" => true, "department_id" => department.id,
-      "doctor_status" => "已停用", "display_on_homepage" => false, "row_count" => rows.size }, event.details)
+      "doctor_status" => "已停用", "display_on_homepage" => false, "row_count" => rows.size, "selection" => "all" }, event.details)
 
     post export_schedule_admins_doctors_path, params: filters.merge(month:, export_scope: "selected", selected_ids: [@doctor.id])
     assert_response :success
     assert_equal rows, exported_rows.drop(1)
+    get admins_operation_log_path(Log.where(action: "schedule.export").last!)
+    assert_select "dd", text: "仅导出已选"
 
     post export_schedule_admins_doctors_path, params: filters.merge(month:, export_scope: "selected", selected_ids: [@doctor.id, outside_filter.id])
     assert_redirected_to admins_doctors_path(**filters)
+    get admins_operation_log_path(Log.where(action: "schedule.export").last!)
+    assert_select "dd", text: Admins::ExportSelection::INVALID
 
     post export_schedule_admins_doctors_path, params: filters.merge(month:, export_scope: "selected")
     assert_redirected_to admins_doctors_path(**filters)

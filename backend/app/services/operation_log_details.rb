@@ -52,7 +52,8 @@ class OperationLogDetails
       AppointmentSettings::INVALID_TIME, AppointmentSettings::INVALID_WINDOW, AppointmentSettings::OVERLAPPING_WINDOWS,
       AppointmentSettings::INVALID_CONSULTATION, AppointmentSettings::INVALID_REMINDER, AppointmentSettings::FAILURE, "请选择是否验证账号手机号和启用晚班" ] },
     "appointment.export" => { "filter_types" => %w[q period date_type date_range created_date_range status refund_status department_id doctor_id source_appid visibility booking_time],
-      "date_type" => %w[visit created both], "export_count" => COUNT },
+      "date_type" => %w[visit created both], "export_count" => COUNT,
+      "selection" => Admins::ExportSelection::MODES.keys, "reason" => [ Admins::ExportSelection::INVALID ] },
     "appointment.remove" => { "order_no" => DECIMAL_ID, "closed_refunds" => :ids, "settlement_note" => /\A.{1,500}\z/m },
     "appointment.complete" => { "order_no" => DECIMAL_ID },
     "appointment.refund_request" => BOOKING_REFUND,
@@ -77,7 +78,7 @@ class OperationLogDetails
     "schedule.export" => {
       "schedule_month" => /\A[0-9]{4}-(?:0[1-9]|1[0-2])\z/, "name_filtered" => :boolean, "department_id" => ID,
       "doctor_status" => DirectoryEntry::STATUSES.values, "display_on_homepage" => :boolean, "row_count" => COUNT,
-      "reason" => [ ScheduleExport::INVALID_MONTH, ScheduleExport::FAILURE ]
+      "selection" => Admins::ExportSelection::MODES.keys, "reason" => [ ScheduleExport::INVALID_MONTH, ScheduleExport::FAILURE, Admins::ExportSelection::INVALID ]
     },
     "storage_settings.update" => { "fields" => StorageSettings::FIELDS.keys, "reason" => %w[配置版本冲突 配置校验失败 数据库写入失败] },
     "storage_settings.refresh" => { "reason" => [ "配置已保存，存储客户端刷新失败" ] },
@@ -130,7 +131,7 @@ class OperationLogDetails
   }.freeze
 
   LABELS = {
-    "filter_types" => "筛选类型", "export_count" => "导出预约数", "date_type" => "日期类型",
+    "filter_types" => "筛选类型", "export_count" => "导出预约数", "date_type" => "日期类型", "selection" => "导出范围",
     "closed_refunds" => "已关闭退款记录", "settlement_note" => "人工办结说明",
     "fields" => "变更字段", "reason" => "原因", "app_id" => "应用编号", "position" => "展示位置",
     "status_value" => "设置状态", "sort_order" => "排序", "fee" => "挂号费（元）", "message_ids" => "补发条目数", "event" => "通知事件",
@@ -166,6 +167,7 @@ class OperationLogDetails
     rows = allowed.to_h do |key, value|
       value = DirectoryEntry::STATUSES.fetch(value) if key == "status_value" && value.is_a?(Integer)
       value = PAYMENT_CLOSE_OUTCOMES.fetch(value) if key == "channel_outcome"
+      value = Admins::ExportSelection::MODES.fetch(value) if key == "selection"
       value = "#{Appointment.cents_in_yuan(value)} 元" if key.in?(%w[paid_amount_cents amount_cents])
       if log.action.in?(%w[appointment.hospital_refund appointment.refund_request appointment.refund_review appointment.refund_sync])
         value = { "cancel" => "退号", "admin_refund" => "退差价" }.fetch(value) if key == "kind"
@@ -173,6 +175,10 @@ class OperationLogDetails
         value = { "approve" => "同意", "reject" => "拒绝" }.fetch(value) if key == "decision"
       end
       [ (key == "kind" && log.category == "booking" ? "退款类型" : LABELS.fetch(key)), display_value(value) ]
+    end
+    # Older successful exports recorded a selection only for the selected-rows mode.
+    if log.action.in?(%w[appointment.export schedule.export]) && log.status == "success" && !details.key?("selection")
+      rows[LABELS.fetch("selection")] = Admins::ExportSelection::MODES.fetch("all")
     end
     Projection.new(rows, allowed != details)
   end

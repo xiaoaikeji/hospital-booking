@@ -13,7 +13,7 @@
      data-bs-text-invalid-type="请选择 JPG、PNG 或 WebP 图片" data-bs-text-too-large="图片不能超过 10 MB"
      data-bs-text-remove="清除所选文件">
   <label class="<%= class_names('dropzone-area p-3', 'border-danger' => invalid) %>">
-    <%= form.file_field :background, accept: "image/jpeg,image/png,image/webp", required: !replacing,
+    <%= form.file_field :background, accept: ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", required: !replacing,
           class: "dropzone-input", aria: { labelledby: "poster-background-label poster-background-action", invalid: (true if invalid), describedby: ("background-error" if invalid) } %>
     <%= render "layouts/admins/icon", name: :import, icon_class: "icon-md" %>
     <span id="poster-background-action" class="dropzone-title">拖入图片或点击选择</span>

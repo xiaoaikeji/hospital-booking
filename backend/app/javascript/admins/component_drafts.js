@@ -13,7 +13,14 @@ function previewPhone(demo) {
   const input = demo.querySelector("input[type=tel]");
   const result = demo.querySelector("output");
   const phone = window.tabler.PhoneInput.getOrCreateInstance(input);
-  const update = () => { result.textContent = phone.isValid() ? phone.getNumber() : "—"; };
+  const update = () => {
+    // Tabler removes a recognized international prefix from the visible input.
+    if (/^\s*(?:\+|\D*00)/.test(input.value)) {
+      result.textContent = "请输入完整且受支持的国际区号";
+      return;
+    }
+    result.textContent = phone.isValid() ? phone.getNumber() : "—";
+  };
 
   input.addEventListener("input", update);
   input.addEventListener("countrychange.bs.phoneInput", update);

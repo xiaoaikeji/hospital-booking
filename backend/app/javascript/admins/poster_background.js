@@ -18,4 +18,15 @@ if (posterDropzone) {
 
   posterDropzone.addEventListener("added.bs.dropzone", clearError);
   posterDropzone.addEventListener("removed.bs.dropzone", clearError);
+
+  window.addEventListener("pageshow", () => {
+    setTimeout(() => {
+      const dropzone = window.tabler.Dropzone.getOrCreateInstance(posterDropzone);
+      const [file] = input.files;
+      const [listed] = dropzone.getFiles();
+      if (file === listed) return;
+      if (file) dropzone.addFiles([file]);
+      else dropzone.clear();
+    }, 0);
+  });
 }

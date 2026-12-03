@@ -40,11 +40,10 @@ module Admins
     def export_schedule
       filters = list_filters
       month = export_month(params[:month])
-      details = { schedule_month: month&.strftime("%Y-%m"), name_filtered: filters.key?(:q),
+      details = { schedule_month: month&.strftime("%Y-%m"), selection: export_mode, name_filtered: filters.key?(:q),
         department_id: filters[:department_id], doctor_status: DirectoryEntry::STATUSES[filters[:status]],
         display_on_homepage: (filters[:display_on_homepage] == "1" if filters.key?(:display_on_homepage)) }.compact
       return export_failed(filters, details, ScheduleExport::INVALID_MONTH) unless month
-      details[:selection] = "selected" if params[:export_scope] == "selected"
 
       begin
         doctors = export_selection(list_scope(filters.except(:sort)).ordered)

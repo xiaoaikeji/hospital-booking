@@ -497,6 +497,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     end
     audit = Log.where(action: "appointment.export").order(:id).last!
     assert_equal 21, audit.details["export_count"]
+    assert_equal "按当前筛选导出全部", OperationLogDetails.for(audit).rows["导出范围"]
     refute_includes audit.details.to_s, order.patient_name
 
     post export_admins_reservations_path, params: filters.merge(export_scope: "selected", selected_ids: [order.id])
@@ -511,7 +512,11 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     post export_admins_reservations_path, params: filters.merge(export_scope: "selected", selected_ids: [order.id, outside_filter.id])
     assert_response :see_other
     assert_nil response.headers["Content-Disposition"]
-    assert_equal "failed", Log.where(action: "appointment.export").last!.status
+    failed_export = Log.where(action: "appointment.export").last!
+    assert_equal "failed", failed_export.status
+    get admins_operation_log_path(failed_export)
+    assert_select "dd", text: "仅导出已选"
+    assert_select "dd", text: Admins::ExportSelection::INVALID
 
     post export_admins_reservations_path, params: filters.merge(export_scope: "selected")
     assert_response :see_other
@@ -710,7 +715,9 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     card = css_select("section.card").find { |section| section.at_css("h2")&.text == "退号待审核" }
     assert_equal "6 笔", card.at_css(".badge").text
     expected = records.first(6).sort_by(&:cancel_requested_at).map(&:patient_name)
-    assert_equal expected.first(5), card.css(".list-group-item strong").map(&:text)
+    links = card.css("a.list-group-item")
+    assert_equal 5, links.size
+    expected.first(5).zip(links).each { |name, link| assert_includes link.text, name }
     get card.at_css(".card-footer a")["href"]
     assert_equal expected, css_select("main tbody tr td:nth-child(3)").map { |cell| cell.text.strip }
     get admins_reservations_path(refund_status: "requested")

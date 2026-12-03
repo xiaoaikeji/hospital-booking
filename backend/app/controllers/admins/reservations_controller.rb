@@ -42,8 +42,7 @@ module Admins
       else
         "visit"
       end
-      details = { filter_types: @filters.keys.map(&:to_s), date_type: date_type }
-      details[:selection] = "selected" if params[:export_scope] == "selected"
+      details = { filter_types: @filters.keys.map(&:to_s), date_type: date_type, selection: export_mode }.compact
       records = export_selection(ReservationTimeFilter.new(filtered_appointments).matching(@filters[:booking_time]))
       unless records
         Log.record!(**audit, status: "failed", details: details.merge(reason: ExportSelection::INVALID))

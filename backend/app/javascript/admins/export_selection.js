@@ -9,7 +9,12 @@ document.querySelectorAll("[data-export-selection]").forEach((list) => {
     count.textContent = String(selected);
   }
 
-  list.addEventListener("change.bs.select-all", sync);
+  list.addEventListener("change.bs.selectAll", sync);
   form.closest(".modal").addEventListener("show.bs.modal", sync);
-  window.addEventListener("pageshow", sync);
+  window.addEventListener("pageshow", () => {
+    setTimeout(() => {
+      window.tabler.SelectAll.getOrCreateInstance(list).update();
+      sync();
+    }, 0);
+  });
 });

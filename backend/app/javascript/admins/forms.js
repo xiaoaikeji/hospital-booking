@@ -14,6 +14,13 @@ window.adminForms = {
   }
 };
 
+// Let the IME handle candidate selection before the Tabler menu handles navigation.
+document.addEventListener("keydown", (event) => {
+  if ((event.isComposing || event.keyCode === 229) && event.target.matches?.(".combobox-search-input")) {
+    event.stopPropagation();
+  }
+}, true);
+
 document.addEventListener("submit", (event) => {
   const form = event.target.closest("form[data-admin-form]");
   if (!form || event.defaultPrevented) return;
@@ -40,6 +47,12 @@ document.addEventListener("click", (event) => {
 
 // Restore controls when a completed form is brought back from the browser's page cache.
 window.addEventListener("pageshow", (event) => {
+  // History traversal can restore native form values after pageshow.
+  setTimeout(() => {
+    document.querySelectorAll('select[data-bs-toggle="combobox"]').forEach(select => {
+      window.tabler.Combobox.getOrCreateInstance(select).sync();
+    });
+  }, 0);
   document.querySelectorAll("form[data-admin-form]").forEach((form) => {
     delete form.dataset.confirmed;
     window.adminForms.setBusy(form, false);
