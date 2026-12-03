@@ -10,7 +10,7 @@
         <% visit_time = [record.appointment_date.strftime("%m/%d"), record.slot_label].compact.join(" · ") %>
         <%= link_to admins_reservation_path(record.order_no, refund_status: "patient_cancel"), class: "list-group-item list-group-item-action d-flex align-items-center gap-2 py-2" do %>
           <span class="flex-fill overflow-hidden lh-sm">
-            <strong class="d-block text-truncate" title="<%= record.patient_name %>"><%= record.patient_name %></strong>
+            <span class="d-block text-truncate" title="<%= record.patient_name %>"><%= record.patient_name %></span>
             <small class="d-block text-secondary text-nowrap"><%= record.cancel_requested_at&.strftime("%m/%d %H:%M") %> 申请</small>
           </span>
           <span class="w-50 flex-shrink-0 overflow-hidden text-end small">

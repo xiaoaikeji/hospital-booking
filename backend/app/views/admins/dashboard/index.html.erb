@@ -20,8 +20,8 @@
     </div>
   </div>
 </section>
-<div class="clinic-dashboard row g-3 <%= "clinic-support" unless @reviews %>" style="--clinic-preview-limit: <%= Admins::DashboardController::PREVIEW_LIMIT %>">
-  <div class="clinic-agenda col-lg-8 d-flex flex-column">
+<div class="clinic-dashboard d-grid gap-3 <%= "clinic-support" unless @reviews %>" style="--clinic-preview-limit: <%= Admins::DashboardController::PREVIEW_LIMIT %>">
+  <div class="clinic-agenda d-flex flex-column gap-3 gap-lg-0">
     <section class="clinic-trend card">
       <%= render "trend" %>
     </section>
@@ -29,7 +29,7 @@
       <%= render "roster" %>
     </section>
   </div>
-  <div class="clinic-team col-lg-4 d-flex flex-column gap-3">
+  <div class="clinic-team d-flex flex-column gap-3">
     <%= render "doctors" %>
     <%= render "reviews" if @reviews %>
   </div>

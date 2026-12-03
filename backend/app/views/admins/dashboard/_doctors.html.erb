@@ -21,7 +21,7 @@
         <%= link_to dashboard_path(doctor_id: doctor.id), class: class_names("list-group-item list-group-item-action d-flex align-items-center gap-2 py-2", "bg-primary-lt" => doctor == @doctor), aria: { current: ("true" if doctor == @doctor) } do %>
           <span class="avatar avatar-sm rounded-circle flex-shrink-0" aria-hidden="true"><%= doctor.name.first %></span>
           <span class="flex-fill overflow-hidden lh-sm">
-            <strong class="d-block text-truncate" title="<%= doctor.name %>"><%= doctor.name %></strong>
+            <span class="d-block text-truncate" title="<%= doctor.name %>"><%= doctor.name %></span>
             <small class="d-block text-secondary text-truncate" title="<%= departments %>"><%= departments %></small>
           </span>
           <span class="flex-shrink-0 text-end text-nowrap small">

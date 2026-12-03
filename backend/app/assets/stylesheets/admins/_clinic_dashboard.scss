@@ -1,8 +1,18 @@
+.page-body:has(.clinic-dashboard) {
+  @media (min-width: 992px) {
+    --tblr-page-padding-y: var(--tblr-spacer-3);
+  }
+
+  .card .text-secondary:not(button) { color: inherit !important; }
+}
+
 .clinic-dashboard {
   --clinic-preview-row-height: 3.375rem;
   --clinic-preview-height: calc(var(--clinic-preview-limit) * var(--clinic-preview-row-height));
   --clinic-roster-heading-height: 2rem;
   --clinic-roster-footer-height: 2.25rem;
+
+  grid-template-columns: minmax(0, 1fr);
 
   .clinic-preview-list { min-block-size: var(--clinic-preview-height); }
 
@@ -16,25 +26,18 @@
     .card-footer { min-block-size: var(--clinic-roster-footer-height); }
   }
 
-  @media (max-width: 991px) {
-    .clinic-agenda { gap: var(--tblr-gutter-y); }
-  }
   @media (min-width: 992px) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+
     &:not(.clinic-support) {
       .clinic-trend { border-radius: var(--tblr-card-border-radius) var(--tblr-card-border-radius) 0 0; border-bottom: 0; }
       .clinic-roster { border-radius: 0 0 var(--tblr-card-border-radius) var(--tblr-card-border-radius); }
     }
-  }
-}
 
-@media (min-width: 992px) {
-  .clinic-dashboard.clinic-support {
-    display: grid;
-    gap: 1rem;
-    margin: 0;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    .clinic-agenda, .clinic-team { display: contents !important; }
-    .clinic-roster { grid-column: 1 / -1; grid-row: 2; }
+    &.clinic-support {
+      .clinic-agenda, .clinic-team { display: contents !important; }
+      .clinic-roster { grid-column: 1 / -1; grid-row: 2; }
+    }
   }
 }
 
