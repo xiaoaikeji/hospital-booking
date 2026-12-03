@@ -1,4 +1,5 @@
 <% content_for :head do %>
+  <%= stylesheet_link_tag "tabler/css/tabler-flags-preview" %>
   <%= javascript_include_tag "admins/notification_variables", "admins/component_drafts", defer: true %>
   <style>
     [data-help-preview] button[data-bs-toggle="tooltip"] .icon {
@@ -9,6 +10,7 @@
 <% end %>
 
 <div class="row row-cards">
+  <%= render "admins/components/drafts/input_formatting" %>
   <%= render "admins/components/drafts/heading_help" %>
   <%= render "admins/components/drafts/message_composer" %>
   <%= render "admins/components/drafts/keyword_order" %>

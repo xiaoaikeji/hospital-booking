@@ -1,0 +1,46 @@
+/*!
+ * Tabler Flags v1.8.0 (https://tabler.io)
+ * Copyright 2018-2026 The Tabler Authors
+ * Copyright 2018-2026 codecalm.net Paweł Kuna
+ * Licensed under MIT (https://github.com/tabler/tabler/blob/master/LICENSE)
+ */
+
+.flag {
+  --tblr-flag-width: 2.5rem;
+  --tblr-flag-height: calc(var(--tblr-flag-width) / 1.25);
+  --tblr-flag-border-radius: var(--tblr-border-radius-sm);
+  --tblr-flag-box-shadow: var(--tblr-shadow-border);
+  position: relative;
+  display: inline-block;
+  width: var(--tblr-flag-width);
+  height: var(--tblr-flag-height);
+  vertical-align: bottom;
+  background: no-repeat center/cover;
+  box-shadow: var(--tblr-flag-box-shadow);
+  border-radius: var(--tblr-flag-border-radius);
+}
+
+.flag-xs {
+  --tblr-flag-width: 1.25rem;
+  --tblr-flag-border-radius: 2px;
+}
+
+.flag-country-cn {
+  background-image: url("../img/flags/cn.svg");
+}
+
+.flag-country-sg {
+  background-image: url("../img/flags/sg.svg");
+}
+
+.flag-country-jp {
+  background-image: url("../img/flags/jp.svg");
+}
+
+.flag-country-gb {
+  background-image: url("../img/flags/gb.svg");
+}
+
+.flag-country-us {
+  background-image: url("../img/flags/us.svg");
+}

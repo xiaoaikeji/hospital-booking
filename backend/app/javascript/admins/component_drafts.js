@@ -2,10 +2,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const composer = document.querySelector("[data-draft-message-composer]");
   const keywordOrder = document.querySelector("[data-draft-keyword-order]");
   const jobMonitor = document.querySelector("[data-draft-job-monitor]");
+  const phoneDemo = document.querySelector("[data-draft-phone]");
   if (composer) previewMessageComposer(composer);
   if (keywordOrder) previewKeywordOrder(keywordOrder);
   if (jobMonitor) previewJobMonitor(jobMonitor);
+  if (phoneDemo) previewPhone(phoneDemo);
 });
+
+function previewPhone(demo) {
+  const input = demo.querySelector("input[type=tel]");
+  const result = demo.querySelector("output");
+  const phone = window.tabler.PhoneInput.getOrCreateInstance(input);
+  const update = () => { result.textContent = phone.isValid() ? phone.getNumber() : "—"; };
+
+  input.addEventListener("input", update);
+  input.addEventListener("countrychange.bs.phoneInput", update);
+  update();
+}
 
 function previewMessageComposer(composer) {
   const fields = JSON.parse(composer.dataset.fields);
