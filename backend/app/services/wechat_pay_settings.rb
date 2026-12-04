@@ -26,8 +26,10 @@ class WechatPaySettings
     "v3_private_key" => "商户签名私钥", "verification_pem" => "微信支付公钥或平台证书",
     "backup_verification_id" => "备用公钥 ID 或平台证书序列号", "backup_verification_pem" => "备用微信支付公钥或平台证书" }.freeze
 
-  def initialize(record = Setting.find_by(key: SECTION))
+  def initialize(record = Setting.find_by(key: SECTION), historical: false)
     @record = record
+    @historical = historical
+    @deployed_merchant = IntegrationSettings.read_with_source(:wechat_pay, :merchant_id, env_key: "WECHAT_PAY_MERCHANT_ID") { nil }.first
     @fields = LABELS.keys.index_with { |field| resolve(field) }
   end
 
@@ -69,17 +71,35 @@ class WechatPaySettings
       current = self.class.new(record)
       raise Invalid, "配置已变化，请刷新后再保存" unless current.revision == input["revision"]
 
-      # Capture deployments and profiles created before the per-merchant registry existed.
-      previous = current.configured_material
-      remember!(previous) if previous
-      if input["clear_settings"] == "1"
+      clearing = input["clear_settings"] == "1"
+      switching = current.changing_merchant?(input["merchant_id"]) ||
+        (input["version"].present? && input["version"] != current.value("version"))
+      if clearing || switching
+        previous = current.configured_material
+        current.keep_merchant_overrides!
+      end
+      if clearing
         fields = LABELS.keys & record.settings.keys
-        record.settings.keys.each { |field| record.write_value(field, nil) }
+        record.settings = {}
       else
+        if switching && !current.changing_merchant?(input["merchant_id"])
+          # Move ownership to the selected version; keep one stored copy per merchant/version.
+          target = self.class.account_key(input["version"], current.value("merchant_id"))
+          retained = Setting.find_by(key: target)&.settings || {}
+          record.settings = record.settings.except(*MATERIAL.values.flatten, "backup_disabled", "v2_tls_disabled").merge(retained)
+          current = self.class.new(record)
+        end
         fields = update_fields!(record, current, input)
-        remember!(self.class.new(record).material!)
+        verified = self.class.new(record).material!
+        # Bind admin-entered overrides to their owner even when the merchant was supplied by ENV.
+        if record.settings.keys.intersect?(MATERIAL.fetch(verified.fetch("version")))
+          record.write_value("merchant_id", verified.fetch("merchant_id"))
+          record.write_value("version", verified.fetch("version"))
+        end
+        Setting.where(key: self.class.account_key(*verified.values_at("version", "merchant_id"))).delete_all
       end
       record.save!
+      verify_existing_orders!(previous) if previous
       Log.record!(**audit, target: record, details: { fields: fields })
     end
     true
@@ -89,44 +109,52 @@ class WechatPaySettings
     false
   end
 
-  # Reserve an immutable, encrypted configuration even when every value came from ENV.
-  # A business can commit this reference before the first request reaches WeChat.
   def reserve!
     Setting.transaction do
-      material = self.class.new(locked_settings).material!(check_optional: false)
-      material.slice("version", "merchant_id").merge("config_ref" => remember!(material))
+      metadata = self.class.new(locked_settings).material!(check_optional: false).slice(*COMMON)
+      ref = fingerprint(metadata)
+      Setting.insert_all([ { key: "wechat_pay_profile:#{ref}", settings: metadata } ], unique_by: :key)
+      metadata.slice("version", "merchant_id").merge("config_ref" => ref)
     end
   end
 
   def self.fetch!(ref)
     raise Invalid, "支付配置引用无效" unless ref.is_a?(String) && ref.match?(/\A[a-f0-9]{64}\z/)
-    original = archived!(ref)
-    version, merchant = original.values_at("version", "merchant_id")
+    metadata = Setting.find_by(key: "wechat_pay_profile:#{ref}")&.settings
+    raise Invalid, "找不到原支付配置" unless metadata
+
+    for_order!(metadata)
+  end
+
+  def self.for_order!(metadata)
+    version, merchant, origin = metadata.values_at(*COMMON)
+    raise Invalid, "原支付配置无效" unless VERSIONS.key?(version) && merchant.to_s.match?(/\A[0-9]{1,32}\z/) && IntegrationSettings.https_origin?(origin)
+
     active = new
-    if [ active.value("version"), active.value("merchant_id") ] == [ version, merchant ]
-      # Clearing the override can expose an incomplete deployment. Its merchant
-      # number alone cannot supersede that merchant's last usable credentials.
-      latest = active.configured_material
+    if active.value("version") == version && active.value("merchant_id") == merchant
+      material = active.configured_material
+      return material.merge("notify_origin" => origin) if material
     end
-    latest ||= if (current_ref = Setting.read_integration_value(registry_key(version, merchant), "ref"))
-      archived!(current_ref)
-    else
-      # Legacy inactive merchants have only encrypted immutable profiles, with no index.
-      Setting.where("key LIKE 'wechat_pay_profile:%'").order(created_at: :desc, id: :desc).lazy.map do |record|
-        JSON.parse(Setting.decode_value(record.key, "material", record.settings.fetch("material")))
-      end.find { |item| item.values_at("version", "merchant_id") == [ version, merchant ] }
-    end
-    raise Invalid, "找不到原商户的支付配置" unless latest && latest.values_at("version", "merchant_id") == [ version, merchant ]
-    latest.merge("notify_origin" => original.fetch("notify_origin"))
+    key = account_key(version, merchant)
+    overrides = Setting.find_by(key: key)&.settings || {}
+    context = Setting.new(key: key, settings: overrides.merge(metadata.slice(*COMMON)))
+    new(context, historical: true).material!(check_optional: false)
   end
 
-  def self.archived!(ref)
-    json = Setting.read_integration_value("wechat_pay_profile:#{ref}", "material")
-    raise Invalid, "找不到原支付配置" unless json
-    JSON.parse(json)
-  end
+  def self.account_key(version, merchant) = "wechat_pay_account:#{version}:#{merchant}"
 
-  def self.registry_key(version, merchant) = "wechat_pay_current:#{version}:#{merchant}"
+  # Preserve only ciphertext and flags already submitted through the admin form.
+  # Deployed credentials must always be resolved from their external source.
+  def keep_merchant_overrides!
+    version, merchant = value("version"), value("merchant_id")
+    return unless VERSIONS.key?(version) && merchant.present?
+
+    values = @record.settings.slice(*MATERIAL.fetch(version), "backup_disabled", "v2_tls_disabled")
+    return if values.empty?
+
+    account = Setting.find_or_initialize_by(key: self.class.account_key(version, merchant))
+    account.update!(settings: values)
+  end
 
   def configured_material
     material!(check_optional: false) if value("merchant_id").present?
@@ -200,6 +228,18 @@ class WechatPaySettings
 
   private
 
+  def verify_existing_orders!(previous)
+    identity = previous.slice("merchant_id", "version")
+    return unless Setting.where("starts_with(key, ?)", "wechat_pay_profile:").where("settings @> ?::jsonb", identity.to_json).exists?
+
+    current = self.class.for_order!(previous.slice(*COMMON))
+    if previous["version"] == "v2" && V2_TLS.all? { |field| previous[field].present? }
+      self.class.refund_tls!(current)
+    end
+  rescue Invalid
+    raise Invalid, "请先为原商户 #{identity.fetch('merchant_id')} 保留 #{identity.fetch('version')} 的有效支付及退款凭据，再切换或清除配置"
+  end
+
   def locked_settings
     Setting.insert_all([ { key: SECTION } ], unique_by: :key)
     Setting.lock.find_by!(key: SECTION)
@@ -217,7 +257,8 @@ class WechatPaySettings
         end
       end
       record.write_value("deployment_merchant", current.value("merchant_id")) unless record.settings["deployment_merchant"]
-      (MATERIAL.values.flatten + %w[backup_disabled v2_tls_disabled]).each { |field| record.write_value(field, nil) }
+      retained = Setting.find_by(key: self.class.account_key(version, input.fetch("merchant_id").strip))
+      record.settings = record.settings.except(*MATERIAL.values.flatten, "backup_disabled", "v2_tls_disabled").merge(retained&.settings || {})
     end
     replacements = fields.index_with { |field| normalize(field, input.fetch(field)) }
       .select { |field, candidate| candidate.present? && candidate != current.value(field) }
@@ -238,44 +279,38 @@ class WechatPaySettings
     fields
   end
 
-  def archive!(material)
-    ref = fingerprint(material)
-    key = "wechat_pay_profile:#{ref}"
-    unless Setting.exists?(key: key)
-      archive = Setting.new(key: key)
-      archive.write_value("material", JSON.generate(material))
-      Setting.insert_all([ { key: key, settings: archive.settings } ], unique_by: :key)
-    end
-    ref
-  end
-
-  def remember!(material)
-    record = Setting.find_or_initialize_by(key: self.class.registry_key(*material.values_at("version", "merchant_id")))
-    ref = archive!(material)
-    record.write_value("ref", ref)
-    record.save! if record.changed?
-    ref
-  end
-
   def resolve(field)
     return [ nil, "未配置" ] if (BACKUP.include?(field) && @record&.settings&.[]("backup_disabled")) ||
       (V2_TLS.include?(field) && @record&.settings&.[]("v2_tls_disabled"))
     value, source = IntegrationSettings.read_with_source(:wechat_pay, field.to_sym, env_key: "WECHAT_PAY_#{field.upcase}") do
       Setting.decode_value(SECTION, field, @record&.settings&.fetch(field, nil))
     end
-    if !COMMON.include?(field) && [ "环境变量", "Rails credentials" ].include?(source)
-      owner = IntegrationSettings.read_with_source(:wechat_pay, :merchant_id, env_key: "WECHAT_PAY_MERCHANT_ID") { nil }.first ||
-        @record&.settings&.[]("deployment_merchant")
-      return [ nil, "未配置" ] if owner && @record&.settings&.[]("merchant_id").present? && owner != @record.settings["merchant_id"]
+    if !COMMON.include?(field) && source != "系统配置"
+      merchant = @record&.settings&.[]("merchant_id") || @deployed_merchant
+      owner = @deployed_merchant || @record&.settings&.[]("deployment_merchant")
+      global_allowed = merchant.nil? || owner == merchant || (!@historical && owner.nil?)
+      if merchant.is_a?(String) && merchant.match?(/\A[0-9]{1,32}\z/)
+        scoped = ENV["WECHAT_PAY_#{merchant}_#{field.upcase}"].presence
+        return normalized_field(field, scoped, "环境变量") if scoped
+        return normalized_field(field, value, source) if global_allowed && source == "环境变量"
+
+        scoped = Rails.application.credentials.dig(:wechat_pay_merchants, merchant.to_sym, field.to_sym)
+        return normalized_field(field, scoped, "Rails credentials") if scoped.present?
+      end
+      return [ nil, "未配置" ] unless global_allowed
     end
+    normalized_field(field, value, source)
+  rescue IntegrationSettings::ConfigurationError
+    [ nil, "系统配置（解密失败）" ]
+  end
+
+  def normalized_field(field, value, source)
     return [ "v3", "系统默认" ] if field == "version" && value.nil?
     return [ nil, "部署配置无效" ] if !value.nil? && !value.is_a?(String)
     value = normalize(field, value) if value
     return [ nil, "部署配置无效" ] if field == "version" && !VERSIONS.key?(value)
     source = "加密数据库" if source == "系统配置" && Setting.secret_fields(SECTION).include?(field)
     [ value, source ]
-  rescue IntegrationSettings::ConfigurationError
-    [ nil, "系统配置（解密失败）" ]
   end
 
   def public_value?(field, value)

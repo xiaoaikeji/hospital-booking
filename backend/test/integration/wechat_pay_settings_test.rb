@@ -88,6 +88,9 @@ class WechatPaySettingsTest < ActionDispatch::IntegrationTest
     get edit_admins_system_settings_wechat_pay_path
     assert_response :success
     assert_select "nav[aria-label='系统设置'] a[href=?] + a[href=?]", edit_admins_system_settings_wechat_pay_path, edit_admins_system_settings_map_path
+    assert_select 'button[data-bs-toggle="tooltip"][aria-label="查看普通商户号说明"]' do |icons|
+      assert_includes icons.first["title"], "旧订单仍由原商户退款"
+    end
     revision = css_select("#wechat_pay_revision").first["value"]
     v2 = payment_settings("v2")
     v2["v2_api_key"] = v2["v2_certificate"] = ""
@@ -106,7 +109,7 @@ class WechatPaySettingsTest < ActionDispatch::IntegrationTest
     refute row.settings.key?("v2_api_key")
     refute row.settings.key?("v2_certificate")
     assert_equal [ "ciphertext" ], row.settings.fetch("v2_private_key").keys
-    assert_equal [ "ciphertext" ], Setting.find_by!(key: "wechat_pay_profile:#{ref}").settings.fetch("material").keys
+    assert_equal v2.slice(*WechatPaySettings::COMMON), Setting.find_by!(key: "wechat_pay_profile:#{ref}").settings
     refute_includes Setting.where("key LIKE 'wechat_pay%'").pluck(:settings).to_json, "BEGIN"
     log = Log.find_by!(action: "wechat_pay.update", actor_type: "Admin", actor_id: admin.id)
     assert_equal [ "fields" ], log.details.keys
@@ -122,6 +125,11 @@ class WechatPaySettingsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select ".invalid-feedback", text: /APIv3/
     assert_equal "v2", WechatPaySettings.new.value("version")
+    scoped_key = "WECHAT_PAY_#{@merchant_id}_V2_API_KEY"
+    scoped_cert = "WECHAT_PAY_#{@merchant_id}_V2_CERTIFICATE"
+    saved_scoped = [scoped_key, scoped_cert].index_with { |name| ENV[name] }
+    ENV[scoped_key] = @v2_key
+    ENV[scoped_cert] = @certificate.to_pem
     patch admins_system_settings_wechat_pay_path, params: { wechat_pay: payment_settings("v3").merge("revision" => first_revision) }
     assert_redirected_to edit_admins_system_settings_wechat_pay_path
     follow_redirect!
@@ -136,9 +144,11 @@ class WechatPaySettingsTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_admins_system_settings_wechat_pay_path
     assert_empty row.reload.settings
     ENV[field] = SecureRandom.hex(16)
-    assert_equal @v2_key, WechatPaySettings.fetch!(ref).fetch("v2_api_key")
+    ENV["WECHAT_PAY_#{@merchant_id}_V2_API_KEY"] = ENV.fetch(field)
+    assert_equal ENV.fetch(field), WechatPaySettings.fetch!(ref).fetch("v2_api_key")
     assert_raises(WechatPaySettings::Invalid) { WechatPaySettings.new.reserve! }
   ensure
+    saved_scoped&.each { |name, old| ENV[name] = old }
     ENV[field] = previous
     ENV["WECHAT_PAY_V2_CERTIFICATE"] = previous_pem
   end
