@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_090001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -549,6 +549,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_settings_on_key", unique: true
     t.check_constraint "jsonb_typeof(settings) = 'object'::text", name: "settings_object_required"
+    t.check_constraint "NOT starts_with(key::text, 'wechat_pay_profile:'::text) OR settings ?& ARRAY['merchant_id'::text, 'version'::text, 'notify_origin'::text] AND (settings - ARRAY['merchant_id'::text, 'version'::text, 'notify_origin'::text]) = '{}'::jsonb", name: "wechat_pay_profile_metadata_only"
   end
 
   create_table "user_apps", force: :cascade do |t|

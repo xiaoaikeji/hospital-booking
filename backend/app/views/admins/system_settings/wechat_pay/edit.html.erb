@@ -12,7 +12,7 @@
    versions.unshift(["请选择接口版本", "", { disabled: true }]) unless WechatPaySettings::VERSIONS.key?(version) %>
 <% help = {
   "version" => "新单使用所选版本。旧单保留原商户和版本，使用该商户更新后的凭据。",
-  "merchant_id" => "保留原商户时，凭据留空沿用原配置。更换商户号时，请从新商户的微信支付商户平台取得密钥、证书和验签材料。",
+  "merchant_id" => "切换后，新订单由新商户收款，旧订单仍由原商户退款。只要旧订单还可能退款，请保留原商户号及对应版本的有效密钥和证书。同一商户换证后，可用已验证生效的新证书退款。",
   "notify_origin" => "填写微信服务器可访问的医院后台 HTTPS 域名。",
   "v2_certificate" => "收款时可留空。发起退款前粘贴有效的 apiclient_cert.pem 及配套私钥。",
   "v2_private_key" => "收款时可留空。发起退款前粘贴与商户 API 证书配套的 apiclient_key.pem。",

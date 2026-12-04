@@ -7,6 +7,32 @@ class WechatPaymentsTest
   end
 
   %w[v2 v3].each do |version|
+    test "#{version} deployment-only credentials remain external across orders and merchant switches" do
+      fields = payment_settings(version)
+      external = fields.transform_keys { |field| "WECHAT_PAY_#{field.upcase}" }
+      scoped = fields.except(*WechatPaySettings::COMMON).transform_keys { |field| "WECHAT_PAY_#{@merchant_id}_#{field.upcase}" }
+      original_env = (external.keys + scoped.keys).index_with { |key| ENV[key] }
+      ENV.update(external)
+      ENV.update(scoped)
+      ref = WechatPaySettings.new.reserve!.fetch("config_ref")
+      new_settings = WechatPaySettings.new
+      assert new_settings.save({"revision" => new_settings.revision, "notify_origin" => "https://other.example.org"}, actor: nil)
+      assert_equal ["notify_origin"], Setting.find_by!(key: "wechat_pay").settings.keys
+      metadata = fields.slice(*WechatPaySettings::COMMON)
+      assert_equal metadata, Setting.find_by!(key: "wechat_pay_profile:#{ref}").settings
+      ENV["WECHAT_PAY_MERCHANT_ID"] = "1900000002"
+      external.except("WECHAT_PAY_VERSION", "WECHAT_PAY_MERCHANT_ID", "WECHAT_PAY_NOTIFY_ORIGIN").each_key { |key| ENV.delete(key) }
+      resolved = WechatPaySettings.fetch!(ref)
+      fields.each { |field, value| assert resolved[field] == value.strip, "unexpected value for #{field}" }
+      ENV.delete("WECHAT_PAY_#{@merchant_id}_#{version.upcase}_API_KEY")
+      assert_raises(WechatPaySettings::Invalid) { WechatPaySettings.fetch!(ref) }
+      assert_equal 0, Setting.where("starts_with(key, ?)", "wechat_pay_account:").count
+    ensure
+      original_env&.each { |key, old| ENV[key] = old }
+    end
+  end
+
+  %w[v2 v3].each do |version|
     test "#{version} cleared settings with only a deployment merchant still serve its old orders" do
       env = %w[WECHAT_PAY_MERCHANT_ID WECHAT_PAY_VERSION].index_with { |field| ENV[field] }
       ENV["WECHAT_PAY_MERCHANT_ID"] = @merchant_id
@@ -44,6 +70,28 @@ class WechatPaymentsTest
     ensure
       env.each { |field, original| ENV[field] = original }
     end
+  end
+
+  test "a switch preserves v2 refund capability or rolls back until the external TLS credentials are ready" do
+    v2 = payment_settings("v2")
+    certificate_env = "WECHAT_PAY_V2_CERTIFICATE"
+    scoped_env = "WECHAT_PAY_#{@merchant_id}_V2_CERTIFICATE"
+    previous = [certificate_env, scoped_env, "WECHAT_PAY_MERCHANT_ID"].index_with { |name| ENV[name] }
+    ENV.delete("WECHAT_PAY_MERCHANT_ID")
+    ENV.delete(scoped_env)
+    ENV[certificate_env] = @certificate.to_pem
+    update_payment_settings(v2.except("v2_certificate"))
+    ref = WechatPaySettings.new.reserve!.fetch("config_ref")
+    settings = WechatPaySettings.new
+    new_fields = payment_settings("v3").merge("merchant_id" => "1900000002", "revision" => settings.revision)
+    refute settings.save(new_fields, actor: nil)
+    assert_includes settings.errors.full_messages.join, "保留 v2 的有效支付及退款凭据"
+    assert_equal @merchant_id, WechatPaySettings.new.value("merchant_id")
+    ENV[scoped_env] = @certificate.to_pem
+    update_payment_settings(new_fields)
+    assert WechatPaySettings.refund_tls!(WechatPaySettings.fetch!(ref)).fetch(:client_key).private?
+  ensure
+    previous&.each { |name, old| ENV[name] = old }
   end
 
   test "v2 collects without TLS, then refunds that same order after adding and rotating its certificate" do
@@ -97,8 +145,7 @@ class WechatPaymentsTest
   test "legacy v3 order uses the renewed merchant signer for every operation after switching merchant and version" do
     prepare("v3")
     original_merchant, revoked = @merchant_id, @certificate
-    # A pre-upgrade order only had the encrypted archive and no registry or attempt flag.
-    Setting.where("key LIKE 'wechat_pay_current:%'").delete_all
+    old_config = WechatPaySettings.new.material!
     @payment.delete("prepay_attempted")
     @merchant_key = OpenSSL::PKey::RSA.generate(2048)
     @certificate = payment_certificate(@merchant_key, original_merchant)
@@ -121,7 +168,6 @@ class WechatPaymentsTest
       [ ok ? 200 : 401, v3_headers(raw), raw ]
     end
     # Prove the mock actively rejects the pre-upgrade credentials.
-    old_config = WechatPaySettings.archived!(@payment.fetch("config_ref"))
     assert_equal revoked.serial.to_s(16).upcase, old_config["merchant_serial"]
     assert_raises(Payments::ChannelError) { Wechat::PaymentV3Client.new(old_config).query(@payment) }
     stub_wechat("v3", :post, "/v3/pay/transactions/jsapi") { { "prepay_id" => "renewed-signer" } }
@@ -178,7 +224,7 @@ class WechatPaymentsTest
     end
   end
 
-  test "historical inactive merchant with no registry selects its own newest legacy archive" do
+  test "historical inactive merchant retains only its latest admin-entered credentials" do
     prepare("v3")
     original = @merchant_id
     old_ref = @payment.fetch("config_ref")
@@ -188,7 +234,7 @@ class WechatPaymentsTest
     expected = @certificate.serial.to_s(16).upcase
     @merchant_id = "1900000002"
     update_payment_settings(payment_settings("v2").except(*WechatPaySettings::V2_TLS))
-    Setting.where("key LIKE 'wechat_pay_current:%'").delete_all
+    assert_equal 1, Setting.where(key: WechatPaySettings.account_key("v3", original)).count
     assert_equal [ original, "v3", expected ], WechatPaySettings.fetch!(old_ref).values_at("merchant_id", "version", "merchant_serial")
   end
 

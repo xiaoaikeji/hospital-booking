@@ -35,7 +35,9 @@ class Setting < ApplicationRecord
   end
 
   def self.secret_fields(section)
-    section.to_s.start_with?("wechat_pay_profile:") ? %w[material] : SECRET_FIELDS.fetch(section.to_s, [])
+    return SECRET_FIELDS.fetch("wechat_pay") if section.to_s.start_with?("wechat_pay_account:")
+
+    SECRET_FIELDS.fetch(section.to_s, [])
   end
 
   def self.decode_value(section, field, value)

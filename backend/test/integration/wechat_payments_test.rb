@@ -360,7 +360,7 @@ class WechatPaymentsTest < ActionDispatch::IntegrationTest
     settings = WechatPaySettings.new
     new_key = SecureRandom.hex(16)
     assert settings.save({ "revision" => settings.revision, "v2_api_key" => new_key }, actor: nil)
-    refute_equal @payment["config_ref"], WechatPaySettings.new.reserve!.fetch("config_ref")
+    assert_equal @payment["config_ref"], WechatPaySettings.new.reserve!.fetch("config_ref")
     notify("v2", "payment", payment_data("v2"))
     assert_response :bad_request
     @v2_key = new_key
