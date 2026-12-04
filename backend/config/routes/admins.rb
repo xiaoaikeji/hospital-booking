@@ -102,6 +102,6 @@ namespace :admins do
     end
   end
   resources :reservation_previews, path: "components/reservations", only: %i[index show edit]
-  resources :customers, only: %i[index show]
+  resources :users, only: %i[index show]
   resources :components, only: :index
 end

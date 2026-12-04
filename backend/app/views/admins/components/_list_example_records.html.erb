@@ -4,18 +4,18 @@
 <%= render "admins/shared/enhanced_select_assets" if logs %>
 
 <% unless logs %>
-  <% rows = { status: "客户状态", source: "客户来源", period: "注册时间", tag: "客户标签" }.map do |key, label|
+  <% rows = { status: "用户状态", source: "用户来源", period: "注册时间", tag: "用户标签" }.map do |key, label|
     { label: label, key: key, options: @list_options.fetch(key), selected: @list_filters[key] }
   end %>
-  <%= render "admins/shared/list_filters", rows: rows, filter_url: filter_url, label: "客户筛选条件", id: "list-example-advanced" %>
+  <%= render "admins/shared/list_filters", rows: rows, filter_url: filter_url, label: "用户筛选条件", id: "list-example-advanced" %>
 <% end %>
 
-<section class="<%= class_names('card', 'flex-fill' => empty) %>" aria-label="<%= logs ? '操作日志示例' : '客户列表示例' %>">
+<section class="<%= class_names('card', 'flex-fill' => empty) %>" aria-label="<%= logs ? '操作日志示例' : '用户列表示例' %>">
   <div class="card-header flex-shrink-0">
     <%= form_with url: admins_components_path, method: :get, class: (logs ? "row g-3 align-items-center flex-grow-1" : "list-search"), html: { role: "search" } do |form| %>
       <% base_params.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
       <div class="<%= logs ? 'col-12 col-sm-6 col-md-4 col-xl-3' : 'list-keyword' %>">
-        <%= form.search_field :q, value: @list_query, class: "form-control", placeholder: (logs ? "操作人" : "客户编号 / 姓名 / 手机号"), aria: { label: (logs ? "搜索操作人" : "搜索客户") } %>
+        <%= form.search_field :q, value: @list_query, class: "form-control", placeholder: (logs ? "操作人" : "用户编号 / 姓名 / 手机号"), aria: { label: (logs ? "搜索操作人" : "搜索用户") } %>
       </div>
       <% if logs %>
         <div class="col-12 col-sm-6 col-md-4 col-xl-3">
@@ -38,12 +38,12 @@
   </div>
 
   <% if empty %>
-    <%= render "admins/shared/list_empty", icon: (logs ? :chart : :users), title: (filtered ? "没有找到匹配的#{logs ? '日志' : '客户'}" : "暂无客户"), description: (filtered ? "试试其他关键词，或重置筛选。" : "客户信息添加后，会显示在这里。") %>
+    <%= render "admins/shared/list_empty", icon: (logs ? :chart : :users), title: (filtered ? "没有找到匹配的#{logs ? '日志' : '用户'}" : "暂无用户"), description: (filtered ? "试试其他关键词，或重置筛选。" : "用户信息添加后，会显示在这里。") %>
   <% else %>
     <table class="table table-fixed card-table table-vcenter table-hover admin-list-table mb-0">
       <thead><tr>
         <th scope="col" class="list-column-id px-2">ID</th><th scope="col" class="px-2"><%= logs ? "操作人" : "姓名" %></th>
-        <% if logs %><th scope="col" class="d-none d-sm-table-cell">操作类型</th><% else %><th scope="col" class="list-column-phone d-none d-sm-table-cell">手机号</th><th scope="col" class="d-none d-md-table-cell">客户来源</th><% end %>
+        <% if logs %><th scope="col" class="d-none d-sm-table-cell">操作类型</th><% else %><th scope="col" class="list-column-phone d-none d-sm-table-cell">手机号</th><th scope="col" class="d-none d-md-table-cell">用户来源</th><% end %>
         <th scope="col" class="list-column-status px-2"><%= logs ? "结果" : "状态" %></th>
         <th scope="col" class="list-column-time d-none d-md-table-cell"><%= logs ? "操作时间" : "创建时间" %></th>
         <th scope="col" class="list-column-action px-2">操作</th>
@@ -62,8 +62,8 @@
       </tr><% end %></tbody>
     </table>
     <% @list_records.each do |record| %>
-      <% fields = logs ? { "操作人" => record[:name], "操作类型" => log_action_name(record[:operation]), "操作时间" => record[:date] } : { "姓名" => record[:name], "手机号" => record[:mobile], "客户来源" => @list_options.fetch(:source).fetch(record[:source]), "创建时间" => record[:date] } %>
-      <%= render "admins/components/list_record_detail", id: "list-example-record-#{record[:id]}", title: "#{logs ? '日志' : '客户'} ##{record[:id]}", fields: fields %>
+      <% fields = logs ? { "操作人" => record[:name], "操作类型" => log_action_name(record[:operation]), "操作时间" => record[:date] } : { "姓名" => record[:name], "手机号" => record[:mobile], "用户来源" => @list_options.fetch(:source).fetch(record[:source]), "创建时间" => record[:date] } %>
+      <%= render "admins/components/list_record_detail", id: "list-example-record-#{record[:id]}", title: "#{logs ? '日志' : '用户'} ##{record[:id]}", fields: fields %>
     <% end %>
   <% end %>
 </section>

@@ -89,7 +89,7 @@
         <% patient_fields = {
           "姓名" => reservation.patient_name, "性别" => reservation.patient_sex, "年龄" => "#{reservation.patient_age} 岁",
           "联系电话" => reservation.patient_mobile,
-          "预约账号" => link_to(reservation.user.user_no, admins_customer_path(reservation.user))
+          "预约账号" => link_to(reservation.user.user_no, admins_user_path(reservation.user))
         } %>
         <%= render "admins/shared/field_rows", fields: patient_fields, full: patient_fields.keys %>
       </div>

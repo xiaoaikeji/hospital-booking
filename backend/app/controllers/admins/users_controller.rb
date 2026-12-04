@@ -1,5 +1,5 @@
 module Admins
-  class CustomersController < BaseController
+  class UsersController < BaseController
     STATUSES = { "active" => "正常", "disabled" => "已停用" }.freeze
 
     def index
@@ -13,23 +13,23 @@ module Admins
       rows = rows.where(status: @filters[:status]) if @filters[:status]
       rows = rows.matching_identity(@filters[:q], verified_mobile: true) if @filters[:q]
 
-      @pagy, @customers = pagy(rows.order(User.arel_table[:last_login_at].desc.nulls_last, id: :desc))
-      @identities_by_user = identities.where(user_id: @customers.map(&:id)).group_by(&:user_id)
+      @pagy, @users = pagy(rows.order(User.arel_table[:last_login_at].desc.nulls_last, id: :desc))
+      @identities_by_user = identities.where(user_id: @users.map(&:id)).group_by(&:user_id)
       @list_context = @filters.merge(page: (@pagy.page if @pagy.page > 1)).compact
     end
 
     def show
-      @customer = User.find(params[:id])
-      @patients = @customer.patients.order(:id).pluck(:name, :gender, :age)
-      @identities = identities.where(user_id: @customer.id)
+      @user = User.find(params[:id])
+      @patients = @user.patients.order(:id).pluck(:name, :gender, :age)
+      @identities = identities.where(user_id: @user.id)
         .select(:id, :status, :last_sign_in_at)
       @identities = @identities.select(:openid, :unionid) if current_admin.super_admin?
-      owner = Log.where(source: "user", actor_type: "User", actor_id: @customer.id)
+      owner = Log.where(source: "user", actor_type: "User", actor_id: @user.id)
       visits = owner.where(category: "mini_program", action: "mini_program.entry", target_type: "UserApp", target_id: @identities.map(&:id))
       patient_logs = owner.where(category: "booking", action: Admins::RecordHistoryHelper::PATIENT_EVENTS.keys, target_type: "Patient")
       removed_ids = patient_logs.where(action: "patient.remove", status: "success", target_id: 1..)
         .where.not(target_id: Patient.select(:id)).select(:target_id)
-      patients = patient_logs.where(target_id: @customer.patients.select(:id))
+      patients = patient_logs.where(target_id: @user.patients.select(:id))
         .or(patient_logs.where(target_id: removed_ids))
       @history_pagy, @history = pagy(visits.or(patients).order(created_at: :desc, id: :desc), page_key: "history_page")
       @list_context = params.permit(:q, :status, :app_id, :page)

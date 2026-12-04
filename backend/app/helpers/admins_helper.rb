@@ -24,7 +24,7 @@ module AdminsHelper
       [ "预约列表", admins_reservations_path, :calendar, reservations && !clinic && !reviews ],
       [ "今日接诊", admins_reservations_path(period: "today", status: "waiting"), :clock, clinic && !reviews ],
       ([ "退号待审", admins_reservations_path(refund_status: "patient_cancel"), :history, reviews ] if current_admin.maintain_booking_directory?),
-      [ "用户列表", admins_customers_path, :users, controller_path == "admins/customers" ],
+      [ "用户列表", admins_users_path, :users, controller_path == "admins/users" ],
       [ "医生列表", admins_doctors_path, :stethoscope, %w[admins/doctors admins/doctor_schedules].include?(controller_path) ],
       ([ "收款记录", admins_payment_records_path, :wallet, financial_navigation_kind == "payments" ] if current_admin.view_financial_records?)
     ].compact
@@ -50,7 +50,7 @@ module AdminsHelper
     booking_pages = [
       [ "预约列表", admins_reservations_path, ("admins/reservations" unless financial_navigation_kind) ],
       [ "预约统计", admins_reservation_statistics_path, "admins/reservation_statistics" ],
-      [ "用户列表", admins_customers_path, "admins/customers" ]
+      [ "用户列表", admins_users_path, "admins/users" ]
     ]
     if current_admin.view_financial_records?
       booking_pages << [ "收款记录", admins_payment_records_path, (controller_path if financial_navigation_kind == "payments") ]

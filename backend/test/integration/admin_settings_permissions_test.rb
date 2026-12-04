@@ -18,7 +18,7 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
     assert_select "#sidebar-menu li.dropdown" do |groups|
       navigation = groups.to_h { |group| [ group.at_css(".dropdown-toggle").text.strip, group.css(".dropdown-item").map { |a| a["href"] } ] }
       assert_equal %w[预约管理 医院管理 应用管理 运营管理 系统管理], navigation.keys
-      assert_equal [ admins_reservations_path, admins_reservation_statistics_path, admins_customers_path,
+      assert_equal [ admins_reservations_path, admins_reservation_statistics_path, admins_users_path,
         admins_payment_records_path, admins_refund_records_path ], navigation.fetch("预约管理")
       assert_equal [ admins_doctors_path, admins_departments_path, hospital.first ], navigation.fetch("医院管理")
       assert_equal [ admins_apps_path, edit_admins_user_sharing_path, admins_official_account_fans_path,
@@ -59,7 +59,7 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
   %w[operator customer_service].each do |role|
     test "#{role} has only personal appearance access across current and legacy settings routes" do
       admin = sign_in_role(role)
-      assert_select "#sidebar-menu a[href=?]", admins_customers_path, text: "用户列表"
+      assert_select "#sidebar-menu a[href=?]", admins_users_path, text: "用户列表"
       [ admins_payment_records_path, admins_refund_records_path ].each do |path|
         assert_select "#sidebar-menu a[href=?]", path, count: role == "operator" ? 1 : 0
       end

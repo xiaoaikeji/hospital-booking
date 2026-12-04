@@ -2,7 +2,7 @@
   <span class="avatar <%= local_assigns[:detail] ? "avatar-lg" : "avatar-md" %> bg-primary-lt rounded-circle flex-shrink-0 overflow-hidden" aria-hidden="true">
     <%= user.avatar_initial %>
     <% if user.avatar_url.present? %>
-      <%= tag.img src: user.avatar_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", class: "position-absolute top-0 start-0 w-100 h-100 object-cover rounded-circle", data: { customer_avatar: true } %>
+      <%= tag.img src: user.avatar_url, alt: "", loading: "lazy", referrerpolicy: "no-referrer", class: "position-absolute top-0 start-0 w-100 h-100 object-cover rounded-circle", data: { user_avatar: true } %>
     <% end %>
   </span>
   <div class="overflow-hidden fw-medium">

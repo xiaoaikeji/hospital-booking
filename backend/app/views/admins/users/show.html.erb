@@ -1,23 +1,23 @@
 <% content_for :title, "用户详情 · Booking 管理后台" %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "用户详情", icon: :users } do %>
-  <%= link_to admins_customers_path(@list_context), class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
+  <%= link_to admins_users_path(@list_context), class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
 <% end %>
 
 <section class="card mb-3">
   <div class="card-header justify-content-between gap-2">
-    <%= render "admins/shared/customer_identity", user: @customer, detail: true %>
-    <%= customer_status_badge(@customer.status) %>
+    <%= render "admins/shared/user_identity", user: @user, detail: true %>
+    <%= user_status_badge(@user.status) %>
   </div>
   <div class="card-body">
     <%= render "admins/shared/field_rows", columns: 3, fields: {
-          "用户编号" => @customer.user_no, "所属平台" => App::PROVIDERS[@customer.platform], "已验证手机号" => @customer.verified_mobile,
-          "最近登录" => admin_list_time(@customer.last_login_at, fallback: "尚未登录")
+          "用户编号" => @user.user_no, "所属平台" => App::PROVIDERS[@user.platform], "已验证手机号" => @user.verified_mobile,
+          "最近登录" => admin_list_time(@user.last_login_at, fallback: "尚未登录")
         } %>
   </div>
 </section>
 
-<section class="card mb-3" aria-labelledby="customer-patients-title">
-  <div class="card-header"><h2 class="card-title text-break" id="customer-patients-title">常用<%= patient_label %></h2></div>
+<section class="card mb-3" aria-labelledby="user-patients-title">
+  <div class="card-header"><h2 class="card-title text-break" id="user-patients-title">常用<%= patient_label %></h2></div>
   <% if @patients.empty? %>
     <%= render "admins/shared/list_empty", icon: :users, title: "暂无常用#{patient_label}" %>
   <% else %>
@@ -33,7 +33,7 @@
         <% @patients.each do |name, gender, age| %>
           <tr>
             <td class="px-2"><%= render "admins/shared/list_text", text: name %></td>
-            <td class="px-2"><%= customer_patient_gender_label(gender) %></td>
+            <td class="px-2"><%= user_patient_gender_label(gender) %></td>
             <td class="px-2 text-nowrap"><%= age %> 岁</td>
           </tr>
         <% end %>
@@ -42,12 +42,12 @@
   <% end %>
 </section>
 
-<% profile = @customer.login_profile %>
+<% profile = @user.login_profile %>
 <section class="card mb-3">
   <div class="card-header"><h2 class="card-title">首次登录资料</h2></div>
   <div class="card-body">
     <%= render "admins/shared/field_rows", columns: 3, fields: {
-          "首次地区" => customer_region(profile["region"], include_country: true), "设备型号" => profile["device_model"], "操作系统" => profile["operating_system"]
+          "首次地区" => user_region(profile["region"], include_country: true), "设备型号" => profile["device_model"], "操作系统" => profile["operating_system"]
         } %>
   </div>
 </section>
@@ -64,10 +64,10 @@
             <h3 class="h4 mb-0 text-break"><%= identity.app_name.presence || identity.appid %></h3>
             <span class="badge bg-secondary-lt"><%= App::PROVIDERS.fetch(identity.provider) %><%= App::TYPES.fetch(identity.app_type) %></span>
           </div>
-          <% fields = { "AppID" => identity.appid, "绑定状态" => customer_status_badge(identity.status) }
+          <% fields = { "AppID" => identity.appid, "绑定状态" => user_status_badge(identity.status) }
              if identity.app_type == "mini_program"
                fields.merge!("登录次数" => identity.sign_in_count, "最近登录" => admin_list_time(identity.last_sign_in_at),
-                             "首次入口场景" => customer_entry_scene(identity, with_code: true), "首次渠道参数" => identity.first_entry["channel_scene"])
+                             "首次入口场景" => user_entry_scene(identity, with_code: true), "首次渠道参数" => identity.first_entry["channel_scene"])
              end
              fields.merge!("OpenID" => identity.openid, "UnionID" => identity.unionid) if current_admin.super_admin? %>
           <%= render "admins/shared/field_rows", columns: 3, fields: fields %>
@@ -98,5 +98,5 @@
       </div>
     <% end %>
   </div>
-  <%= render "admins/shared/pagination", pagy: @history_pagy, url: ->(page) { admins_customer_path(@customer, @list_context.merge(history_page: page)) } %>
+  <%= render "admins/shared/pagination", pagy: @history_pagy, url: ->(page) { admins_user_path(@user, @list_context.merge(history_page: page)) } %>
 </section>

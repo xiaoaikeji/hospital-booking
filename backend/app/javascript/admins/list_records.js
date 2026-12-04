@@ -8,10 +8,10 @@ document.addEventListener("show.bs.tooltip", (event) => {
 });
 
 function hideUnavailableAvatar(image) {
-  if (image instanceof HTMLImageElement && image.hasAttribute("data-customer-avatar")) image.hidden = true;
+  if (image instanceof HTMLImageElement && image.hasAttribute("data-user-avatar")) image.hidden = true;
 }
 
 document.addEventListener("error", (event) => hideUnavailableAvatar(event.target), true);
-document.querySelectorAll("img[data-customer-avatar]").forEach((image) => {
+document.querySelectorAll("img[data-user-avatar]").forEach((image) => {
   if (image.complete && !image.naturalWidth) hideUnavailableAvatar(image);
 });
