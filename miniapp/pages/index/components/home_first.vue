@@ -1,10 +1,9 @@
 <script setup>
 import { computed } from 'vue'
-import { directoryDemoMode, homepageDoctors as doctors } from '@/store/booking-directory.js'
+import { bookingDiseases, directoryDemoMode, homepageDoctors as doctors } from '@/store/booking-directory.js'
 import { bookingMode } from '@/pages/booking/booking-mode.js'
 import { switchFromHomeCard } from '@/utils/guest-tab.js'
 import { openBooking } from '@/utils/booking-navigation.js'
-import { bookingDepartments } from '@/store/booking-directory.js'
 import { appName, bookingNotice, hospitalProfile, pageLinks } from '@/store/app-configuration.js'
 import { callHospital } from '@/utils/call-hospital.js'
 import { entries } from '../home-first-mock.js'
@@ -14,6 +13,7 @@ function openReminder(reminder) {
   uni.navigateTo({ url: '/pages/ucenter/appointment_detail?no=' + encodeURIComponent(reminder.order_no) })
 }
 const banners = computed(() => pageLinks.value.home_banner)
+const homeTitle = computed(() => hospitalProfile.value.company_name?.trim() || appName.value)
 const homePhone = computed(() => hospitalProfile.value.show_phone_on_homepage ? hospitalProfile.value.mobile : '')
 const homeNotices = computed(() => [
   { title: '医院公告', text: hospitalProfile.value.announcement },
@@ -25,6 +25,12 @@ const capsule = uni.getMenuButtonBoundingClientRect()
 const hasCapsule = capsule.height > 0 && capsule.top >= statusBarHeight
 const navigationHeight = hasCapsule ? capsule.height + 2 * (capsule.top - statusBarHeight) : 44
 const titleSpace = hasCapsule ? capsule.left - 4 : windowWidth - 88
+
+function openDisease(disease) {
+  openBooking('schedule', directoryDemoMode
+    ? { clinic: disease.id }
+    : { department_id: disease.parent_id, disease_id: disease.id })
+}
 
 function openEntry(entry) {
   if (entry.id === 'registration') {
@@ -40,7 +46,7 @@ function openEntry(entry) {
   <view class="home-page">
     <view class="home-navigation" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="navigation-row" :style="{ height: navigationHeight + 'px', width: titleSpace + 'px' }">
-        <text class="navigation-title">{{ appName }}</text>
+        <text class="navigation-title">{{ homeTitle }}</text>
       </view>
     </view>
     <view class="home-content">
@@ -86,14 +92,14 @@ function openEntry(entry) {
         <text>联系电话</text><text class="phone-number">{{ homePhone }}</text>
       </button>
 
-      <view v-if="bookingDepartments.length" class="clinics-section">
-        <text class="section-title">科室</text>
+      <view v-if="bookingDiseases.length" class="clinics-section">
+        <text class="section-title">专病门诊</text>
         <view class="clinic-grid">
-          <view v-for="clinic in bookingDepartments" :key="clinic.id" class="clinic-item"
-            aria-role="link" :aria-label="clinic.name" @tap="openBooking('schedule', { department_id: clinic.id })">
-            <image v-if="clinic.image_url" class="clinic-icon" :src="clinic.image_url" mode="aspectFit" />
-            <text v-else class="clinic-icon clinic-initial">{{ clinic.icon || Array.from(clinic.name)[0] }}</text>
-            <text class="clinic-name">{{ clinic.name }}</text>
+          <view v-for="disease in bookingDiseases" :key="disease.id" class="clinic-item"
+            aria-role="link" :aria-label="disease.name" @tap="openDisease(disease)">
+            <image v-if="disease.image_url" class="clinic-icon" :src="disease.image_url" mode="aspectFit" />
+            <text v-else class="clinic-icon clinic-initial">{{ disease.icon || Array.from(disease.name)[0] }}</text>
+            <text class="clinic-name">{{ disease.name }}</text>
           </view>
         </view>
       </view>

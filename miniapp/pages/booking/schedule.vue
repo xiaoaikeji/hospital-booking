@@ -26,12 +26,14 @@ const title = computed(() => departmentId.value ? department.value?.name || '科
 const visibleDoctors = computed(() => {
   if (!ready.value) return []
   if (fromDemo.value) return scheduledDoctors.value
-  return department.value ? scheduledDoctors.value.filter(doctor => doctor.department_ids.includes(departmentId.value) &&
-    (!diseaseId.value || doctor.disease_ids?.includes(diseaseId.value))) : []
+  if (!department.value || diseaseIndex.value < 0) return []
+  return scheduledDoctors.value.filter(doctor => doctor.department_ids.includes(departmentId.value) &&
+    (!diseaseId.value || doctor.disease_ids?.includes(diseaseId.value)))
 })
 
 onLoad(async options => {
   departmentId.value = options.department_id || ''
+  diseaseId.value = options.disease_id || ''
   if (!await canOpenBooking('schedule', options)) return
   clinic.value = clinics.find(item => item.icon === options.clinic)
   refresh()

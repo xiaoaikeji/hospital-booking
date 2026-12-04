@@ -1,13 +1,15 @@
 import { computed } from 'vue'
 import { bookingDirectory } from './app-configuration.js'
 import { demoMode } from './session.js'
+import { clinics } from '@/mock/clinics.js'
 import { doctors as demoDoctors, findDoctor as findDemoDoctor } from '@/mock/doctors.js'
 import { API_ORIGIN } from '@/request/http.js'
 
 const demoDepartments = [{ id: '', name: '耳鼻喉科', depth: 0 }]
+const demoDiseases = clinics.map(({ name, icon }) => ({ id: icon, name, image_url: '/static/home/' + icon + '.svg' }))
 export const directoryDemoMode = demoMode || !API_ORIGIN
 export const bookingDepartments = computed(() => directoryDemoMode ? demoDepartments : bookingDirectory.value.departments.filter(entry => entry.depth === 0))
-export const bookingDiseases = computed(() => bookingDirectory.value.departments.filter(entry => entry.depth === 1))
+export const bookingDiseases = computed(() => directoryDemoMode ? demoDiseases : bookingDirectory.value.departments.filter(entry => entry.depth === 1))
 
 const departmentNames = computed(() => new Map(bookingDirectory.value.departments.map(department => [department.id, department.name])))
 
