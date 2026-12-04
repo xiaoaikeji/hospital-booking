@@ -85,8 +85,10 @@ module Api
       end
 
       def check_payment
-        payment_service.reconcile!
-        render json: detail(@appointment)
+        checked = payment_service.reconcile!
+        result = detail(@appointment)
+        result.merge!(payment_checking: true, can_pay: false) if !checked && @appointment.pending_payment?
+        render json: result
       end
 
       def cancel

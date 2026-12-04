@@ -8,18 +8,19 @@ module Admins::OfficialAccountMenusHelper
   def menu_differences(submitted, observed, parent = [])
     changes = []
     [ submitted.size, observed.size ].max.times do |index|
-      before = submitted[index]
-      after = observed[index]
+      before = submitted.fetch(index, {})
+      after = observed.fetch(index, {})
       next if before == after
 
       path = parent + [index + 1]
       position = path.join(" / ")
-      if before.nil? || after.nil?
-        changes << [position, "菜单项", before&.fetch("name"), after&.fetch("name")]
-        next
+      keys = before.keys | after.keys
+      if before.empty? || after.empty?
+        changes << [position, "菜单项", before["name"], after["name"]]
+        keys -= ["name"]
       end
 
-      ((before.keys | after.keys) - ["sub_button"]).each do |key|
+      (keys - ["sub_button"]).each do |key|
         next if before[key] == after[key]
         changes << [position, MENU_FIELD_LABELS.fetch(key, key), before[key], after[key]]
       end

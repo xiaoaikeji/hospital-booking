@@ -53,7 +53,6 @@ module Api
         @identity = session_credential.identity(lock: lock)
         raise MiniProgramSession::Expired unless @identity
         @user = @identity.user
-        @user.lock! if lock
         MiniProgramLogin.check_account!(@identity, @user)
       end
 

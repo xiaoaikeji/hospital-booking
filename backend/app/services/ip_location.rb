@@ -19,15 +19,17 @@ module IpLocation
     nil
   end
 
-  def self.from_request(request)
+  def self.client_address(request)
     peer = request.get_header("REMOTE_ADDR")
     return if peer.blank?
     proxies = Rails.application.config.action_dispatch.trusted_proxies.presence || ActionDispatch::RemoteIp::TRUSTED_PROXIES
     # A direct client cannot select its own location by supplying forwarding headers.
-    public_address(proxies.any? { |range| range === peer } ? request.remote_ip : peer)
+    proxies.any? { |range| range === peer } ? request.remote_ip : peer
   rescue ActionDispatch::RemoteIp::IpSpoofAttackError, IPAddr::Error
     nil
   end
+
+  def self.from_request(request) = public_address(client_address(request))
 
   def self.lookup(ip, settings: MapSettings.new)
     address = public_address(ip)

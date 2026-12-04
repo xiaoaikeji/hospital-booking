@@ -7,7 +7,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Rails-8.1-CC342D" alt="Rails 8.1">
-  <img src="https://img.shields.io/badge/Tabler-1.7-066FD1" alt="Tabler 1.7">
+  <img src="https://img.shields.io/badge/Tabler-1.8.0-066FD1" alt="Tabler 1.8.0">
   <img src="https://img.shields.io/badge/uni--app-Vue_3-317859" alt="uni-app · Vue 3">
 </p>
 

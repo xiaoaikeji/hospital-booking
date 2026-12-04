@@ -1,6 +1,8 @@
 require "test_helper"
+require_relative "../support/poster_files"
 
 class MediaUploadTest < ActiveSupport::TestCase
+  include PosterFiles
   def file(name: "底图.PNG", type: "image/png", bytes: File.binread(file_fixture("storage.png")))
     temporary = Tempfile.new("media-upload")
     temporary.binmode
@@ -37,6 +39,21 @@ class MediaUploadTest < ActiveSupport::TestCase
     assert_raises(MediaUpload::Invalid) { MediaUpload.new(nil, as: :poster_background).validate! }
     assert_equal "image/png", MediaUpload.new(file(type: "application/octet-stream"), as: :reply_card_cover).validate!.content_type
     assert_match(/\A\d{10}[0-9a-f]{6}\.png\z/, MediaUpload.new(file, as: :reply_card_cover).validate!.filename)
+  end
+
+  test "avatar and hospital photos are oriented and stripped before storage" do
+    [ :user_avatar, :hospital_image ].each do |purpose|
+      input = poster_file(width: 120, height: 80, orientation: 6)
+      assert_includes input.tempfile.read, "Exif\0\0".b
+      input.tempfile.rewind
+      blob = MediaUpload.new(input, as: purpose).create_blob!
+      bytes = blob.download
+      assert_equal "image/jpeg", blob.content_type
+      assert_equal bytes.bytesize, blob.byte_size
+      assert_equal Digest::MD5.base64digest(bytes), blob.checksum
+      assert_not_includes bytes, "Exif\0\0".b
+      blob.open { |photo| assert_equal [ 80, 120 ], MiniMagick::Image.new(photo.path).dimensions }
+    end
   end
 
   test "upload and business failures clean up new blobs" do

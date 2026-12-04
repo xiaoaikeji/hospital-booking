@@ -89,6 +89,22 @@ function nicknameReviewed({ detail }) {
   }
 }
 
+async function finishLogout() {
+  try {
+    await signOut()
+  } catch (error) {
+    if (error.code === 'logout_storage_failed') {
+      uni.showModal({
+        title: '退出尚未完成', content: error.message, confirmText: '重试',
+        success: ({ confirm }) => { if (confirm) finishLogout() },
+      })
+      return
+    }
+    uni.showToast({ title: '本机已退出，服务器注销待重试', icon: 'none' })
+  }
+  uni.switchTab({ url: '/pages/index/index' })
+}
+
 function confirmLogout() {
   uni.showModal({
     title: '温馨提示',
@@ -98,9 +114,7 @@ function confirmLogout() {
     confirmText: '确定',
     confirmColor: '#63a9d9',
     success: ({ confirm }) => {
-      if (!confirm) return
-      signOut().catch(() => uni.showToast({ title: '已退出，将在联网后补办注销', icon: 'none' }))
-      uni.switchTab({ url: '/pages/index/index' })
+      if (confirm) finishLogout()
     },
   })
 }

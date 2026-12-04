@@ -9,6 +9,12 @@
 
 # Ignore all environment files.
 /.env*
+/config/database.yml
+/config/application.yml
+/config/code_templates.yml
+/config/deploy/*.local.*
+/public/uploads/
+/public/tmp/
 
 # Ignore all default key files.
 /config/master.key

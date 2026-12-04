@@ -53,7 +53,7 @@ class OperationLogDetails
       AppointmentSettings::INVALID_CONSULTATION, AppointmentSettings::INVALID_REMINDER, AppointmentSettings::FAILURE, "请选择是否验证账号手机号和启用晚班" ] },
     "appointment.export" => { "filter_types" => %w[q period date_type date_range created_date_range status refund_status department_id doctor_id source_appid visibility booking_time],
       "date_type" => %w[visit created both], "export_count" => COUNT,
-      "selection" => Admins::ExportSelection::MODES.keys, "reason" => [ Admins::ExportSelection::INVALID ] },
+      "selection" => Admins::ExportSelection::MODES.keys, "reason" => [ Admins::ExportSelection::INVALID, ReservationExport::LIMIT_MESSAGE ] },
     "appointment.remove" => { "order_no" => DECIMAL_ID, "closed_refunds" => :ids, "settlement_note" => /\A.{1,500}\z/m },
     "appointment.complete" => { "order_no" => DECIMAL_ID },
     "appointment.refund_request" => BOOKING_REFUND,

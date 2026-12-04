@@ -31,6 +31,7 @@ class Admin < ApplicationRecord
   validates :role, inclusion: { in: ROLES.keys }
   validates :enabled, inclusion: { in: [ true, false ] }
   validates :password, length: { in: 6..128 }, confirmation: true, allow_blank: true
+  before_update :invalidate_sessions, if: -> { will_save_change_to_enabled?(to: false) }
   validate :ensure_explicit_password, on: :create, if: :explicit_password_required?
   validate :ensure_secure_super_admin_update, on: :update, if: :production_super_admin?
   validate :retain_enabled_super_admin, on: :update
@@ -41,6 +42,11 @@ class Admin < ApplicationRecord
   def display_name = name.presence || username
   def role_name = ROLES.fetch(role)
   def active_for_authentication? = super && enabled?
+
+  # Devise uses this value for both session and remember-me cookies.
+  def authenticatable_salt
+    session_version.zero? ? super : "#{super}:#{session_version}"
+  end
 
   def managed_revision
     Digest::SHA256.hexdigest([ id, username, name, role, enabled, authenticatable_salt ].to_json)
@@ -83,6 +89,10 @@ class Admin < ApplicationRecord
   end
 
   private
+
+  def invalidate_sessions
+    self.session_version += 1
+  end
 
   def production_super_admin?
     Rails.env.production? && super_admin?

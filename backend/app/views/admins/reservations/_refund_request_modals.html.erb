@@ -26,7 +26,8 @@
                 <%= form.label :amount, "退差价金额", class: "form-label required", for: "difference-amount" %>
                 <div class="input-group">
                   <%= form.number_field :amount, id: "difference-amount", class: "form-control", min: "0.01", step: "0.01",
-                    max: remaining, required: true, aria: { describedby: "refund-available" } %>
+                    max: remaining, required: true, data: { amount_format: Appointments::Refunds::DIFFERENCE_AMOUNT_FORMAT.source },
+                    aria: { describedby: "refund-available" } %>
                   <span class="input-group-text">元</span>
                 </div>
                 <p id="refund-available" class="form-hint mb-0">当前可退 <%= remaining %> 元</p>

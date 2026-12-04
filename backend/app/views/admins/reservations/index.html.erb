@@ -72,5 +72,5 @@
 <% if exportable %>
   <%= render "admins/shared/export_selection_modal", modal_id: "reservation-export", form_id: export_form_id,
         title: "导出预约名单", url: export_admins_reservations_path, filters: @filters.merge(list_page_params),
-        count: @pagy.count, unit: "笔预约" %>
+        count: @pagy.count, unit: "笔预约", limit_message: (ReservationExport::LIMIT_MESSAGE if @pagy.count > ReservationExport::MAX_ROWS) %>
 <% end %>

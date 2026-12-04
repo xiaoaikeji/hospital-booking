@@ -1,6 +1,5 @@
 module Api
   class WechatOfficialAccountMessagesController < ActionController::API
-    MAX_BODY = 128.kilobytes
     before_action :load_account
     rescue_from Wechat::MessageCrypto::Invalid, with: -> { head :forbidden }
     rescue_from Nokogiri::XML::SyntaxError, with: -> { head :bad_request }
@@ -20,8 +19,7 @@ module Api
     end
 
     def create
-      body = request.body.read(MAX_BODY + 1).to_s
-      return head :payload_too_large if body.bytesize > MAX_BODY
+      body = request.raw_post
 
       envelope = parse_xml(body)
       message = parse_xml(decrypt(envelope["Encrypt"]))

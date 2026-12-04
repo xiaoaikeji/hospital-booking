@@ -116,8 +116,8 @@ class OfficialAccountMenusTest < ActionDispatch::IntegrationTest
     submitted = { name: "就医", sub_button: [{ name: "预约", type: "view", url: "https://example.test/old" }] }
     observed = { name: "就医", sub_button: [{ name: "挂号", type: "view", url: "https://example.test/new" },
       { name: "指南", type: "view", url: "https://example.test/guide" }] }
-    OfficialAccountMenu.create!(app: @a, pending_buttons: [submitted, { name: "旧菜单", type: "click", key: "old" }],
-      observed_buttons: [observed])
+    removed = { name: "旧菜单", sub_button: [{ name: "旧入口", type: "click", key: "old" }] }
+    OfficialAccountMenu.create!(app: @a, pending_buttons: [submitted, removed], observed_buttons: [observed])
     get admins_official_account_menus_path(app_id: @a.id)
     assert_response :success
     rows = css_select("table[aria-label='按菜单位置核对差异'] tbody tr").map { |row| row.css("td, th").map(&:text) }
@@ -125,6 +125,9 @@ class OfficialAccountMenusTest < ActionDispatch::IntegrationTest
     assert_includes rows, ["1 / 1", "跳转地址", "https://example.test/old", "https://example.test/new"]
     assert_includes rows, ["1 / 2", "菜单项", "无", "指南"]
     assert_includes rows, ["2", "菜单项", "旧菜单", "无"]
+    assert_includes rows, ["2 / 1", "菜单项", "旧入口", "无"]
+    assert_includes rows, ["2 / 1", "回复标识", "old", "无"]
+    assert_includes rows, ["1 / 2", "跳转地址", "无", "https://example.test/guide"]
     assert_equal "旧菜单", JSON.parse(css_select("#submitted-menu-json").sole.text).last.fetch("name")
     assert_equal "指南", JSON.parse(css_select("#observed-menu-json").sole.text).first.fetch("sub_button").last.fetch("name")
   end

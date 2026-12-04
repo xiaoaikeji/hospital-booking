@@ -25,7 +25,16 @@
   const confirm = dialog.querySelector("[data-refund-submit]");
   let draft;
   let reviewed;
+  let confirmedForm;
   let submitting = false;
+
+  function setSubmitting(busy) {
+    submitting = busy;
+    if (busy) dialog.setAttribute("aria-busy", "true");
+    else dialog.removeAttribute("aria-busy");
+    dialog.querySelectorAll("button").forEach(button => { button.disabled = busy; });
+    if (draft) draft.elements.namedItem("refund[confirmed_available]").disabled = !busy;
+  }
 
   function refundDetails(form) {
     return {
@@ -38,17 +47,33 @@
   dialog.addEventListener("show.bs.modal", () => {
     draft.closest(".modal").inert = true;
   });
+  dialog.addEventListener("hide.bs.modal", (event) => {
+    if (submitting) event.preventDefault();
+  });
   dialog.addEventListener("hidden.bs.modal", () => {
     draft.closest(".modal").inert = false;
     reviewed = null;
   });
 
   document.querySelectorAll("form[data-refund-draft]").forEach((form) => {
+    const amount = form.querySelector("[data-amount-format]");
+    const format = amount && new RegExp(`^(?:${amount.dataset.amountFormat})$`);
+    function validateAmount() {
+      if (!amount) return true;
+      const invalid = amount.value && !format.test(amount.value);
+      amount.setCustomValidity(invalid ? "请输入整数或最多两位小数的金额，例如 0.50。" : "");
+      return amount.reportValidity();
+    }
+    amount?.addEventListener("input", () => amount.setCustomValidity(""));
     form.addEventListener("submit", (event) => {
-      if (submitting && draft === form) return;
+      if (confirmedForm === form) {
+        confirmedForm = null;
+        setSubmitting(true);
+        return;
+      }
 
       event.preventDefault();
-      if (reviewed) return;
+      if (submitting || reviewed || !validateAmount()) return;
       const details = refundDetails(form);
       if (!details.reason) {
         const reason = form.elements.namedItem("refund[reason]");
@@ -80,15 +105,12 @@
       return;
     }
 
-    submitting = true;
-    confirm.disabled = true;
-    draft.elements.namedItem("refund[confirmed_available]").disabled = false;
+    confirmedForm = draft;
     draft.requestSubmit();
+    confirmedForm = null;
   });
 
   window.addEventListener("pageshow", () => {
-    submitting = false;
-    confirm.disabled = false;
-    if (draft) draft.elements.namedItem("refund[confirmed_available]").disabled = true;
+    setSubmitting(false);
   });
 })();

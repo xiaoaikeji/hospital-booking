@@ -1,7 +1,17 @@
 require "caxlsx"
 
 class ReservationExport
+  MAX_ROWS = 1000
+  LIMIT_MESSAGE = "每次最多导出 #{MAX_ROWS} 笔预约，请缩小筛选范围或勾选本页记录。"
+  class TooLarge < StandardError; end
+
+  COLUMNS = %i[id order_no daily_number appointment_date slot_label doctor_name booked_department_id
+               booked_parent_name department_name patient_name patient_age patient_mobile remark status].freeze
+
   def self.build(records)
+    records = records.first(MAX_ROWS + 1)
+    raise TooLarge, LIMIT_MESSAGE if records.size > MAX_ROWS
+
     package = Axlsx::Package.new
     count = 0
     package.workbook.add_worksheet(name: "预约名单", escape_formulas: true) do |sheet|

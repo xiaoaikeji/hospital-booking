@@ -114,6 +114,27 @@ class AdminManagementTest < ActionDispatch::IntegrationTest
     assert_equal "failed", Log.where(action: "admin.sign_in").last.status
   end
 
+  test "reactivating an account still requires fresh login on its remembered device" do
+    admin = Admin.create!(username: "remembered", role: "operator")
+    credentials = { admin: { username: admin.username, password: Admin::DEFAULT_PASSWORD, remember_me: "1" } }
+    post admin_session_path, params: credentials
+    assert_redirected_to admins_root_path
+    get admins_root_path
+    assert_response :success
+    old_cookie = Admin.serialize_into_cookie(admin.reload)
+    assert_equal admin, Admin.serialize_from_cookie(*old_cookie)
+
+    admin.update!(enabled: false)
+    admin.update!(enabled: true)
+    get admins_root_path
+    assert_redirected_to new_admin_session_path
+    assert_nil Admin.serialize_from_cookie(*old_cookie)
+    post admin_session_path, params: credentials
+    assert_redirected_to admins_root_path
+    get admins_root_path
+    assert_response :success
+  end
+
   test "own password change requires the old password and cannot change role" do
     admin = Admin.create!(username: "operator", role: "operator")
     login(admin)

@@ -155,6 +155,10 @@ class MiniProgramLoginTest < ActionDispatch::IntegrationTest
       post api_mini_program_session_path(@a.appid), params: { code: "fixture" }, as: :json
       assert_response :forbidden
       row.update!(status: "active")
+      get api_mini_program_me_path(@a.appid), headers: bearer(a)
+      assert_response :unauthorized
+      a = login(@a)
+      me(@a, a)
     end
     @a.update!(status: "disabled")
     get api_mini_program_me_path(@a.appid), headers: bearer(a)
@@ -328,7 +332,7 @@ class MiniProgramLoginTest < ActionDispatch::IntegrationTest
       get user.avatar_url
       assert_response :success
       assert_equal "image/png", response.media_type
-      assert_equal File.binread(file_fixture("storage.png")), response.body.b
+      assert_equal user.avatar.blob.download, response.body.b
       if old_path
         refute_equal old_path, user.avatar_url
         get old_path

@@ -1,6 +1,10 @@
 module Admins
   class SessionsController < Devise::SessionsController
     layout "admin_auth"
+    rate_limit to: 120, within: 1.minute, name: "source", only: :create,
+      by: -> { IpLocation.client_address(request) }, with: :login_throttled
+    rate_limit to: 12, within: 1.minute, name: "account-source", only: :create,
+      by: :login_bucket, with: :login_throttled
 
     def create
       super do |admin|
@@ -17,5 +21,19 @@ module Admins
 
     def after_sign_in_path_for(_resource) = admins_root_path
     def after_sign_out_path_for(_resource) = new_admin_session_path
+
+    private
+
+    def login_bucket
+      username = sign_in_params[:username].to_s.strip.downcase
+      "#{IpLocation.client_address(request)}:#{Digest::SHA256.hexdigest(username)}"
+    end
+
+    def login_throttled
+      self.resource = resource_class.new
+      flash.now[:alert] = "登录请求过于频繁，请在一分钟后重试"
+      response.set_header("Retry-After", "60")
+      render :new, status: :too_many_requests
+    end
   end
 end

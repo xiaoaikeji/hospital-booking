@@ -95,6 +95,45 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "slot_closed", response.parsed_body.fetch("code")
   end
 
+  test "patient payment polls share in-flight checks and allow background confirmation during the cooldown" do
+    order = book!
+    stub_checkout(order)
+    post_checkout(order)
+    checks = 0
+    stub_query(order) do
+      checks += 1
+      if checks == 1
+        nested = open_session
+        nested.post "#{patient_path(order)}/check_payment", headers: @headers, as: :json
+        assert_equal 200, nested.response.status
+        assert_equal [true, false], nested.response.parsed_body.values_at("payment_checking", "can_pay")
+        payment_result(order, "NOTPAY")
+      elsif checks == 2
+        payment_result(order, "NOTPAY")
+      else
+        payment_result(order)
+      end
+    end
+
+    post "#{patient_path(order)}/check_payment", headers: @headers, as: :json
+    assert_response :ok
+    assert_equal [false, true], response.parsed_body.values_at("payment_checking", "can_pay")
+    post "#{patient_path(order)}/check_payment", headers: @headers, as: :json
+    assert_equal [true, false], response.parsed_body.values_at("payment_checking", "can_pay")
+    assert_equal 1, checks
+    assert_equal "NOTPAY", order.reload.payment_data["trade_state"]
+
+    travel 4.seconds
+    post "#{patient_path(order)}/check_payment", headers: @headers, as: :json
+    assert_equal [false, true], response.parsed_body.values_at("payment_checking", "can_pay")
+    assert_equal 2, checks
+    Appointments::ReconcileWorker.new.perform(order.id)
+    post "#{patient_path(order)}/check_payment", headers: @headers, as: :json
+    assert_equal ["confirmed", "paid", false], response.parsed_body.values_at("status", "payment_status", "payment_checking")
+    assert_equal 3, checks
+    assert_equal 1, order_logs(order, "payment_confirmed").count
+  end
+
   test "a signed payment delivered while staff is closing keeps the booking and offers a hospital return" do
     order = book!
     stub_checkout(order)
@@ -420,6 +459,9 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal [ "cancel_requested", "requested", 0, 1 ], [ order.reload.status, order.refund_status, remaining(order), order.refund_items.size ]
 
     sign_in @operator
+    get admins_reservation_path(order.order_no)
+    assert_select "#refund-1-approval", text: /本次退款 20 元/
+    assert_select "#refund-1-approval button", text: "确认退款 ¥20"
     review(order, 1, "reject", "虚构审核：患者希望保留原号")
     get patient_path(order), headers: @headers, as: :json
     assert_equal "confirmed", response.parsed_body.fetch("status")

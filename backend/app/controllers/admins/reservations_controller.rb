@@ -43,7 +43,8 @@ module Admins
         "visit"
       end
       details = { filter_types: @filters.keys.map(&:to_s), date_type: date_type, selection: export_mode }.compact
-      records = export_selection(ReservationTimeFilter.new(filtered_appointments).matching(@filters[:booking_time]))
+      scope = ReservationTimeFilter.new(filtered_appointments).matching(@filters[:booking_time])
+      records = export_selection(scope.select(*ReservationExport::COLUMNS), max_selected: ReservationExport::MAX_ROWS)
       unless records
         Log.record!(**audit, status: "failed", details: details.merge(reason: ExportSelection::INVALID))
         return redirect_to admins_reservations_path(@filters.merge(list_page_params)), alert: ExportSelection::INVALID, status: :see_other
@@ -51,6 +52,9 @@ module Admins
 
       begin
         file, count = ReservationExport.build(records)
+      rescue ReservationExport::TooLarge => error
+        Log.record!(**audit, status: "failed", details: details.merge(reason: error.message))
+        return redirect_to admins_reservations_path(@filters.merge(list_page_params)), alert: error.message, status: :see_other
       rescue StandardError
         Log.record!(**audit, status: "failed", details: details)
         return redirect_to admins_reservations_path(@filters), alert: "名单导出失败，请重试", status: :see_other

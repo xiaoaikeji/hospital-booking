@@ -48,7 +48,7 @@ class Payments
 
   def checkout(payment_no, ...)
     number!(payment_no)
-    CheckoutLock.synchronize(payment_no) { checkout_locked(payment_no, ...) }
+    OrderLock.try_synchronize(:checkout, payment_no) { checkout_locked(payment_no, ...) } || raise(CheckoutInFlight)
   end
 
   # Commit the first request parameters before contacting WeChat. A missing attempt

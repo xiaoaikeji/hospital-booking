@@ -463,7 +463,7 @@ async function handleBookingError(error) {
         </checkbox-group>
         <view class="symptoms">症状描述<text v-if="bookingSymptomsRequired" class="required">*</text>
           <view v-if="picking || choosingPatient" class="description">{{ symptoms }}</view>
-          <textarea v-else v-model="symptoms" :disabled="formLocked" class="description" placeholder="请输入" aria-label="症状描述" :maxlength="-1" />
+          <textarea v-else v-model="symptoms" :disabled="formLocked" class="description" placeholder="请输入，最多 500 字" aria-label="症状描述" :maxlength="500" />
         </view>
       </view>
       <view v-if="demoMode" class="demo-note">本地模拟预约，请使用虚构就诊资料</view>

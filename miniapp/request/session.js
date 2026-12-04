@@ -12,6 +12,7 @@ export function createSessionClient({ saved, save, send, loginCode, changed, dev
   }
   let current = saved?.token ? credential(saved) : null
   let pendingSessionDirty = false
+  let logoutWritePending = false
   const revocations = new Set(Array.isArray(saved?.revocations) ? saved.revocations : [])
   const revoking = new Map()
   let generation = 0
@@ -44,6 +45,7 @@ export function createSessionClient({ saved, save, send, loginCode, changed, dev
   // One write records both the guest state and the DELETE still owed to the server.
   function persist() {
     save(revocations.size ? { ...current, revocations: [...revocations] } : current)
+    logoutWritePending = false
   }
 
   function revoke(token) {
@@ -51,18 +53,30 @@ export function createSessionClient({ saved, save, send, loginCode, changed, dev
     // Only the backend's 204 confirms revocation; gateway 200 maintenance pages must retain the receipt.
     const operation = send('session', { method: 'DELETE', token, expectedStatus: 204 }).then(() => {
       revocations.delete(token)
-      persist()
+      // If only the saved receipt remains, replaying its confirmed DELETE after restart is harmless.
+      try { persist() } catch { /* retryRevocations separately checks for any retained login credential. */ }
     }).finally(() => { revoking.delete(token) })
     revoking.set(token, operation)
     return operation
   }
 
   async function retryRevocations() {
-    await Promise.all([...revocations].map(async token => {
-      // Reconnection can arrive before a disconnected request has reported its failure.
-      if (revoking.has(token)) await revoking.get(token).catch(() => {})
-      if (revocations.has(token)) await revoke(token)
-    }))
+    try {
+      await Promise.all([...revocations].map(async token => {
+        // Reconnection can arrive before a disconnected request has reported its failure.
+        if (revoking.has(token)) await revoking.get(token).catch(() => {})
+        if (revocations.has(token)) await revoke(token)
+      }))
+    } finally {
+      if (logoutWritePending && !current) {
+        clearStoredCredential()
+        if (logoutWritePending) {
+          const error = sessionError('本机登录凭据尚未清除，请重试退出')
+          error.code = 'logout_storage_failed'
+          throw error
+        }
+      }
+    }
   }
 
   function exchange(entry) {
@@ -160,12 +174,30 @@ export function createSessionClient({ saved, save, send, loginCode, changed, dev
     return sendCurrent(renewed)
   }
 
+  function clearStoredCredential() {
+    try {
+      persist()
+    } catch {
+      // When the device is full, freeing the credential can still succeed.
+      try {
+        save(null)
+        logoutWritePending = false
+      } catch {
+        logoutWritePending = true
+        return
+      }
+      if (revocations.size) {
+        try { persist() } catch { /* Keep the receipt in memory until reconnection. */ }
+      }
+    }
+  }
+
   function clearLocalSession(reason) {
     generation += 1
     current = null
     pending = null
     pendingSessionDirty = false
-    try { persist() } catch { /* Keep the device signed out in memory if storage is unavailable. */ }
+    clearStoredCredential()
     changed(false, reason)
   }
 

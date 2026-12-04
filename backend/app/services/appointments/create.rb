@@ -1,6 +1,7 @@
 module Appointments
   class Create
     DAILY_LIMIT = 6
+    REMARK_LIMIT = 500
     KEY_FORMAT = /\A[\w-]{16,64}\z/
     MESSAGES = {
       invalid_request: "请重新确认预约资料",
@@ -11,6 +12,7 @@ module Appointments
       slot_closed: "该时段已截止，请重新选择",
       slot_full: "该时段已约满，请重新选择",
       symptoms_required: "请填写症状描述",
+      symptoms_too_long: "症状描述最多 #{REMARK_LIMIT} 字",
       phone_required: "请先验证账号手机号",
       invalid_contact: "请输入有效的本次联系电话",
       daily_limit: "当天预约已达上限（6 笔）",
@@ -67,6 +69,7 @@ module Appointments
       reject!(:invalid_patient) unless profile.valid?
       settings = AppointmentSettings.new(lock: "FOR SHARE")
       remark = @input["remark"].to_s.strip.presence
+      reject!(:symptoms_too_long) if remark && remark.length > REMARK_LIMIT
       contact = @input["patient_mobile"].to_s.strip.delete(" -")
       hospital = HospitalProfile.new.public_values.slice("company_name", "address", *HospitalProfile::COORDINATE_FIELDS.keys)
       calendar = ScheduleCalendar.new([ doctor.id ], @date..@date, settings: settings)

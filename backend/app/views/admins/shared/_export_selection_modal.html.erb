@@ -14,11 +14,12 @@
         <% end %>
         <%= yield form if block_given? %>
         <p class="text-secondary mb-0">当前筛选共 <%= count %> <%= unit %><span aria-hidden="true"> · </span>本页已选 <span data-export-selected-count>0</span> <%= unit %></p>
+        <% if local_assigns[:limit_message] %><p class="form-hint mb-0"><%= limit_message %></p><% end %>
       </div>
       <div class="modal-footer">
         <div class="btn-list justify-content-end">
           <button type="button" class="btn" data-bs-dismiss="modal"><%= render "layouts/admins/icon", name: :close %>取消</button>
-          <%= form.button type: :submit, name: :export_scope, value: "all", class: "btn btn-outline-secondary text-nowrap" do %>
+          <%= form.button type: :submit, name: :export_scope, value: "all", disabled: local_assigns[:limit_message].present?, class: "btn btn-outline-secondary text-nowrap" do %>
             <%= render "layouts/admins/icon", name: :export %>按当前筛选导出全部
           <% end %>
           <%= form.button type: :submit, name: :export_scope, value: "selected", class: "btn btn-primary text-nowrap", disabled: true, data: { export_selected: true } do %>

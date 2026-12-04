@@ -6,6 +6,7 @@ class User < ApplicationRecord
   attr_readonly :platform, :user_no
   validates :platform, inclusion: { in: App::PROVIDERS.keys }
   before_validation :generate_user_number, on: :create
+  before_update :invalidate_previous_sessions, if: -> { will_save_change_to_status?(from: "disabled", to: "active") }
 
   def display_name
     nickname.presence || "#{App::PROVIDERS[platform]}用户#{id}"
@@ -49,6 +50,10 @@ class User < ApplicationRecord
   end
 
   private
+
+  def invalidate_previous_sessions
+    self.session_version += 1
+  end
 
   def generate_user_number
     self.user_no ||= SecureRandom.random_number(10_000_000..99_999_999).to_s

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -57,6 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_130000) do
     t.integer "sign_in_count", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "username", limit: 100, null: false
+    t.integer "session_version", default: 0, null: false
     t.index ["username"], name: "index_admins_on_username", unique: true
     t.check_constraint "jsonb_typeof(appearance_overrides) = 'object'::text", name: "admin_appearance_object_required"
     t.check_constraint "role::text = ANY (ARRAY['super_admin'::character varying, 'operator'::character varying, 'customer_service'::character varying]::text[])", name: "admins_role_allowed"
@@ -584,6 +585,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_130000) do
     t.string "status", default: "active", null: false
     t.datetime "updated_at", null: false
     t.string "user_no", limit: 8, null: false
+    t.integer "session_version", default: 0, null: false
     t.index ["id"], name: "users_pending_ip_location", where: "((login_profile ? 'first_ip'::text) AND (NOT (login_profile ? 'region'::text)))"
     t.index ["user_no"], name: "index_users_on_user_no", unique: true
     t.check_constraint "(platform::text = ANY (ARRAY['wechat'::character varying, 'douyin'::character varying]::text[])) AND (status::text = ANY (ARRAY['active'::character varying, 'disabled'::character varying]::text[])) AND user_no::text ~ '^[1-9][0-9]{7}$'::text", name: "valid_terminal_user"

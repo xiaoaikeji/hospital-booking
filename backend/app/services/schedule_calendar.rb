@@ -8,9 +8,9 @@ class ScheduleCalendar
     @dates = dates
     @night_enabled = night_enabled
     @settings = settings
-    rules = Schedule.active.where(doctor_id: doctor_ids, start_date: ..dates.last)
+    @rules = Schedule.active.where(doctor_id: doctor_ids, start_date: ..dates.last)
       .where("end_date IS NULL OR (end_date = start_date AND start_date >= ?)", dates.first).order(:id).to_a
-    weekly, adjustments = rules.partition(&:weekly?)
+    weekly, adjustments = @rules.partition(&:weekly?)
     @weekly = weekly.group_by { |rule| [ rule.doctor_id, rule.weekday ] }
     @adjustments = adjustments.group_by { |rule| [ rule.doctor_id, rule.start_date ] }
   end
@@ -56,6 +56,14 @@ class ScheduleCalendar
     return :slot_full unless selection[:remaining].positive?
 
     :bookable
+  end
+
+  # Share the expensive 14-day projection only when its actual inputs still match.
+  def cached_availability(time_slots:)
+    rules = @rules.pluck(:doctor_id, :weekday, :start_date, :end_date, :time_slot, :capacity)
+    inputs = [ @dates.first, @dates.last, @doctor_ids, rules, occupied_counts, @settings.revision, @night_enabled, time_slots ]
+    key = Digest::SHA256.hexdigest(inputs.to_json)
+    Rails.cache.fetch("booking/schedule/v1/#{key}", expires_in: 1.minute) { as_json(time_slots:) }
   end
 
   def as_json(options = nil)

@@ -10,11 +10,12 @@ module Admins
       mode if MODES.key?(mode)
     end
 
-    def export_selection(scope)
+    def export_selection(scope, max_selected: nil)
       return scope if export_mode == "all"
 
       submitted = params[:selected_ids]
       return unless export_mode == "selected" && submitted.is_a?(Array) && submitted.any?
+      return if max_selected && submitted.size > max_selected
       return unless submitted.all? { |id| id.is_a?(String) && /\A[1-9]\d{0,18}\z/.match?(id) && id.to_i < 2**63 }
 
       ids = submitted.map(&:to_i).uniq

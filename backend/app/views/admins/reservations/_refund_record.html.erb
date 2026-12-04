@@ -23,7 +23,7 @@
     <% available = reservation.refund_confirmation_balance(item) %>
     <% free_return = cancel && available.zero? %>
     <% waiting = cancel && reservation.refund_difference_pending? %>
-    <% confirm_amount = format("%.2f", (cancel ? available : item.fetch("amount_cents")).to_d / 100) %>
+    <% confirm_amount = Appointment.cents_in_yuan(cancel ? available : item.fetch("amount_cents")) %>
     <%= form_with scope: :refund, url: review_refund_admins_reservation_path(reservation.order_no, item["id"], @list_context),
       method: :patch, id: "#{anchor}-review", class: "mt-3", data: { refund_review: true } do |form| %>
       <%= form.hidden_field :confirmed_available, value: available, id: nil %>

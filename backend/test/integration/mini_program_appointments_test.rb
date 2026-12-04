@@ -21,6 +21,22 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     @selection = { doctor_id: @doctor.id, date: @day.iso8601, time_slot: "AM", mode: "slot", start_time: "09:00", end_time: "09:30" }
   end
 
+  test "a warm public calendar reflects bookings, cancellation and capacity changes immediately" do
+    previous_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    assert_equal 5, published_shift.fetch("remaining")
+    assert_equal 5, published_shift.fetch("remaining")
+    submit
+    assert_response :created
+    assert_equal 4, published_shift.fetch("remaining")
+    Appointment.find_by!(user: @owner).update!(status: "cancelled")
+    assert_equal 5, published_shift.fetch("remaining")
+    @schedule.update!(capacity: 3)
+    assert_equal 3, published_shift.fetch("remaining")
+  ensure
+    Rails.cache = previous_cache
+  end
+
   test "disease booking validates its parent and keeps its name after the branch is hidden" do
     diseases = [ @department, @other_department ].map { |root| Department.create!(name: "鼻炎", parent: root) }
     @doctor.departments = diseases
@@ -443,6 +459,8 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
       assert_rejected "department_unavailable"
       submit(remark: " \u3000 ", save_patient: true)
       assert_rejected "symptoms_required"
+      submit(remark: "症" * 501, save_patient: true)
+      assert_rejected "symptoms_too_long"
       submit(remark: "虚构症状", save_patient: true)
       assert_rejected "phone_required"
     end
@@ -456,8 +474,9 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
       assert_equal "payment_unavailable", response.parsed_body.fetch("code")
     end
     @doctor.update!(fee: 0)
-    submit(remark: "虚构症状", save_patient: true)
+    submit(remark: "症" * 500, save_patient: true)
     assert_response :created
+    assert_equal 500, Appointment.sole.remark.length
   end
 
   test "roster export includes every match and removed bookings remain admin readable" do
@@ -473,6 +492,17 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     get admins_reservations_path, params: filters
     assert_response :success
     assert_select "tbody tr", count: 1
+    stub_const(ReservationExport, :MAX_ROWS, 20) do
+      get admins_reservations_path, params: filters
+      assert_select "button[name=export_scope][value=all][disabled]"
+      post export_admins_reservations_path, params: filters
+      assert_response :see_other
+      assert_nil response.headers["Content-Disposition"]
+      assert_equal ReservationExport::LIMIT_MESSAGE, flash[:alert]
+      assert_equal ReservationExport::LIMIT_MESSAGE, Log.where(action: "appointment.export").last!.details["reason"]
+      post export_admins_reservations_path, params: filters.merge(export_scope: "selected", selected_ids: [order.id])
+      assert_response :success
+    end
     order.update_column(:created_at, @day.yesterday.in_time_zone.noon)
     both = filters.except(:date_type, :page).merge(created_date_range: @day.yesterday.iso8601)
     get admins_reservations_path, params: both

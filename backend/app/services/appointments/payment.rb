@@ -1,6 +1,7 @@
 module Appointments
   class Payment
     CANCEL_REASON_LIMIT = 500
+    PATIENT_CHECK_INTERVAL = 3.seconds
 
     def initialize(appointment, source:, actor: nil, request: nil)
       @appointment = appointment
@@ -31,6 +32,16 @@ module Appointments
     end
 
     def reconcile!
+      return true unless @appointment.pending_payment?
+
+      Payments::OrderLock.try_synchronize(:reconcile, @appointment.payment_no) { reconcile_locked! }
+    ensure
+      @appointment.reload
+    end
+
+    private
+
+    def reconcile_locked!
       action, attempt, outcome = @appointment.with_lock do
         next unless @appointment.pending_payment?
 
@@ -45,16 +56,23 @@ module Appointments
           [ :query, *@appointment.payment_data.values_at("prepay_attempt", "prepay_outcome") ]
         end
       end
-      @payments.public_send(action, @appointment.payment_no) if action
+      return true unless action
+
+      if @audit[:source] == "user"
+        # A cancellation must not reuse an ordinary query's short cooldown.
+        key = ["appointments", "patient_payment_check", @appointment.payment_no, action, attempt]
+        return false if Rails.cache.read(key)
+        Rails.cache.write(key, true, expires_in: PATIENT_CHECK_INTERVAL)
+      end
+      @payments.public_send(action, @appointment.payment_no)
+      true
     rescue Payments::ChannelError => error
       reconcile_missing_order!(error, attempt, outcome) || mark_unknown!(attempt, outcome)
+      true
     rescue Payments::Error, WechatPaySettings::Invalid
       mark_unknown!(attempt, outcome)
-    ensure
-      @appointment.reload
+      true
     end
-
-    private
 
     def check_payable!
       unless @appointment.pending_payment? && !@appointment.payment_closing? && !@appointment.payment_checking?

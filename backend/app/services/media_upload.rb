@@ -6,10 +6,10 @@ class MediaUpload
   IMAGES = { "jpg" => "image/jpeg", "jpeg" => "image/jpeg", "png" => "image/png", "webp" => "image/webp" }.freeze
   WECHAT_IMAGES = IMAGES.except("webp").freeze
   PURPOSES = {
-    user_avatar: { label: "头像", formats: IMAGES, limit: 2.megabytes, temporary_filename: true },
+    user_avatar: { label: "头像", formats: IMAGES, limit: 2.megabytes, temporary_filename: true, strip_metadata: true },
     poster_background: { label: "海报底图", formats: IMAGES, limit: 10.megabytes },
     link_image: { label: "页面配置图片", formats: IMAGES, limit: 10.megabytes },
-    hospital_image: { label: "医院图片", formats: IMAGES, limit: 10.megabytes },
+    hospital_image: { label: "医院图片", formats: IMAGES, limit: 10.megabytes, strip_metadata: true },
     directory_icon: { label: "图标", formats: IMAGES, limit: 10.megabytes },
     doctor_portrait: { label: "医生头像", formats: IMAGES, limit: 2.megabytes },
     menu_image: { label: "图片素材", formats: WECHAT_IMAGES.merge("gif" => "image/gif", "bmp" => "image/bmp"), limit: 10.megabytes },
@@ -65,33 +65,32 @@ class MediaUpload
   # 微信上传也使用相同命名；不在本地另存一份文件。
   def filename
     validate! unless @extension
-    @filename ||= object_key(Time.current.to_i)
+    @filename ||= object_key(Time.current.to_i, digest(@file.tempfile))
   end
 
   def create_blob!
     validate!
-    now = Time.current.to_i
-    KEY_ATTEMPTS.times do |offset|
-      key = object_key(now + offset)
-      next if ActiveStorage::Blob.exists?(key: key) || ActiveStorage::Blob.service.exist?(key)
-      begin
-        blob = ActiveStorage::Blob.transaction(requires_new: true) do
-          ActiveStorage::Blob.create!(key: key, filename: @file.original_filename, content_type: content_type,
-            byte_size: @file.size, checksum: digest.base64digest)
-        end
-      rescue ActiveRecord::RecordNotUnique
-        next
+    return store_blob!(@file.tempfile) unless @purpose[:strip_metadata]
+
+    Tempfile.create([ "booking-photo", ".#{@extension}" ]) do |photo|
+      format = @content_type.delete_prefix("image/")
+      MiniMagick.convert do |command|
+        command.limit "time", "15"
+        command.limit "memory", "64MiB"
+        command.limit "map", "128MiB"
+        command.limit "disk", "1GiB"
+        command << "#{format}:#{@file.tempfile.path}"
+        command.auto_orient
+        command.strip
+        command << "#{format}:#{photo.path}"
       end
-      begin
-        @file.tempfile.rewind
-        blob.upload(@file.tempfile, identify: false)
-        return blob
-      rescue StandardError
-        blob.purge
-        raise
-      end
+      raise Invalid, "图片处理后超过大小限制，请缩小后再上传" if photo.size > @purpose[:limit]
+      raise Invalid, "无法读取图片，请重新选择" if photo.size.zero?
+
+      store_blob!(photo)
     end
-    raise Failed, "文件未能保存，请稍后重试"
+  rescue MiniMagick::Error
+    raise Invalid, "无法读取图片，请重新选择"
   rescue Invalid, Failed
     raise
   rescue StandardError
@@ -100,17 +99,41 @@ class MediaUpload
 
   private
 
-  def object_key(timestamp) = "#{timestamp}#{digest.hexdigest.first(6)}.#{@extension}"
-
-  def digest
-    @digest ||= begin
-      @file.tempfile.rewind
-      result = Digest::MD5.new
-      buffer = "".b
-      result << buffer while @file.tempfile.read(1.megabyte, buffer)
-      result
-    ensure
-      @file.tempfile.rewind
+  def store_blob!(io)
+    checksum = digest(io)
+    now = Time.current.to_i
+    KEY_ATTEMPTS.times do |offset|
+      key = object_key(now + offset, checksum)
+      next if ActiveStorage::Blob.exists?(key: key) || ActiveStorage::Blob.service.exist?(key)
+      begin
+        blob = ActiveStorage::Blob.transaction(requires_new: true) do
+          ActiveStorage::Blob.create!(key: key, filename: @file.original_filename, content_type: content_type,
+            byte_size: io.size, checksum: checksum.base64digest)
+        end
+      rescue ActiveRecord::RecordNotUnique
+        next
+      end
+      begin
+        io.rewind
+        blob.upload(io, identify: false)
+        return blob
+      rescue StandardError
+        blob.purge
+        raise
+      end
     end
+    raise Failed, "文件未能保存，请稍后重试"
+  end
+
+  def object_key(timestamp, checksum) = "#{timestamp}#{checksum.hexdigest.first(6)}.#{@extension}"
+
+  def digest(io)
+    io.rewind
+    result = Digest::MD5.new
+    buffer = "".b
+    result << buffer while io.read(1.megabyte, buffer)
+    result
+  ensure
+    io.rewind
   end
 end

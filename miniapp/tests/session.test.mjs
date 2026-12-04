@@ -190,6 +190,67 @@ test('a reconnect during a failed logout finishes revocation without touching a 
   assert.equal(await client.request('me'), 'new-device-session')
 })
 
+test('logout reports a retained credential and retries after both local storage and network recover', async () => {
+  let saved = { ...credential('device-session'), logout_token: 'logout-only' }
+  let writable = false
+  let online = false
+  const revoked = []
+  const client = createSessionClient({
+    saved,
+    save: value => {
+      if (!writable) throw new Error('storage unavailable')
+      saved = value
+    },
+    changed: () => {},
+    send: async (path, { method, token }) => {
+      assert.equal(path, 'session')
+      assert.equal(method, 'DELETE')
+      if (!online) throw new Error('offline')
+      revoked.push(token)
+    },
+  })
+  await assert.rejects(client.signOut(), { code: 'logout_storage_failed' })
+  await assert.rejects(client.request('me'), /请先登录/)
+  assert.equal(saved.token, 'device-session')
+  online = true
+  await assert.rejects(client.retryRevocations(), { code: 'logout_storage_failed' })
+  writable = true
+  await client.retryRevocations()
+  assert.equal(saved, null)
+  assert.deepEqual(revoked, ['logout-only'])
+})
+
+test('logout frees a full storage slot and saves only the receipt for an offline restart', async () => {
+  let saved = { ...credential('device-session'), logout_token: 'logout-only' }
+  const client = createSessionClient({
+    saved,
+    save: value => {
+      if (value && saved?.token) throw new Error('quota exceeded')
+      saved = value
+    },
+    changed: () => {}, send: async () => { throw new Error('offline') },
+  })
+  await assert.rejects(client.signOut(), /offline/)
+  assert.deepEqual(saved, { revocations: ['logout-only'] })
+  const restarted = device(async (path, options) => assert.equal(options.token, 'logout-only'), saved)
+  await restarted.client.retryRevocations()
+  assert.equal(restarted.state.saved, null)
+})
+
+test('a confirmed logout succeeds when only erasing its harmless saved receipt fails', async () => {
+  let saved = { ...credential('retired-device'), logout_token: 'logout-only' }
+  const client = createSessionClient({
+    saved,
+    save: value => {
+      if (!value) throw new Error('storage unavailable')
+      saved = value
+    },
+    changed: () => {}, send: async () => {},
+  })
+  await client.signOut()
+  assert.deepEqual(saved, { revocations: ['logout-only'] })
+})
+
 const disabled = () => Object.assign(new Error('账号已停用'), { statusCode: 403, code: 'account_disabled' })
 
 test('account disablement clears the device and profile once, and late reads cannot repopulate them', async () => {

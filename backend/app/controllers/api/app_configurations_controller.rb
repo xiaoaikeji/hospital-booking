@@ -3,6 +3,12 @@ module Api
     include BookingDirectory
 
     before_action :load_app
+    rate_limit to: 600, within: 1.minute, only: :show,
+      by: -> { "#{@app.id}:#{IpLocation.client_address(request)}" },
+      with: -> {
+        response.set_header("Retry-After", "60")
+        render json: { code: "rate_limited", message: "请求过于频繁，请稍后刷新排班" }, status: :too_many_requests
+      }
 
     def show
       config = @app.slice(:provider, :appid, :nickname, :status)
@@ -23,7 +29,7 @@ module Api
       config[:schedule_refresh_at] = (today + 1).in_time_zone.to_i * 1000
       appointment = AppointmentSettings.new
       config[:schedule] = ScheduleCalendar.new(booking_doctors.map(&:id), dates, settings: appointment)
-        .as_json(time_slots: params[:schedule_format] == "time_slots")
+        .cached_availability(time_slots: params[:schedule_format] == "time_slots")
       config[:appointment] = appointment.public_values
       profile = HospitalProfile.new
       config[:hospital] = profile.public_values

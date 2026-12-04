@@ -2,6 +2,7 @@ module Appointments
   class Refunds
     RETRY_INTERVAL = 1.minute
     REASON_LIMIT = 500
+    DIFFERENCE_AMOUNT_FORMAT = /[0-9]{1,10}(?:\.[0-9]{1,2})?/
 
     def initialize(appointment, source:, actor: nil, request: nil)
       @appointment, @actor = appointment, actor
@@ -200,7 +201,7 @@ module Appointments
 
     def difference_cents(amount)
       value = amount.to_s.strip
-      (BigDecimal(value) * 100).to_i if /\A[0-9]{1,10}(?:\.[0-9]{1,2})?\z/.match?(value)
+      (BigDecimal(value) * 100).to_i if /\A#{DIFFERENCE_AMOUNT_FORMAT}\z/o.match?(value)
     end
 
     def check_confirmation!(confirmed_available, kind, item: nil)

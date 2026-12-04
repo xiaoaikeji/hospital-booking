@@ -1,11 +1,9 @@
 module Api
   class WechatPaymentNotificationsController < ActionController::API
-    MAX_BODY = 2.megabytes
 
     def create
       route = request.path_parameters
-      body = request.body.read(MAX_BODY + 1).to_s
-      raise Payments::InvalidResult if body.bytesize > MAX_BODY
+      body = request.raw_post
       Payments.new.receive(version: route.fetch(:version), config_ref: route.fetch(:config_ref), kind: route.fetch(:kind),
         body: body, headers: request.headers)
       acknowledge(true)
