@@ -56,13 +56,13 @@ module AdminsHelper
       booking_pages << [ "收款记录", admins_payment_records_path, (controller_path if financial_navigation_kind == "payments") ]
       booking_pages << [ "退款记录", admins_refund_records_path, (controller_path if financial_navigation_kind == "refunds") ]
     end
-    doctor_pages = [
+    hospital_pages = [
       [ "医生列表", admins_doctors_path, %w[admins/doctors admins/doctor_schedules] ],
       [ "科室列表", admins_departments_path, "admins/departments" ]
     ]
     groups = [
       [ "预约管理", :calendar, booking_pages ],
-      [ "医生管理", :users, doctor_pages ]
+      [ "医院管理", :building_hospital, hospital_pages ]
     ]
     system_pages = []
     if current_admin.super_admin?
@@ -81,7 +81,7 @@ module AdminsHelper
         [ "通知记录", admins_notifications_path, %w[admins/notifications admins/wechat_notifications] ]
       ] ]
       settings_navigation.each do |label, tabs|
-        pages = label == "医院设置" ? doctor_pages : system_pages
+        pages = label == "医院设置" ? hospital_pages : system_pages
         pages << [ label, tabs.first.second, tabs.map(&:last) ]
       end
       system_pages << [ "管理员列表", admins_administrators_path, "admins/administrators" ]
