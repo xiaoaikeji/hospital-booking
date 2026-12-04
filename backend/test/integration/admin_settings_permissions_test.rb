@@ -17,11 +17,16 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
       edit_admins_system_settings_wecom_notifications_path, edit_admins_system_settings_storage_path ]
     assert_select "#sidebar-menu li.dropdown" do |groups|
       navigation = groups.to_h { |group| [ group.at_css(".dropdown-toggle").text.strip, group.css(".dropdown-item").map { |a| a["href"] } ] }
-      assert_includes navigation.fetch("应用管理"), admins_apps_path
-      assert_includes navigation.fetch("运营管理"), admins_channel_qrcodes_path
-      assert_includes navigation.fetch("通知管理"), admins_notifications_path
-      assert_includes navigation.fetch("系统管理"), admins_background_jobs_path
-      assert_equal [ hospital.first, access.first, edit_admins_system_settings_appearance_path ], navigation.fetch("设置管理")
+      assert_equal %w[预约管理 医生管理 应用管理 运营管理 系统管理], navigation.keys
+      assert_equal [ admins_reservations_path, admins_reservation_statistics_path, admins_customers_path,
+        admins_payment_records_path, admins_refund_records_path ], navigation.fetch("预约管理")
+      assert_equal [ admins_doctors_path, admins_departments_path ], navigation.fetch("医生管理")
+      assert_equal [ admins_apps_path, edit_admins_user_sharing_path, admins_official_account_fans_path,
+        admins_official_account_menus_path, admins_reply_contents_path ], navigation.fetch("应用管理")
+      assert_equal [ admins_page_links_path, admins_channel_qrcodes_path, admins_posters_path,
+        admins_hospital_notices_path, admins_notifications_path ], navigation.fetch("运营管理")
+      assert_equal [ hospital.first, access.first, edit_admins_system_settings_appearance_path, admins_administrators_path,
+        admins_operation_logs_path, admins_system_logs_path, admins_background_jobs_path ], navigation.fetch("系统管理")
     end
     check_personal_appearance(admin)
 
@@ -52,9 +57,12 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
   %w[operator customer_service].each do |role|
     test "#{role} has only personal appearance access across current and legacy settings routes" do
       admin = sign_in_role(role)
-      assert_select "#sidebar-menu a, header a", text: /设置管理/, count: 0
+      assert_select "#sidebar-menu a[href=?]", admins_customers_path, text: "用户列表"
+      [ admins_payment_records_path, admins_refund_records_path ].each do |path|
+        assert_select "#sidebar-menu a[href=?]", path, count: role == "operator" ? 1 : 0
+      end
       assert_select "a[href^='/admins/system_settings']", count: 0
-      assert_select "#sidebar-menu .dropdown-toggle", text: /应用管理|运营管理|通知管理/, count: 0
+      assert_select "#sidebar-menu .dropdown-toggle", text: /应用管理|运营管理/, count: 0
       assert_select "#sidebar-menu a[href=?]", admins_notifications_path, count: 0
       assert_select "#sidebar-menu a[href=?]", admins_operation_logs_path
       check_personal_appearance(admin)

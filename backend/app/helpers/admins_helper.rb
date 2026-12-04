@@ -47,43 +47,39 @@ module AdminsHelper
   end
 
   def management_navigation_groups
-    groups = [
-      [ "预约管理", :calendar, [
-        [ "预约列表", admins_reservations_path, ("admins/reservations" unless financial_navigation_kind) ],
-        [ "预约统计", admins_reservation_statistics_path, "admins/reservation_statistics" ]
-      ] ],
-      [ "客户管理", :users, [[ "客户列表", admins_customers_path, "admins/customers" ]] ],
-      [ "医生管理", :users, [[ "医生列表", admins_doctors_path, %w[admins/doctors admins/doctor_schedules] ]] ],
-      [ "科室管理", :package, [[ "科室列表", admins_departments_path, "admins/departments" ]] ]
+    booking_pages = [
+      [ "预约列表", admins_reservations_path, ("admins/reservations" unless financial_navigation_kind) ],
+      [ "预约统计", admins_reservation_statistics_path, "admins/reservation_statistics" ],
+      [ "用户列表", admins_customers_path, "admins/customers" ]
     ]
     if current_admin.view_financial_records?
-      groups << [ "财务管理", :wallet, [
-        [ "收款记录", admins_payment_records_path, (controller_path if financial_navigation_kind == "payments") ],
-        [ "退款记录", admins_refund_records_path, (controller_path if financial_navigation_kind == "refunds") ]
-      ] ]
+      booking_pages << [ "收款记录", admins_payment_records_path, (controller_path if financial_navigation_kind == "payments") ]
+      booking_pages << [ "退款记录", admins_refund_records_path, (controller_path if financial_navigation_kind == "refunds") ]
     end
+    groups = [
+      [ "预约管理", :calendar, booking_pages ],
+      [ "医生管理", :users, [
+        [ "医生列表", admins_doctors_path, %w[admins/doctors admins/doctor_schedules] ],
+        [ "科室列表", admins_departments_path, "admins/departments" ]
+      ] ]
+    ]
     system_pages = []
     if current_admin.super_admin?
       groups << [ "应用管理", :device_mobile, [
         [ "应用列表", admins_apps_path, %w[admins/apps admins/plugins admins/app_plugins admins/wechat_qrcodes admins/template_messages] ],
-        [ "用户共享", edit_admins_user_sharing_path, "admins/user_sharing" ]
-      ] ]
-      groups << [ "公众号管理", :templates, [
-        [ "粉丝列表", admins_official_account_fans_path, "admins/official_account_fans" ],
-        [ "自定义菜单", admins_official_account_menus_path, "admins/official_account_menus" ],
-        [ "回复管理", admins_reply_contents_path, %w[admins/reply_contents admins/reply_rules] ]
+        [ "用户共享", edit_admins_user_sharing_path, "admins/user_sharing" ],
+        [ "公众号粉丝", admins_official_account_fans_path, "admins/official_account_fans" ],
+        [ "公众号菜单", admins_official_account_menus_path, "admins/official_account_menus" ],
+        [ "公众号回复", admins_reply_contents_path, %w[admins/reply_contents admins/reply_rules] ]
       ] ]
       groups << [ "运营管理", :templates, [
         [ "小程序页面", admins_page_links_path, "admins/page_links" ],
         [ "渠道二维码", admins_channel_qrcodes_path, "admins/channel_qrcodes" ],
-        [ "通用海报", admins_posters_path, %w[admins/posters admins/poster_codes] ]
-      ] ]
-      groups << [ "通知管理", :bell, [
+        [ "通用海报", admins_posters_path, %w[admins/posters admins/poster_codes] ],
         [ "通知列表", admins_hospital_notices_path, "admins/hospital_notices" ],
         [ "通知记录", admins_notifications_path, %w[admins/notifications admins/wechat_notifications] ]
       ] ]
-      settings = settings_navigation.map { |label, tabs| [ label, tabs.first.second, tabs.map(&:last) ] }
-      groups << [ "设置管理", :settings, settings ]
+      system_pages = settings_navigation.map { |label, tabs| [ label, tabs.first.second, tabs.map(&:last) ] }
       system_pages << [ "管理员列表", admins_administrators_path, "admins/administrators" ]
     end
     system_pages << [ "操作日志", admins_operation_logs_path, "admins/operation_logs" ]

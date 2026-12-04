@@ -24,7 +24,7 @@
     <div class="clinic-preview-list card-body d-flex align-items-center justify-content-center py-3 text-center text-secondary" role="status">暂无待审核申请</div>
   <% end %>
   <div class="card-footer py-2 text-end">
-    <%= link_to admins_reservations_path(refund_status: "patient_cancel"), class: "d-inline-flex align-items-center gap-1 small me-5 text-decoration-none" do %>
+    <%= link_to admins_reservations_path(refund_status: "patient_cancel"), class: "d-inline-flex align-items-center gap-1 small text-decoration-none" do %>
       <%= has_reviews ? "查看全部 #{@review_count} 笔" : "查看申请列表" %>
       <%= render "layouts/admins/icon", name: :chevron_right, icon_class: "icon-sm" %>
     <% end %>
