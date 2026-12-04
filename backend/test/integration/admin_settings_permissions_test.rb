@@ -20,12 +20,12 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
       assert_equal %w[预约管理 医生管理 应用管理 运营管理 系统管理], navigation.keys
       assert_equal [ admins_reservations_path, admins_reservation_statistics_path, admins_customers_path,
         admins_payment_records_path, admins_refund_records_path ], navigation.fetch("预约管理")
-      assert_equal [ admins_doctors_path, admins_departments_path ], navigation.fetch("医生管理")
+      assert_equal [ admins_doctors_path, admins_departments_path, hospital.first ], navigation.fetch("医生管理")
       assert_equal [ admins_apps_path, edit_admins_user_sharing_path, admins_official_account_fans_path,
         admins_official_account_menus_path, admins_reply_contents_path ], navigation.fetch("应用管理")
       assert_equal [ admins_page_links_path, admins_channel_qrcodes_path, admins_posters_path,
         admins_hospital_notices_path, admins_notifications_path ], navigation.fetch("运营管理")
-      assert_equal [ hospital.first, access.first, edit_admins_system_settings_appearance_path, admins_administrators_path,
+      assert_equal [ access.first, edit_admins_system_settings_appearance_path, admins_administrators_path,
         admins_operation_logs_path, admins_system_logs_path, admins_background_jobs_path ], navigation.fetch("系统管理")
     end
     check_personal_appearance(admin)
@@ -34,6 +34,8 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
       tabs.each do |path|
         get path
         assert_response :success
+        assert_select "#sidebar-menu .dropdown.active .dropdown-toggle[aria-expanded=true] .nav-link-title", text: tabs == hospital ? "医生管理" : "系统管理"
+        assert_select "#sidebar-menu .dropdown-item[aria-current=page][href=?]", tabs.first, count: 1
         assert_equal tabs, css_select("nav[aria-label='系统设置'] a").map { |link| link["href"] }
         assert_select "nav[aria-label='系统设置'] a.active[href=?]", path
       end
