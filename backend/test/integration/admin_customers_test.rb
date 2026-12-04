@@ -32,10 +32,12 @@ class AdminCustomersTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label='使用应用'] a[aria-current='page']", text: "全部"
     assert_select "nav[aria-label='使用应用'] a[href=?]", admins_customers_path(app_id: @a.id), text: @a.nickname
     assert_select "form[role='search'] select", count: 0
-    refute_match(/\d+\s*位客户/, css_select("form[role='search']").text)
+    refute_match(/\d+\s*位用户/, css_select("form[role='search']").text)
     assert_select "td a", text: "抖音用户#{other.id}"
     assert_select "td a", text: other.user_no, count: 0
-    assert_select "th", text: "客户"
+    assert_select "h1", text: "用户列表"
+    assert_select "header a[href=?]", admins_customers_path, text: "用户列表"
+    assert_select "th", text: "用户"
     assert_select "tr", text: /小王.*10000000001.*门诊小程序、分院小程序/m, count: 1
     assert_select "td.customer-logins", text: "3"
     assert_select "td.customer-region", text: "广东省 · 深圳市"
@@ -60,7 +62,7 @@ class AdminCustomersTest < ActionDispatch::IntegrationTest
     assert_select "td a", text: @follower.nickname
     get admins_customers_path, params: { q: other.mobile }
     assert_select "[data-customer-list] table", count: 0
-    assert_select ".empty-title", "没有找到匹配的客户"
+    assert_select ".empty-title", "没有找到匹配的用户"
   end
 
   test "switching the application keeps the other filters, distinguishes duplicate names, and resets the page" do
@@ -76,6 +78,7 @@ class AdminCustomersTest < ActionDispatch::IntegrationTest
   test "details keep each app's first entry and reveal only the identity fields available to the current role" do
     filters = { app_id: @b.id, status: "active", q: "小王" }
     get admins_customer_path(@customer, filters)
+    assert_select "h1", text: "用户详情"
     assert_response :success
     assert_includes response.headers.fetch("Cache-Control"), "no-store"
     assert_select "a[href=?]", admins_customers_path(filters), text: "返回列表"

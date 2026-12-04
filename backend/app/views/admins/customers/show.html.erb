@@ -1,5 +1,5 @@
-<% content_for :title, "客户详情 · Booking 管理后台" %>
-<%= render layout: "admins/shared/list_page_header", locals: { title: "客户详情", icon: :users } do %>
+<% content_for :title, "用户详情 · Booking 管理后台" %>
+<%= render layout: "admins/shared/list_page_header", locals: { title: "用户详情", icon: :users } do %>
   <%= link_to admins_customers_path(@list_context), class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
 <% end %>
 
@@ -77,9 +77,9 @@
   <% end %>
 </section>
 
-<section class="card mt-3"><div class="card-header"><h2 class="card-title">客户动态</h2></div>
+<section class="card mt-3"><div class="card-header"><h2 class="card-title">用户动态</h2></div>
   <div class="list-group list-group-flush">
-    <% if @history.empty? %><div class="list-group-item text-secondary">暂无客户动态</div><% end %>
+    <% if @history.empty? %><div class="list-group-item text-secondary">暂无用户动态</div><% end %>
     <% @history.each do |log| %>
       <div class="list-group-item">
         <div class="row g-2 align-items-center">

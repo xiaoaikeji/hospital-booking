@@ -1,10 +1,10 @@
-<% content_for :title, "客户列表 · Booking 管理后台" %>
+<% content_for :title, "用户列表 · Booking 管理后台" %>
 <% empty = @customers.empty? %>
 <% content_for :fill_content, "true" if empty %>
 
-<%= render "admins/shared/list_page_header", title: "客户列表", icon: :users %>
+<%= render "admins/shared/list_page_header", title: "用户列表", icon: :users %>
 
-<section class="card mb-3 flex-shrink-0" aria-label="客户筛选条件">
+<section class="card mb-3 flex-shrink-0" aria-label="用户筛选条件">
   <div class="list-group list-group-flush">
     <% if @apps.present? %>
       <%= render "admins/shared/list_filter_row", label: "使用应用", key: :app_id, options: customer_app_filter_options(@apps),
@@ -15,9 +15,9 @@
   </div>
 </section>
 
-<section class="<%= class_names("card customer-list-card", "flex-fill" => empty) %>" aria-label="客户记录" data-customer-list>
+<section class="<%= class_names("card customer-list-card", "flex-fill" => empty) %>" aria-label="用户记录" data-customer-list>
   <div class="card-header flex-shrink-0">
-    <%= form_with url: admins_customers_path, method: :get, class: "list-search", html: { role: "search", aria: { label: "搜索客户" } } do |form| %>
+    <%= form_with url: admins_customers_path, method: :get, class: "list-search", html: { role: "search", aria: { label: "搜索用户" } } do |form| %>
       <% @filters.except(:q).each do |key, value| %><%= hidden_field_tag key, value %><% end %>
       <div class="list-keyword">
         <%= form.search_field :q, value: @filters[:q], class: "form-control text-truncate", placeholder: "昵称 / 手机号 / 用户编号", aria: { label: "昵称、手机号或用户编号" } %>
@@ -30,13 +30,13 @@
   </div>
 
   <% if empty %>
-    <%= render "admins/shared/list_empty", icon: :users, title: (@filters.any? ? "没有找到匹配的客户" : "暂无客户"),
+    <%= render "admins/shared/list_empty", icon: :users, title: (@filters.any? ? "没有找到匹配的用户" : "暂无用户"),
           description: (@filters.any? ? "试试其他关键词，或重置筛选。" : "用户登录小程序或关注公众号后，会显示在这里。") %>
   <% else %>
     <table class="table table-fixed table-vcenter card-table table-hover admin-list-table mb-0">
       <thead><tr>
         <th scope="col" class="list-column-id px-2">ID</th>
-        <th scope="col" class="px-2">客户</th>
+        <th scope="col" class="px-2">用户</th>
         <th scope="col" class="customer-phone px-2">已验证手机号</th>
         <th scope="col" class="customer-apps px-2">使用应用</th>
         <th scope="col" class="customer-source px-2">首次来源</th>
