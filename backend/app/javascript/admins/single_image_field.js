@@ -10,6 +10,33 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
   const avatarError = field.querySelector("[data-avatar-error]");
   let previewUrl;
 
+  // Some imported portraits already have a circular white or transparent margin in the file.
+  if (field.querySelector(".avatar-upload.avatar-square")) {
+    const sample = document.createElement("canvas");
+    sample.width = sample.height = 32;
+    const context = sample.getContext("2d", { willReadFrequently: true });
+    function fitSquarePreview(image) {
+      image.classList.remove("inset-circle-portrait");
+      if (!context || image.naturalWidth !== image.naturalHeight || !image.naturalWidth) return;
+      context.clearRect(0, 0, 32, 32);
+      context.drawImage(image, 0, 0, 32, 32);
+      const pixels = context.getImageData(0, 0, 32, 32).data;
+      function blank(x, y) {
+        const i = (y * 32 + x) * 4;
+        return pixels[i + 3] < 24 || Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) > 244;
+      }
+      const whiteCorners = [[2, 2], [29, 2], [2, 29], [29, 29]].every(([x, y]) => blank(x, y));
+      const circularEdge = [[0, 7], [31, 7], [0, 24], [31, 24]].filter(([x, y]) =>
+        blank(x, y) && !blank(x < 16 ? x + 5 : x - 5, y)
+      ).length >= 3;
+      image.classList.toggle("inset-circle-portrait", whiteCorners && circularEdge);
+    }
+    for (const image of [saved, thumbnail].filter(Boolean)) {
+      image.addEventListener("load", () => fitSquarePreview(image));
+      if (image.complete) fitSquarePreview(image);
+    }
+  }
+
   function render() {
     const removing = removal?.value === "1";
     selected.classList.toggle("d-none", !previewUrl);
