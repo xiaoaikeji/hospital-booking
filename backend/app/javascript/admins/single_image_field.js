@@ -23,7 +23,7 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
       button.querySelector("[data-image-action-label]").textContent = button.dataset.imageClearLabel;
       return;
     }
-    button.classList.toggle("btn-outline-danger", !removing && !joined);
+    button.classList.toggle("btn-outline-danger", !removing);
     button.querySelector("[data-image-trash]").classList.toggle("d-none", removing);
     button.querySelector("[data-image-undo]").classList.toggle("d-none", !removing);
     button.querySelector("[data-image-action-label]").textContent = removing ? "撤销移除" : "移除";

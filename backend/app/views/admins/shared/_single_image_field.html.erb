@@ -59,7 +59,7 @@
             <%= admin_field_errors(record, :image) %>
           </div>
         <% end %>
-        <button type="button" class="<%= class_names("btn text-nowrap", "btn-outline-danger" => !joined && !removing && !compact_picker, "d-none" => !removable) %>" data-image-remove <%= tag.attributes(data: { image_clear_label: (image ? "撤销更换" : "清除选择") }) if compact_picker %>>
+        <button type="button" class="<%= class_names("btn text-nowrap", "btn-outline-danger" => !removing && !compact_picker, "d-none" => !removable) %>" data-image-remove <%= tag.attributes(data: { image_clear_label: (image ? "撤销更换" : "清除选择") }) if compact_picker %>>
           <span class="<%= "d-none" if removing %>" data-image-trash><%= render "layouts/admins/icon", name: :trash %></span>
           <span class="<%= "d-none" unless removing %>" data-image-undo><%= render "layouts/admins/icon", name: :rotate %></span>
           <span data-image-action-label><%= removing ? "撤销移除" : "移除" %></span>
