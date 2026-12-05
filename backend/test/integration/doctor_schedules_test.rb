@@ -333,45 +333,34 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     assert_equal %w[AM NIGHT], published_shifts(@monday).pluck("time_slot")
   end
 
-  test "the selected month survives a date adjustment and a weekly save" do
+  test "calendar opens the selected date in a dialog and weekly bookmarks open the doctor editor" do
     get admins_doctor_schedule_path(@doctor)
     assert_response :success
-    assert_select "nav[aria-label='医生排班'] a" do |tabs|
-      assert_equal %w[排班日历 每周排班 指定日期调整], tabs.map(&:text)
-    end
-    assert_select "a.active[aria-current='page']", text: "排班日历"
+    assert_select "nav[aria-label='医生排班']", count: 0
     assert_select "#doctor-schedule-calendar[data-initial-date='2026-11-01']"
-
+    assert_select "#schedule-adjustment"
     month = "2026-12"
     date = "2026-12-07"
     calendar_path = admins_doctor_schedule_path(@doctor, month: month)
-    date_path = admins_doctor_schedule_path(@doctor, month: month, tab: "date", date: date)
+    date_path = admins_doctor_schedule_path(@doctor, month: month, date: date)
     assert_select "a[href=?]", calendar_path, text: "下月"
-    get calendar_path
-    assert_select "#doctor-schedule-calendar[data-adjustment-url=?]", admins_doctor_schedule_path(@doctor, month: month, tab: "date")
-
+    get date_path
+    assert_select "#schedule-adjustment[data-initial-date=?]", date
+    assert_select "#doctor-schedule-calendar[data-adjustment-url=?]", calendar_path
     assert_no_difference [ "Schedule.count", "Log.where(category: 'booking').count" ] do
-      get date_path
+      get date_path, xhr: true
       assert_response :success
+      assert_select "#date-adjustment-editor input[name='date'][value=?]", date
+      assert_select "#doctor-schedule-calendar", count: 0
     end
-    assert_select "#date-adjustment-editor input[name='month'][value=?]", month
-    assert_select "#date-adjustment-editor input[name='date'][value=?]", date
-    assert_select "#adjustment-time-slot option[selected][value='']"
-    assert_select "script[src*='fullcalendar']", count: 0
-
-    patch date_adjustment_admins_doctor_schedule_path(@doctor), params: {
+    patch date_adjustment_admins_doctor_schedule_path(@doctor), xhr: true, params: {
       month: month, date: date, revision: date_form_revision, date_adjustment: { time_slot: "AM", capacity: "5" }
     }
-    assert_redirected_to date_path
-    follow_redirect!
-    assert_select "a[href=?]", calendar_path, text: "排班日历"
-
-    patch weekly_admins_doctor_schedule_path(@doctor), params: {
-      month: month, revision: schedule_editor.weekly_revision, weekly_schedule: { "1" => { time_slot: "PM" } }
-    }
-    assert_redirected_to admins_doctor_schedule_path(@doctor, month: month, tab: "weekly")
-    follow_redirect!
-    assert_select "a.active[aria-current='page']", text: "每周排班"
+    assert_response :success
+    assert_equal [ "日期调整已保存", date ], response.parsed_body.values_at("message", "date")
+    assert_equal [ "AM" ], response.parsed_body.dig("day", "shifts").pluck("time_slot")
+    get admins_doctor_schedule_path(@doctor, tab: "weekly")
+    assert_redirected_to edit_admins_doctor_path(@doctor, anchor: "weekly-schedule")
   end
 
   test "a whole date adjustment replaces the week and clearing survives until it is revoked" do
@@ -433,7 +422,7 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
   test "stale weekly forms show current values and cannot overwrite the latest published shifts" do
     first_week = { "1" => { time_slot: "AM", capacity: "20" }, "2" => { time_slot: "AM", capacity: "12" } }
     save_weekly(first_week)
-    get admins_doctor_schedule_path(@doctor, tab: "weekly")
+    get edit_admins_doctor_path(@doctor)
     original = weekly_form_revision
     monday_changed = first_week.merge("1" => { time_slot: "AM", capacity: "37" })
     tuesday_changed = { "2" => { time_slot: "AM", capacity: "8" } }
@@ -503,15 +492,16 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#doctor-schedule-calendar"
     get admins_doctor_schedule_path(@doctor, tab: "weekly")
-    assert_response :success
-    assert_select "#weekday-1-time-slot[disabled]"
+    assert_redirected_to admins_doctor_path(@doctor, anchor: "weekly-schedule")
+    follow_redirect!
+    assert_select "#weekly-schedule"
     assert_select "button", text: "保存每周排班", count: 0
     get adjustment_page
     assert_response :success
     assert_select "#adjustment-time-slot[disabled] option[selected][value='FULL']"
     assert_select "button", text: /保存日期调整|撤销日期调整/, count: 0
     assert_no_difference [ "Schedule.count", "Log.where(category: 'booking').count" ] do
-      patch weekly_admins_doctor_schedule_path(@doctor), params: { weekly_schedule: { "1" => { time_slot: "PM" } } }
+      patch admins_doctor_path(@doctor), params: { weekly_schedule: { "1" => { time_slot: "PM" } } }
       assert_response :forbidden
       adjust(time_slot: "PM")
       assert_response :forbidden
@@ -558,8 +548,8 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     regular = { @monday => [ shift("AM", "上午", 8), shift("NIGHT", "晚班", 4) ], tuesday => [ shift("NIGHT", "晚班") ] }
 
     set_nights(false)
-    get admins_doctor_schedule_path(@doctor, tab: "weekly")
-    assert_select "form[action=?] input[name$='[night]']", weekly_admins_doctor_schedule_path(@doctor), count: 0
+    get edit_admins_doctor_path(@doctor)
+    assert_select "form[action=?] input[name$='[night]']", admins_doctor_path(@doctor), count: 0
     assert_published_schedule({ @monday => [ shift("AM", "上午", 8) ], tuesday => [] })
     set_nights(true)
     assert_published_schedule(regular)
@@ -657,7 +647,7 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     save_weekly(monday_week.merge("2" => { time_slot: "AM", capacity: "6", night: "1", night_capacity: "3" }))
 
     set_nights(false)
-    [ admins_doctor_schedule_path(@doctor, tab: "weekly"), adjustment_page ].each do |path|
+    [ edit_admins_doctor_path(@doctor), adjustment_page ].each do |path|
       get path
       assert_select "input[name$='[night]']", count: 0
     end
@@ -670,7 +660,7 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     assert_published_schedule({ @monday => [ shift("PM", "下午", 5), shift("NIGHT", "晚班", 4) ],
       tuesday => [ shift("PM", "下午", 5), shift("NIGHT", "晚班", 3) ] })
 
-    [ admins_doctor_schedule_path(@doctor, tab: "weekly"), adjustment_page ].each do |path|
+    [ edit_admins_doctor_path(@doctor), adjustment_page ].each do |path|
       get path
       assert_select "input[name$='[night]'][type='checkbox']"
     end
@@ -726,16 +716,22 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
 
   def schedule_editor = ScheduleEditor.new(doctor: @doctor, actor: @operator, request: nil)
 
-  def weekly_form_revision = assert_select("form input[name='revision']").sole["value"]
+  def weekly_form_revision = assert_select("form input[name='weekly_revision']").sole["value"]
 
   def date_form_revision = assert_select("#date-adjustment-editor input[name='revision']").sole["value"]
 
   def save_weekly(week, status: :see_other, revision: schedule_editor.weekly_revision)
-    patch weekly_admins_doctor_schedule_path(@doctor), params: { weekly_schedule: week, revision: revision }
+    current = schedule_editor.weekly_form.last
+    fields = Schedule::WEEKDAYS.keys.map(&:to_s).index_with do |weekday|
+      shift = week.fetch(weekday) { current.fetch(weekday, {}) }.compact
+      shift.merge(enabled: (shift[:time_slot].present? || shift[:night] == "1") ? "1" : "0")
+    end
+    patch admins_doctor_path(@doctor), params: { doctor: { revision: @doctor.reload.edit_revision },
+      weekly_schedule: fields, weekly_revision: revision }
     assert_response status
   end
 
-  def adjustment_page = admins_doctor_schedule_path(@doctor, tab: "date", date: @monday.iso8601, month: @monday.strftime("%Y-%m"))
+  def adjustment_page = admins_doctor_schedule_path(@doctor, date: @monday.iso8601, month: @monday.strftime("%Y-%m"))
 
   def dated_shift(date, slot, capacity: nil)
     @doctor.schedules.create!(weekday: date.wday, start_date: date, end_date: date, time_slot: slot, capacity: capacity)

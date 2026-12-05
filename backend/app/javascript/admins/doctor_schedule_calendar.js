@@ -40,6 +40,32 @@ function updateDayLabel(link, date) {
   link.setAttribute("aria-label", [date, ...details].join("，"));
 }
 
+function dayEntries(date, day) {
+  const entries = [label(Number(date.slice(-2)), "d-block text-end fw-medium")];
+  if (day.adjusted) entries.push(statusLabel("已调整", "bg-primary-lt"));
+  if (day.off) {
+    entries.push(statusLabel("休诊", "bg-danger-lt"));
+  } else if (day.shifts.length === 0) {
+    entries.push(label("无排班", "d-block text-secondary"));
+  }
+
+  for (const shift of day.shifts) {
+    const row = label("", "d-block text-body mt-1");
+    row.append(label(shift.label, "fw-medium"));
+    if (shift.total !== null) {
+      const status = label("", "d-block d-md-inline");
+      status.dataset.shiftStatus = shift.time_slot;
+      updateShiftStatus(status, shift, hospitalNow());
+      row.append(
+        label(" · ", "d-none d-md-inline"), status,
+        label(` 共 ${shift.total} 号`, "d-none d-md-block small text-secondary")
+      );
+    }
+    entries.push(row);
+  }
+  return entries;
+}
+
 const calendar = new FullCalendar.Calendar(calendarElement, {
   initialView: "dayGridMonth",
   initialDate: calendarElement.dataset.initialDate,
@@ -52,32 +78,8 @@ const calendar = new FullCalendar.Calendar(calendarElement, {
   height: "auto",
   dayHeaderContent: ({ date }) => weekdays[date.getUTCDay()],
   dayCellContent({ date }) {
-    const day = days[date.toISOString().slice(0, 10)];
-    if (!day) return { domNodes: [] };
-
-    const entries = [label(date.getUTCDate(), "d-block text-end fw-medium")];
-    if (day.adjusted) entries.push(statusLabel("已调整", "bg-primary-lt"));
-    if (day.off) {
-      entries.push(statusLabel("休诊", "bg-danger-lt"));
-    } else if (day.shifts.length === 0) {
-      entries.push(label("无排班", "d-block text-secondary"));
-    }
-
-    for (const shift of day.shifts) {
-      const row = label("", "d-block text-body mt-1");
-      row.append(label(shift.label, "fw-medium"));
-      if (shift.total !== null) {
-        const status = label("", "d-block d-md-inline");
-        status.dataset.shiftStatus = shift.time_slot;
-        updateShiftStatus(status, shift, hospitalNow());
-        row.append(
-          label(" · ", "d-none d-md-inline"), status,
-          label(` 共 ${shift.total} 号`, "d-none d-md-block small text-secondary")
-        );
-      }
-      entries.push(row);
-    }
-    return { domNodes: entries };
+    const key = date.toISOString().slice(0, 10);
+    return { domNodes: days[key] ? dayEntries(key, days[key]) : [] };
   },
   dayCellDidMount({ el, isToday }) {
     const date = el.dataset.date;
@@ -86,6 +88,8 @@ const calendar = new FullCalendar.Calendar(calendarElement, {
     const link = el.querySelector(".fc-daygrid-day-number");
     adjustmentUrl.searchParams.set("date", date);
     link.href = adjustmentUrl.href;
+    link.dataset.scheduleDate = date;
+    link.setAttribute("aria-haspopup", "dialog");
     link.classList.add("stretched-link");
     updateDayLabel(link, date);
     if (isToday) link.setAttribute("aria-current", "date");
@@ -97,6 +101,14 @@ const calendar = new FullCalendar.Calendar(calendarElement, {
   }
 });
 calendar.render();
+
+document.addEventListener("schedule:adjusted", ({ detail: { date, day } }) => {
+  if (!days[date]) return;
+  days[date] = day;
+  const link = calendarElement.querySelector(`[data-schedule-date="${date}"]`);
+  link.replaceChildren(...dayEntries(date, day));
+  updateDayLabel(link, date);
+});
 
 let timer;
 function refreshShiftStatuses() {

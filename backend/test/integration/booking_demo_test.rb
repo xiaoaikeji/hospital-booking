@@ -117,11 +117,11 @@ class BookingDemoTest < ActionDispatch::IntegrationTest
   test "server rejects a direct schedule save and still enforces role permissions" do
     doctor = Doctor.create!(name: "演示医生", departments: [Department.create!(name: "演示科室")])
     assert_no_difference("Schedule.count") do
-      patch weekly_admins_doctor_schedule_path(doctor), as: :json
+      patch date_adjustment_admins_doctor_schedule_path(doctor), as: :json
       assert_blocked
     end
     sign_in Admin.create!(username: "demo_reader", role: "customer_service")
-    patch weekly_admins_doctor_schedule_path(doctor), as: :json
+    patch date_adjustment_admins_doctor_schedule_path(doctor), as: :json
     assert_response :forbidden
   end
 

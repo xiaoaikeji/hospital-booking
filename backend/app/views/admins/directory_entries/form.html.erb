@@ -57,3 +57,4 @@
   </div></div>
 <% end %>
 <%= render "admins/shared/image_modal", image: image, modal_id: dom_id(@entry, :image) if image %>
+<%= render "admins/doctor_schedules/adjustment_modal", doctor: @entry, month: Date.current if doctor && @entry.persisted? %>

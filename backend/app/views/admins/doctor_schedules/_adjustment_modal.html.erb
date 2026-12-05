@@ -1,0 +1,31 @@
+<% content_for :head do %><%= javascript_include_tag "admins/schedule_adjustment", defer: true %><% end %>
+<% title = current_admin.maintain_booking_directory? ? "指定日期调班" : "当日排班" %>
+<div id="schedule-adjustment" class="modal modal-blur fade" tabindex="-1" aria-labelledby="schedule-adjustment-title" aria-hidden="true"
+     <%= tag.attributes(data: { initial_date: @date&.iso8601 }) %>>
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="schedule-adjustment-title"><%= title %></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+      </div>
+      <div class="modal-body">
+        <%= form_with url: admins_doctor_schedule_path(doctor, **directory_list_context, month: month.strftime("%Y-%m")), method: :get,
+          id: "schedule-date-lookup", class: "d-flex align-items-end flex-wrap gap-2 mb-3" do %>
+          <div>
+            <%= label_tag "schedule-date", "日期", class: "form-label required" %>
+            <%= render "admins/shared/date_field", id: "schedule-date", name: :date, value: @date_input || @date&.iso8601,
+              required: true, clearable: false, placeholder: "YYYY-MM-DD", error_id: ("schedule-date-error" if @date_error) %>
+          </div>
+          <%= button_tag "查看当天", type: :submit, class: "btn" %>
+          <div id="schedule-date-error" class="<%= class_names("w-100 invalid-feedback", "d-block" => @date_error) %>">请输入有效日期，格式为 YYYY-MM-DD。</div>
+        <% end %>
+        <div id="schedule-day-fields" aria-live="polite"><%= render "admins/doctor_schedules/date_adjustment" if @day %></div>
+      </div>
+    </div>
+  </div>
+</div>
+<% if current_admin.maintain_booking_directory? %>
+  <%= render "admins/shared/confirmation_modal", modal_id: "revoke-date-adjustment-confirmation", form_id: "revoke-date-adjustment",
+    stacked: true, color: "warning", title: "撤销日期调整", context: doctor.name, description: "撤销后，这一天恢复每周排班。",
+    cancel_icon: :close, confirm_icon: :rotate, confirm_label: "确认撤销" %>
+<% end %>

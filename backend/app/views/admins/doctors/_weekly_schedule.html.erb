@@ -6,7 +6,7 @@
       <%= render "admins/shared/field_help", label: "查看每周排班说明", text: "勾选每周出诊日，默认全天，号数沿用医院设置。半天、晚班或不同号数可在下方调整。" %>
     </div>
     <% if @entry.persisted? %>
-      <%= link_to "指定日期调班", admins_doctor_schedule_path(@entry, **directory_list_context, tab: :date), class: "btn btn-sm" %>
+      <%= button_tag "指定日期调班", type: :button, class: "btn btn-sm", aria: { haspopup: "dialog" }, data: { schedule_date: Date.current.iso8601 } %>
     <% end %>
   </div>
   <%= hidden_field_tag :weekly_revision, @weekly_revision, id: nil %>
