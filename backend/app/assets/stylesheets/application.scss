@@ -12,4 +12,9 @@
 
 .home-banner-preview { max-height: 20rem; }
 
-.avatar-upload.avatar-square .inset-circle-portrait { transform: scale(1.43); }
+.avatar-upload-action {
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 0;
+  min-height: 0;
+}
