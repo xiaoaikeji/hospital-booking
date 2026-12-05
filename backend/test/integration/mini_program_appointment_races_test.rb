@@ -49,7 +49,6 @@ class MiniProgramAppointmentRacesTest < ActionDispatch::IntegrationTest
     enable_paid_bookings
     @doctors.first.schedules.sole.update!(capacity: 1)
     @disease = Department.create!(name: "示例病种", parent: @departments.first)
-    @doctors.first.departments = [ @disease, @departments.last ]
     results = race([ 0, draft(department_id: @departments.first.id, disease_id: @disease.id) ], [ 1, draft(department_id: @departments.last.id) ])
     assert_equal [ 201, 422 ], results.map(&:first).sort
     assert_equal "slot_full", results.find { |status, _body| status == 422 }.last.fetch("code")

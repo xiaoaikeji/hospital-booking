@@ -20,6 +20,27 @@ class ScheduleEditor
     revision_for(@doctor.schedules.weekly.order(:id))
   end
 
+  def weekly_form
+    rules = @doctor.schedules.weekly.order(:id).to_a
+    fields = rules.select(&:is_active).group_by(&:weekday).transform_keys(&:to_s).transform_values do |shifts|
+      self.class.shift_fields(shifts)
+    end
+    [ revision_for(rules), fields ]
+  end
+
+  def self.shift_fields(shifts)
+    day = shifts.find { |rule| Schedule::DAY_SLOTS.key?(rule.time_slot) }
+    night = shifts.find(&:night?)
+    { time_slot: day&.time_slot, capacity: day&.capacity, night: ("1" if night), night_capacity: night&.capacity }
+  end
+
+  def notice(message)
+    affected = affected_bookings.to_h.map do |shift, count|
+      "#{ScheduleCalendar::SHIFT_LABELS.fetch(shift)}已有 #{count} 笔预约"
+    end
+    affected.empty? ? message : "#{message}。#{affected.join('，')}，请联系受影响的患者"
+  end
+
   def date_revision(date)
     rows = @doctor.schedules.on_date(date).order(:id).to_a
     if rows.none?(&:is_active)

@@ -15,6 +15,62 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     sign_in @operator
   end
 
+  test "weekly shifts and doctor details save together and preserve date adjustments" do
+    set_nights(true)
+    dated_shift(@monday, "OFF")
+    get edit_admins_doctor_path(@doctor)
+    assert_select "#weekly-schedule input[type=checkbox][data-weekly-row]", count: 7
+    assert_select "#weekly-schedule details:not([open])"
+    revision = css_select("input[name=weekly_revision]").sole["value"]
+    week = Schedule::WEEKDAYS.keys.map(&:to_s).index_with { { enabled: "0", night: "0" } }
+    week["1"] = { enabled: "1", time_slot: "AM", capacity: "6", night: "1", night_capacity: "4" }
+    week["3"] = { enabled: "1", time_slot: "FULL", night: "0" }
+    input = { doctor: { revision: @doctor.edit_revision, main_title: "主任" }, weekly_revision: revision, weekly_schedule: week }
+    patch admins_doctor_path(@doctor), params: input
+    assert_response :see_other
+    assert_equal "主任", @doctor.reload.main_title
+    assert_equal [ [ "AM", 6 ], [ "NIGHT", 4 ], [ "FULL", nil ] ], @doctor.schedules.weekly.order(:weekday, :id).pluck(:time_slot, :capacity)
+    assert @doctor.schedules.on_date(@monday).sole.off?
+    get admins_doctor_path(@doctor)
+    assert_select "#weekly-schedule dd", text: /周一上午、晚班.*周三全天/
+    assert_select "#weekly-schedule dd", text: /周一 休诊/
+
+    input[:doctor] = { revision: @doctor.edit_revision, main_title: "过期修改" }
+    patch admins_doctor_path(@doctor), params: input
+    assert_response :conflict
+    assert_equal "主任", @doctor.reload.main_title
+    input[:weekly_revision] = schedule_editor.weekly_revision
+    week["3"][:capacity] = "-1"
+    patch admins_doctor_path(@doctor), params: input
+    assert_response :unprocessable_content
+    assert_equal "主任", @doctor.reload.main_title
+    assert_nil @doctor.schedules.weekly.find_by!(weekday: 3).capacity
+
+    week["1"] = week["3"] = { enabled: "0", night: "0" }
+    patch admins_doctor_path(@doctor), params: input
+    assert_response :see_other
+    assert_empty @doctor.schedules.weekly
+    assert @doctor.schedules.on_date(@monday).sole.off?
+  end
+
+  test "creating a doctor with weekly shifts uses hospital capacity and hidden nights survive an edit" do
+    week = Schedule::WEEKDAYS.keys.map(&:to_s).index_with { { enabled: "0" } }
+    week["2"] = { enabled: "1", time_slot: "FULL" }
+    post admins_doctors_path, params: { doctor: { name: "新医生" }, weekly_schedule: week }
+    assert_response :see_other
+    doctor = Doctor.find_by!(name: "新医生")
+    assert_nil doctor.schedules.sole.capacity
+    doctor.schedules.create!(weekday: 2, time_slot: "NIGHT", capacity: 5, start_date: Date.current)
+    set_nights(false)
+    get edit_admins_doctor_path(doctor)
+    assert_select "#weekday-2-night", count: 0
+    week["2"] = { enabled: "0" }
+    patch admins_doctor_path(doctor), params: { doctor: { revision: doctor.edit_revision },
+      weekly_revision: css_select("input[name=weekly_revision]").sole["value"], weekly_schedule: week }
+    assert_response :see_other
+    assert_equal [ "NIGHT", 5 ], doctor.schedules.weekly.sole.attributes.values_at("time_slot", "capacity")
+  end
+
   test "the calendar reads the viewed month and distinguishes closed days from hidden night shifts" do
     set_nights(true)
     @doctor.schedules.create!(weekday: 1, start_date: Date.current, time_slot: "AM", capacity: 100)
@@ -320,7 +376,7 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
 
   test "a whole date adjustment replaces the week and clearing survives until it is revoked" do
     get admins_doctor_path(@doctor)
-    assert_select "a[href=?]", admins_doctor_schedule_path(@doctor), text: "排班"
+    assert_select "a[href=?]", admins_doctor_schedule_path(@doctor), text: "排班日历"
     save_weekly({ "1" => { time_slot: "AM", capacity: "" } })
     assert_nil @doctor.schedules.weekly.sole.capacity
     assert_calendar %w[AM]

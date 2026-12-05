@@ -57,6 +57,14 @@ class Department < DirectoryEntry
       return
     end
 
+    if persisted? && parent_id_in_database.nil?
+      self.class.lock.find(id)
+      if doctor_departments.exists?
+        errors.add(:parent_id, "请先移除医生与该科室的关联")
+        return
+      end
+    end
+
     if parents[parent_id] || (persisted? && children.exists?)
       errors.add(:parent_id, "仅支持一级科室和二级病种")
       return

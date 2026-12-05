@@ -1,0 +1,16 @@
+<section class="card mt-3" id="weekly-schedule" aria-labelledby="schedule-summary-title">
+  <div class="card-header"><h2 class="card-title" id="schedule-summary-title">出诊安排</h2></div>
+  <div class="card-body">
+    <% weekly = Schedule::WEEKDAYS.filter_map do |weekday, label|
+      slots = Array(@weekly_rules[weekday]).filter_map { |rule| ScheduleCalendar::SHIFT_LABELS[rule.time_slot] unless rule.night? && !@night_enabled }
+      "#{label}#{slots.join('、')}" if slots.any?
+    end %>
+    <% adjustments = @upcoming_adjustments.map do |date, rules|
+      slots = rules.filter_map { |rule| ScheduleCalendar::SHIFT_LABELS[rule.time_slot] unless rule.night? && !@night_enabled }
+      schedule = rules.any?(&:off?) ? "休诊" : slots.presence&.join("、") || "无排班"
+      "#{date.strftime('%m/%d')} #{Schedule::WEEKDAYS.fetch(date.wday)} #{schedule}"
+    end %>
+    <%= render "admins/shared/field_rows", fields: { "每周排班" => weekly.presence&.join("　") || "未排班",
+      "近 30 天调班" => adjustments.presence&.join("　") || "无" }, full: ["每周排班", "近 30 天调班"] %>
+  </div>
+</section>

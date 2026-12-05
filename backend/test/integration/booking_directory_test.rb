@@ -23,9 +23,10 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     other = Department.create!(name: "鼻炎", parent: Department.create!(name: "五官门诊"))
     get new_admins_doctor_path
     assert_response :success
-    assert_select "select[name='doctor[department_ids][]'] option[value=?]", department.id.to_s, text: "耳鼻喉科 / 鼻炎"
+    assert_select "select[name='doctor[department_ids][]'] option[value=?]", department.parent_id.to_s, text: "耳鼻喉科"
+    assert_select "select[name='doctor[department_ids][]'] option[value=?]", department.id.to_s, count: 0
     post admins_doctors_path, params: { doctor: { name: "张医生", main_title: "主治医师", good_in: "耳鼻喉常见病",
-      introduction: "门诊医生", fee: "20.00", department_ids: [ "", department.id.to_s, other.id.to_s ],
+      introduction: "门诊医生", fee: "20.00", department_ids: [ "", department.parent_id.to_s, other.parent_id.to_s ],
       image: fixture_file_upload("storage.png", "image/png") } }
     assert_redirected_to admins_doctors_path
     follow_redirect!
@@ -38,7 +39,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     assert_select "#doctor_#{doctor.id} td.directory-title", text: "主治医师"
     assert_select "#doctor_#{doctor.id} a[href=?]", admins_doctor_path(doctor), count: 2
     assert_select "#doctor_#{doctor.id} .directory-action-cell a[href=?]", admins_doctor_path(doctor), text: /查看/
-    assert_equal [ department.id, other.id ].sort, doctor.department_ids.sort
+    assert_equal [ department.parent_id, other.parent_id ].sort, doctor.department_ids.sort
     assert_equal 1, Doctor.current.enabled.count
     assert_equal "20", doctor.fee_in_yuan
     assert doctor.image.attached?
@@ -57,13 +58,13 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     get edit_admins_doctor_path(doctor)
     assert_response :success
 
-    patch admins_doctor_path(doctor), params: { doctor: { revision: doctor.reload.edit_revision, fee: "21.235", department_ids: [ other.id.to_s ] } }
+    patch admins_doctor_path(doctor), params: { doctor: { revision: doctor.reload.edit_revision, fee: "21.235", department_ids: [ other.parent_id.to_s ] } }
     assert_response :unprocessable_content
     assert_select "#fee-error", text: "挂号费最多保留两位小数"
     assert_select "select[name='doctor[department_ids][]'] option[selected]", count: 1 do |options|
-      assert_equal other.id.to_s, options.first["value"]
+      assert_equal other.parent_id.to_s, options.first["value"]
     end
-    assert_equal [ department.id, other.id ].sort, doctor.reload.department_ids.sort
+    assert_equal [ department.parent_id, other.parent_id ].sort, doctor.reload.department_ids.sort
     assert_equal "20", doctor.fee_in_yuan
     assert_equal 0, Log.where(action: "doctor.change_fee", target_id: doctor.id, status: "success").count
 
@@ -111,7 +112,6 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
 
   test "the sixth doctor cannot be enabled until an existing doctor has been stopped" do
     department = Department.create!(name: "耳鼻喉科")
-    department = Department.create!(name: "鼻炎", parent: department)
     doctors = Doctor::ENABLED_LIMIT.times.map { |i| Doctor.create!(name: "医师 #{i + 1}", departments: [ department ]) }
     assert_no_difference -> { Doctor.count } do
       post admins_doctors_path, params: { doctor: { name: "第六位", department_ids: [ department.id ] } }
@@ -133,6 +133,21 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     assert_equal 5, Doctor.current.enabled.count
     assert_equal({ "fields" => [ "status" ], "status_value" => 1 },
       Log.find_by!(action: "doctor.enable", target_id: sixth.id, status: "success").details)
+  end
+
+  test "legacy disease links consolidate once per doctor and assigned departments stay at the first level" do
+    require Rails.root.join("db/migrate/20261205000000_bind_doctors_to_root_departments")
+    root = Department.create!(name: "儿科")
+    other = Department.create!(name: "内科")
+    diseases = [ root, root, other ].each_with_index.map { |parent, i| Department.create!(name: "病种#{i}", parent: parent) }
+    doctor = Doctor.create!(name: "甲医生", departments: [ root ])
+    DoctorDepartment.insert_all!(diseases.map { |disease| { doctor_id: doctor.id, department_id: disease.id } })
+    ActiveRecord::Migration.suppress_messages { 2.times { BindDoctorsToRootDepartments.new.up } }
+    assert_equal [ root.id, other.id ].sort, doctor.reload.department_ids.sort
+    empty_root = Department.create!(name: "新科室")
+    doctor.departments << empty_root
+    assert_not empty_root.update(parent: root)
+    assert_nil empty_root.reload.parent_id
   end
 
   test "a department cannot be moved into its own subtree" do
@@ -178,7 +193,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     child = Department.create!(name: "鼻炎", parent: root, sort_order: 3, position: [ "index" ])
     sibling = Department.create!(name: "咽炎", parent: root, sort_order: 4)
     other = Department.create!(name: "眼科", sort_order: 1, icon: "眼")
-    doctor = Doctor.create!(name: "张医生", departments: [ child, other ], display_on_homepage: false)
+    doctor = Doctor.create!(name: "张医生", departments: [ root, other ], display_on_homepage: false)
     config_path = api_app_configuration_path(@mini_program.provider, @mini_program.appid)
     patch admins_department_path(child), params: { department: { image: fixture_file_upload("storage.png", "image/png") } }
     assert_redirected_to admins_departments_path
@@ -190,7 +205,8 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     assert_equal [ 0, 0, 1, 1 ], departments.pluck("depth")
     assert_equal "眼", directory.dig("departments", 0, "icon")
     assert_not directory.dig("doctors", 0, "display_on_homepage")
-    doctor.departments << sibling
+    get api_mini_program_doctors_path(@mini_program.appid), params: { department_id: child.id }
+    assert_equal [ doctor.id.to_s ], response.parsed_body.fetch("doctors").pluck("id")
     get api_mini_program_doctors_path(@mini_program.appid), params: { department_id: root.id }
     row = response.parsed_body.fetch("doctors").sole
     assert_equal [ root.id, other.id ].sort, row.fetch("department_ids").map(&:to_i).sort
@@ -209,7 +225,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     patch status_admins_department_path(root), params: { status: 0 }
     assert_redirected_to admins_departments_path
     assert child.reload.enabled?
-    assert_includes doctor.reload.department_ids, child.id
+    assert_includes doctor.reload.department_ids, root.id
     get config_path
     assert_equal [ other.id.to_s ], response.parsed_body.dig("directory", "departments").pluck("id")
     assert_equal [ other.id.to_s ], response.parsed_body.dig("directory", "doctors", 0, "department_ids")
@@ -232,7 +248,7 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
     high = Doctor.create!(name: "张甲", fee: 35, sort_order: 1, departments: [ department ])
     middle = Doctor.create!(name: "张乙", fee: "18.5", sort_order: 3, departments: [ department ])
     earlier = Doctor.create!(name: "张丙", fee: "18.5", sort_order: 2, departments: [ department ])
-    free = Doctor.create!(name: "张丁", fee: 0, sort_order: 40, departments: [ department, other, hidden_child ])
+    free = Doctor.create!(name: "张丁", fee: 0, sort_order: 40, departments: [ department, other, hidden ])
     Doctor.create!(name: "张戊", fee: 0, departments: [ other ])
     Doctor.create!(name: "张己", fee: 0, status: 0, departments: [ department ])
     # An imported directory can span a page even though new records must obey the enabled limit.
@@ -327,7 +343,9 @@ class BookingDirectoryTest < ActionDispatch::IntegrationTest
       browser.post admins_departments_path, params: { department: { name: "运营创建" } }
       assert_equal 303, browser.response.status
       department = Department.find_by!(name: "运营创建")
-      department = Department.create!(name: "运营病种", parent: department)
+      disease = Department.create!(name: "运营病种", parent: department)
+      browser.post admins_doctors_path, params: { doctor: { name: "运营医生", department_ids: [ disease.id ] } }
+      assert_equal 422, browser.response.status
       browser.post admins_doctors_path, params: { doctor: { name: "运营医生", fee: "20", department_ids: [ department.id ] } }
       assert_equal 303, browser.response.status
       doctor = Doctor.find_by!(name: "运营医生")

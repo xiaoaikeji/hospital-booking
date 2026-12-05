@@ -13,8 +13,7 @@ module Api
 
         if (department_id = params[:department_id]).present?
           category = visible_categories[department_id]
-          ids = visible_categories.values.select { |entry| entry.parent_id == category.id || entry.id == category.id }.map(&:id) if category
-          doctors = category ? doctors.in_department(ids) : doctors.none
+          doctors = category ? doctors.in_department(category.parent_id || category.id) : doctors.none
         end
 
         pagination, rows = pagy(:offset, doctors.by_fee(params[:sort]).ordered, limit: 20)

@@ -56,12 +56,10 @@ module Appointments
       reject!(:selection_changed) unless doctor
       department = Department.enabled.lock("FOR SHARE").find_by(id: parse_id(@input["department_id"]), parent_id: nil)
       reject!(:department_unavailable) unless department
-      diseases = doctor.departments.enabled.where(parent_id: department.id)
+      reject!(:department_unavailable) unless doctor.departments.exists?(department.id)
       if @input.key?("disease_id")
-        disease = diseases.lock("FOR SHARE").find_by(id: parse_id(@input["disease_id"]))
+        disease = department.children.enabled.lock("FOR SHARE").find_by(id: parse_id(@input["disease_id"]))
         reject!(:department_unavailable) unless disease
-      elsif !doctor.departments.exists?(department.id) && !diseases.lock("FOR SHARE").first
-        reject!(:department_unavailable)
       end
       reject!(:daily_limit) if @user.appointments.occupying.where(appointment_date: @date).count >= DAILY_LIMIT
 

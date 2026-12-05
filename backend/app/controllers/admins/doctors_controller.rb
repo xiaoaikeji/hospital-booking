@@ -10,14 +10,26 @@ module Admins
     before_action(only: %i[destroy export_schedule]) { require_directory_editor! }
     before_action(only: :index) { @department_options = Department.where(parent_id: nil).ordered.pluck(:name, :id) }
 
+    WEEKLY_INPUT = Schedule::WEEKDAYS.keys.map(&:to_s).index_with { [ :enabled, *ScheduleEditor::FIELDS ] }.freeze
+
     class StaleProfile < StandardError; end
+
+    def show
+      @weekly_rules = @entry.schedules.weekly.active.order(:id).group_by(&:weekday)
+      today = Date.current
+      @upcoming_adjustments = @entry.schedules.active.where(start_date: today...(today + 30.days))
+        .where("end_date = start_date").order(:start_date, :id).group_by(&:start_date)
+      @night_enabled = Schedule.night_enabled?
+      super
+    end
 
     def update
       @form_revision = params.dig(:doctor, :revision).to_s
       super
     rescue StaleProfile
-      @form_revision = nil
-      reason = "医生资料已变化，已显示最新资料，请核对后重新保存"
+      @entry.reload
+      @weekly_fields = @weekly_revision = @form_revision = nil
+      reason = @schedule_editor&.stale? ? ScheduleEditor::STALE : "医生资料已变化，已显示最新资料，请核对后重新保存"
       @entry.errors.add(:base, reason)
       audit(:update, status: "failed", reason: reason)
       render_form(:edit, status: :conflict)
@@ -77,9 +89,9 @@ module Admins
     end
 
     def list_scope(filters)
-      rows = super.includes(departments: :parent)
+      rows = super.includes(:departments)
       rows = rows.named_like(filters[:q]) if filters[:q]
-      rows = rows.in_department([ filters[:department_id], *Department.where(parent_id: filters[:department_id]).ids ]) if filters[:department_id]
+      rows = rows.in_department(filters[:department_id]) if filters[:department_id]
       if filters.key?(:display_on_homepage)
         rows = rows.where(display_on_homepage: filters[:display_on_homepage] == "1")
       end
@@ -111,20 +123,71 @@ module Admins
     def form_options
       @selected_department_ids = @submitted_attributes&.[](:department_ids) || @entry.department_ids
 
-      groups = Department.ordered.group_by(&:parent_id)
-      legacy_ids = @entry.department_ids
-      @department_options = groups.fetch(nil, []).flat_map do |root|
-        options = []
-        if legacy_ids.include?(root.id)
-          options << [ "#{root.name}（原一级关联）", root.id ]
-        end
-        groups.fetch(root.id, []).each do |disease|
-          label = "#{root.name} / #{disease.name}"
-          label += "（已停用）" unless root.enabled? && disease.enabled?
-          options << [ label, disease.id ]
-        end
-        options
+      @department_options = Department.where(parent_id: nil).ordered.map do |root|
+        [ root.enabled? ? root.name : "#{root.name}（已停用）", root.id ]
       end
+      prepare_weekly_form
+    end
+
+    def prepare_weekly_form
+      settings = AppointmentSettings.new
+      @night_enabled = settings.night_enabled?
+      @editable = true
+      @default_capacity_hint = "默认：#{settings.default_capacity}"
+      if settings.time_slot_booking?
+        @slot_limits = ScheduleCalendar::SHIFT_LABELS.keys.index_with { |shift| settings.time_slot_capacity(shift) }
+      end
+      revision, stored = schedule_editor.weekly_form
+      @weekly_revision ||= revision
+      @weekly_fields ||= stored
+    end
+
+    def schedule_editor
+      @schedule_editor ||= ScheduleEditor.new(doctor: @entry, actor: current_admin, request: request)
+    end
+
+    def saved_notice = @schedule_editor ? @schedule_editor.notice(super) : super
+
+    def save_entry(action, mode)
+      if params.key?(:weekly_schedule)
+        @weekly_fields = params.expect(weekly_schedule: [ WEEKLY_INPUT ]).to_h
+        @weekly_revision = params[:weekly_revision].to_s
+      end
+      super
+    end
+
+    def persist_entry(action, attributes, **options)
+      super do
+        save_weekly_form(action) if @weekly_fields
+      end
+    end
+
+    def save_weekly_form(action)
+      unless @weekly_fields.keys.sort == WEEKLY_INPUT.keys.sort
+        @entry.errors.add(:base, "请核对完整的每周排班")
+        raise ActiveRecord::RecordInvalid.new(@entry)
+      end
+      shifts = @weekly_fields.to_h do |weekday, fields|
+        case fields[:enabled]
+        when "0"
+          shift = fields.slice(:night).transform_values { "0" }
+        when "1"
+          shift = fields.except(:enabled)
+          if shift[:time_slot].blank? && shift[:night] != "1"
+            @entry.errors.add(:base, "#{Schedule::WEEKDAYS.fetch(weekday.to_i)}：请选择出诊班次")
+            raise ActiveRecord::RecordInvalid.new(@entry)
+          end
+        else
+          raise ActionController::BadRequest
+        end
+        [ weekday, shift ]
+      end
+      revision = action == :create ? schedule_editor.weekly_revision : @weekly_revision
+      return if schedule_editor.save_weekly(shifts, revision: revision)
+      raise StaleProfile if schedule_editor.stale?
+
+      schedule_editor.errors.full_messages.each { |message| @entry.errors.add(:base, message) }
+      raise ActiveRecord::RecordInvalid.new(@entry)
     end
 
     def entry_attributes(attributes) = attributes.except(:department_ids, :revision)
@@ -136,16 +199,12 @@ module Admins
       return fields unless attributes.key?(:department_ids)
 
       submitted = attributes[:department_ids].compact_blank.map(&:to_s).uniq
-      departments = Department.where(id: submitted).to_a
+      departments = Department.where(parent_id: nil, id: submitted).order(:id).lock("FOR SHARE").to_a
       unless departments.map { |department| department.id.to_s }.sort == submitted.sort
-        @entry.errors.add(:department_ids, "请选择有效的科室")
+        @entry.errors.add(:department_ids, "请选择有效的一级科室")
         raise ActiveRecord::RecordInvalid.new(@entry)
       end
 
-      if departments.any? { |d| !d.parent_id && !@entry.department_ids.include?(d.id) }
-        @entry.errors.add(:department_ids, "请选择科室下的二级病种")
-        raise ActiveRecord::RecordInvalid.new(@entry)
-      end
       if @entry.department_ids.sort != departments.map(&:id).sort
         @entry.departments = departments
         fields << "department_ids"

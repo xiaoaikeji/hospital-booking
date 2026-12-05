@@ -39,7 +39,11 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
 
   test "disease booking validates its parent and keeps its name after the branch is hidden" do
     diseases = [ @department, @other_department ].map { |root| Department.create!(name: "鼻炎", parent: root) }
-    @doctor.departments = diseases
+    unassigned = Department.create!(name: "未关联科室")
+    unassigned_disease = Department.create!(name: "鼻炎", parent: unassigned)
+    submit(department_id: unassigned.id, disease_id: unassigned_disease.id)
+    assert_response :unprocessable_content
+    assert_equal "department_unavailable", response.parsed_body.fetch("code")
     submit(disease_id: diseases.last.id)
     assert_response :unprocessable_content
     assert_equal "department_unavailable", response.parsed_body.fetch("code")
@@ -86,7 +90,6 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
 
   test "the front desk filters by the booked root after a disease changes department" do
     disease = Department.create!(name: "鼻炎", parent: @department)
-    @doctor.departments = [ disease ]
     submit(disease_id: disease.id)
     assert_response :created
     current = Appointment.sole

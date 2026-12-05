@@ -17,7 +17,7 @@ module Admins
 
     def form_options
       @parent_options = Department.where(parent_id: nil).where.not(id: @entry.id).ordered.pluck(:name, :id)
-      @parent_options.clear if @entry.persisted? && @entry.children.exists?
+      @parent_options.clear if @entry.persisted? && (@entry.children.exists? || @entry.doctor_departments.exists?)
     end
   end
 end

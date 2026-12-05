@@ -1,0 +1,39 @@
+<% content_for :head do %><%= javascript_include_tag "admins/doctor_schedules", defer: true %><% end %>
+<section class="border-top mt-4 pt-3" id="weekly-schedule" aria-labelledby="weekly-schedule-title">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div class="d-flex align-items-center gap-1">
+      <h2 class="card-title mb-0" id="weekly-schedule-title">每周排班</h2>
+      <%= render "admins/shared/field_help", label: "查看每周排班说明", text: "勾选每周出诊日，默认全天，号数沿用医院设置。半天、晚班或不同号数可在下方调整。" %>
+    </div>
+    <% if @entry.persisted? %>
+      <%= link_to "指定日期调班", admins_doctor_schedule_path(@entry, **directory_list_context, tab: :date), class: "btn btn-sm" %>
+    <% end %>
+  </div>
+  <%= hidden_field_tag :weekly_revision, @weekly_revision, id: nil %>
+  <div class="d-flex flex-wrap gap-3">
+    <% Schedule::WEEKDAYS.each do |weekday, label| %>
+      <% fields = @weekly_fields.fetch(weekday.to_s, {}) %>
+      <% selected = fields.key?(:enabled) ? fields[:enabled] == "1" : fields[:time_slot].present? || (@night_enabled && fields[:night] == "1") %>
+      <% slots = [Schedule::DAY_SLOTS[fields[:time_slot]], ("晚班" if @night_enabled && fields[:night] == "1")].compact %>
+      <label class="form-check form-check-inline mb-0">
+        <%= hidden_field_tag "weekly_schedule[#{weekday}][enabled]", "0", id: nil %>
+        <%= hidden_field_tag "weekly_schedule[#{weekday}][night]", "0", id: nil if @night_enabled %>
+        <%= check_box_tag "weekly_schedule[#{weekday}][enabled]", "1", selected, class: "form-check-input",
+          data: { weekly_row: "weekday-#{weekday}" } %>
+        <span class="form-check-label"><%= label %><span data-weekly-label><%= "（#{slots.join('、')}）" if selected && slots.any? %></span></span>
+      </label>
+    <% end %>
+  </div>
+  <details class="mt-3" <%= "open" if @entry.errors.any? %>>
+    <summary class="link-primary">调整班次和号数</summary>
+    <% Schedule::WEEKDAYS.each do |weekday, label| %>
+      <% fields = @weekly_fields.fetch(weekday.to_s, {}) %>
+      <% fields = fields.merge(time_slot: "FULL") if !fields.key?(:time_slot) || (!@night_enabled && fields[:time_slot].blank? && !fields.key?(:enabled)) %>
+      <fieldset class="border-0 p-0 mt-3" id="weekday-<%= weekday %>">
+        <legend class="form-label"><%= label %></legend>
+        <%= render "admins/doctor_schedules/shift_fields", scope: "weekly_schedule[#{weekday}]", prefix: "weekday-#{weekday}",
+          label: label, fields: fields %>
+      </fieldset>
+    <% end %>
+  </details>
+</section>

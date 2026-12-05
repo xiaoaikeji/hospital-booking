@@ -9,7 +9,7 @@
       data: { enhanced_select: ("single" if @editable), schedule_capacity: "#{prefix}-capacity" }, aria: { label: "#{label}日间班次" } %>
   </div>
   <div class="<%= column_class %>">
-    <%= render "capacity_field", scope: scope, id: "#{prefix}-capacity", field: :capacity, value: fields[:capacity],
+    <%= render "admins/doctor_schedules/capacity_field", scope: scope, id: "#{prefix}-capacity", field: :capacity, value: fields[:capacity],
       shift: fields[:time_slot].presence_in(Schedule::DAY_SLOTS.keys), title: "日间号数", label: label, field_label_class: field_label_class %>
   </div>
   <% if @night_enabled %>
@@ -22,7 +22,7 @@
       </label>
     </div>
     <div class="<%= column_class %>">
-      <%= render "capacity_field", scope: scope, id: "#{prefix}-night-capacity", field: :night_capacity, value: fields[:night_capacity],
+      <%= render "admins/doctor_schedules/capacity_field", scope: scope, id: "#{prefix}-night-capacity", field: :night_capacity, value: fields[:night_capacity],
         shift: ("NIGHT" if night_selected), title: "晚班号数", label: label, field_label_class: field_label_class %>
     </div>
   <% end %>

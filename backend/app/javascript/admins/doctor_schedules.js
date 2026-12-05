@@ -66,3 +66,22 @@ if (dateLookup) {
   input.addEventListener("change.bs.datepicker", loadDate);
   updateDate(false);
 }
+
+document.querySelectorAll("[data-weekly-row]").forEach((checkbox) => {
+  const row = document.getElementById(checkbox.dataset.weeklyRow);
+  const label = checkbox.closest("label").querySelector("[data-weekly-label]");
+  const day = row.querySelector("select");
+  const night = row.querySelector('input[type="checkbox"]');
+  const update = () => {
+    const shifts = [day.value && day.selectedOptions[0].text, night?.checked && "晚班"].filter(Boolean);
+    label.textContent = checkbox.checked && shifts.length ? `（${shifts.join("、")}）` : "";
+    row.closest("details").hidden = !row.closest("section").querySelector("[data-weekly-row]:checked");
+    row.hidden = !checkbox.checked;
+    row.disabled = !checkbox.checked;
+  };
+  checkbox.addEventListener("change", update);
+  row.addEventListener("change", update);
+  row.addEventListener("invalid", () => { row.closest("details").open = true; }, true);
+  window.addEventListener("pageshow", () => setTimeout(update, 0));
+  update();
+});

@@ -49,7 +49,7 @@ module Admins
     end
 
     def load_clinic
-      @doctors = Doctor.current.enabled.ordered.includes(departments: :parent).to_a
+      @doctors = Doctor.current.enabled.ordered.includes(:departments).to_a
       @calendar = ScheduleCalendar.new(@doctors.map(&:id), [ @date ])
       @doctor = @doctors.find { |doctor| doctor.id.to_s == params[:doctor_id] }
       @mode = params[:mode].presence_in(Appointment::ROSTER_LABELS.keys) || (@date < @today ? "effective" : "waiting")

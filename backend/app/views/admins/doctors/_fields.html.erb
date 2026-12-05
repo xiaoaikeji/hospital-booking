@@ -11,13 +11,13 @@
   </div>
   <div class="col-12">
     <div class="d-flex align-items-center gap-1 mb-2">
-      <%= f.label :department_ids, "接诊病种", class: "form-label mb-0" %>
-      <%= render "admins/shared/field_help", label: "查看接诊病种的选择规则",
-        text: "可跨科室多选病种。已关联的一级科室可保留或移除。" %>
+      <%= f.label :department_ids, "所属科室", class: "form-label mb-0" %>
+      <%= render "admins/shared/field_help", label: "查看所属科室的选择规则",
+        text: "可选择多个一级科室。患者从科室下的病种进入时，也能找到这位医生。" %>
     </div>
     <%= f.select :department_ids, @department_options, { selected: @selected_department_ids },
       multiple: true, class: admin_field_class(@entry, :department_ids, "form-select"),
-      data: { enhanced_select: "multiple", placeholder: "搜索科室或病种" },
+      data: { enhanced_select: "multiple", placeholder: "选择科室" },
       aria: { describedby: ("department_ids-error" if @entry.errors[:department_ids].any?) } %>
     <%= admin_field_errors(@entry, :department_ids) %>
   </div>

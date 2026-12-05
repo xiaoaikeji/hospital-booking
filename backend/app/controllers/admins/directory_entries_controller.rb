@@ -99,6 +99,8 @@ module Admins
       render "admins/directory_entries/form", locals: { title: title }, status: status
     end
 
+    def saved_notice = "#{entry_label}已保存"
+
     def save_entry(action, mode)
       input = params.expect(entry_model.model_name.param_key => permitted_fields)
       attributes = input.except(:image, :remove_image)
@@ -109,7 +111,7 @@ module Admins
       else
         persist_entry(action, attributes, remove_image: input[:remove_image] == "1")
       end
-      redirect_to directory_path(**list_filters.merge(list_page_params)), notice: "#{entry_label}已保存", status: :see_other
+      redirect_to directory_path(**list_filters.merge(list_page_params)), notice: saved_notice, status: :see_other
     rescue IntegrationSettings::ConfigurationError
       audit(action, status: "failed", reason: SAVE_FAILURE)
       raise
@@ -138,6 +140,7 @@ module Admins
         @entry.save!
         fields += @entry.saved_changes.keys - %w[id created_at updated_at]
         audit_changes(action, fields)
+        yield if block_given?
       end
     end
 

@@ -3,7 +3,7 @@
 <% image = { asset: polymorphic_path([:image, :admins, @entry]), title: @entry.name } if @entry.image.attached? %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: @entry.name, icon: (doctor ? :users : :package) } do %>
   <% if doctor %>
-    <%= link_to admins_doctor_schedule_path(@entry, directory_list_context), class: "btn btn-outline-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :calendar %>排班<% end %>
+    <%= link_to admins_doctor_schedule_path(@entry, directory_list_context), class: "btn btn-outline-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :calendar %>排班日历<% end %>
   <% end %>
   <% if current_admin.maintain_booking_directory? %>
     <%= link_to edit_polymorphic_path([:admins, @entry], directory_list_context), class: "btn btn-outline-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :edit %>编辑<% end %>
@@ -31,4 +31,5 @@
     <%= render "admins/shared/field_rows", fields: @details.except("状态", *notes.keys).merge(notes), full: notes.keys %>
   </div>
 </section>
+<%= render "admins/doctors/schedule_summary" if doctor %>
 <%= render "admins/shared/image_modal", image: image, modal_id: dom_id(@entry, :image) if image %>
