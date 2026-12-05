@@ -1,6 +1,7 @@
 module Admins
   class SessionsController < Devise::SessionsController
     layout "admin_auth"
+    prepend_before_action :open_dashboard_if_signed_in, only: :new
     rate_limit to: 120, within: 1.minute, name: "source", only: :create,
       by: -> { IpLocation.client_address(request) }, with: :login_throttled
     rate_limit to: 12, within: 1.minute, name: "account-source", only: :create,
@@ -23,6 +24,10 @@ module Admins
     def after_sign_out_path_for(_resource) = new_admin_session_path
 
     private
+
+    def open_dashboard_if_signed_in
+      redirect_to admins_root_path if request.get? && request.format.html? && admin_signed_in?
+    end
 
     def login_bucket
       username = sign_in_params[:username].to_s.strip.downcase

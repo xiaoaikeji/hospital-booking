@@ -21,6 +21,32 @@ class AdminManagementTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the experience link shows the sign-in form or quietly opens the existing session" do
+    get new_admin_session_path
+    assert_response :success
+    assert_select "form[action=?]", admin_session_path
+
+    login(@root)
+    follow_redirect!
+    assert_no_difference -> { Log.where(action: "admin.sign_in").count } do
+      get new_admin_session_path
+      assert_redirected_to admins_root_path
+      assert_nil flash[:alert]
+      follow_redirect!
+      assert_response :success
+    end
+  end
+
+  test "submitting an old sign-in form after login has a Chinese message" do
+    login(@root)
+    follow_redirect!
+    I18n.with_locale(:"zh-CN") do
+      post admin_session_path, params: { admin: { username: @root.username, password: Admin::DEFAULT_PASSWORD } }
+      assert_redirected_to admins_root_path
+      assert_equal "已登录", flash[:alert]
+    end
+  end
+
   test "operators and customer service cannot reach privileged pages or writes" do
     %w[operator customer_service].each do |role|
       admin = Admin.create!(username: role, role: role)
