@@ -11,7 +11,7 @@
         aria: { label: "选择或更换#{label}", invalid: (true if invalid), describedby: ("image-error" if invalid) } %>
       <%= form.label :image, class: class_names("btn avatar avatar-upload avatar-xl p-0 overflow-hidden cursor-pointer", "avatar-square rounded-0" => local_assigns[:square], "border-danger" => invalid) do %>
         <span class="<%= class_names("d-flex flex-column align-items-center", "d-none" => image && !removing) %>" data-image-empty>
-          <%= render "layouts/admins/icon", name: :cloud_upload %>
+          <%= render "layouts/admins/icon", name: :cloud_upload, icon_class: "m-0" %>
           <span class="avatar-upload-text">选择</span>
         </span>
         <span class="<%= class_names("w-100 h-100", "d-none" => !image || removing) %>" data-image-preview>
