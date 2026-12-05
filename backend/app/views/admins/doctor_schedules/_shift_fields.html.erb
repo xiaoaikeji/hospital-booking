@@ -1,4 +1,4 @@
-<% column_class = "col-12 col-sm-6 col-lg" %>
+<% column_class = class_names("col-12 col-sm-6", "col-lg" => !local_assigns[:paired]) %>
 <% field_label_class = class_names("form-label", "d-lg-none" => local_assigns[:compact]) %>
 <% night_selected = fields[:night] == "1" %>
 <div class="row g-2">
@@ -14,7 +14,7 @@
       shift: fields[:time_slot].presence_in(Schedule::DAY_SLOTS.keys), title: "日间号数", label: label, field_label_class: field_label_class %>
   </div>
   <% if @night_enabled %>
-    <div class="col-12 col-sm-6 col-lg-2">
+    <div class="<%= class_names("col-12 col-sm-6", "col-lg-2" => !local_assigns[:paired]) %>">
       <span class="form-label d-none d-sm-block" aria-hidden="true">&nbsp;</span>
       <label class="form-check form-control-plaintext d-flex align-items-center gap-2 ps-0 mb-0" for="<%= prefix %>-night">
         <%= hidden_field_tag "#{scope}[night]", "0", id: nil if @editable %>
