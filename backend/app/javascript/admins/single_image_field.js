@@ -6,24 +6,26 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
   const thumbnail = selected.querySelector("img");
   const button = field.querySelector("[data-image-remove]");
   const removal = field.querySelector("[data-image-remove-value]");
-  const joined = file.parentElement.classList.contains("input-group");
+  const empty = field.querySelector("[data-image-empty]");
+  const avatarError = field.querySelector("[data-avatar-error]");
   let previewUrl;
 
   function render() {
     const removing = removal?.value === "1";
     selected.classList.toggle("d-none", !previewUrl);
     saved?.classList.toggle("d-none", Boolean(previewUrl));
-    preview.classList.toggle("d-none", !saved && !previewUrl);
-    preview.classList.toggle("opacity-50", removing);
+    const showPreview = Boolean(previewUrl || (saved && !(empty && removing)));
+    preview.classList.toggle("d-none", !showPreview);
+    empty?.classList.toggle("d-none", showPreview);
+    preview.classList.toggle("opacity-50", removing && !empty);
     button.classList.toggle("d-none", !removal && !file.files.length);
-    if (joined) file.classList.toggle("rounded-end", button.classList.contains("d-none"));
     if (button.dataset.imageClearLabel) {
       button.querySelector("[data-image-trash]").classList.add("d-none");
       button.querySelector("[data-image-undo]").classList.remove("d-none");
       button.querySelector("[data-image-action-label]").textContent = button.dataset.imageClearLabel;
       return;
     }
-    button.classList.toggle("btn-outline-danger", !removing);
+    button.classList.toggle(empty ? "btn-danger" : "btn-outline-danger", !removing);
     button.querySelector("[data-image-trash]").classList.toggle("d-none", removing);
     button.querySelector("[data-image-undo]").classList.toggle("d-none", !removing);
     button.querySelector("[data-image-action-label]").textContent = removing ? "撤销移除" : "移除";
@@ -37,10 +39,14 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
 
   function syncFile() {
     clearPreview();
+    if (avatarError) avatarError.textContent = "";
     const image = file.files[0];
     if (image) {
-      if (removal) removal.value = "0";
-      if (image.type.startsWith("image/")) {
+      if (empty && !["image/jpeg", "image/png", "image/webp"].includes(image.type)) {
+        file.value = "";
+        avatarError.textContent = "请选择 JPG、PNG 或 WebP 图片。";
+      } else if (image.type.startsWith("image/")) {
+        if (removal) removal.value = "0";
         previewUrl = URL.createObjectURL(image);
         thumbnail.src = previewUrl;
       }
@@ -49,7 +55,7 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
   }
 
   file.addEventListener("change", syncFile);
-  if (button.dataset.imageClearLabel) window.addEventListener("pageshow", syncFile);
+  if (empty || button.dataset.imageClearLabel) window.addEventListener("pageshow", syncFile);
 
   button.addEventListener("click", () => {
     if (file.files.length) {
@@ -59,9 +65,15 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
       removal.value = removal.value === "1" ? "0" : "1";
     }
     render();
+    if (empty && button.classList.contains("d-none")) file.focus();
   });
 
   thumbnail.addEventListener("error", () => {
+    if (!previewUrl) return;
+    if (avatarError) {
+      file.value = "";
+      avatarError.textContent = "无法读取图片，请重新选择。";
+    }
     clearPreview();
     render();
   });
