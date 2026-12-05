@@ -2,7 +2,7 @@
 <% title = current_admin.maintain_booking_directory? ? "指定日期调班" : "当日排班" %>
 <div id="schedule-adjustment" class="modal modal-blur fade" tabindex="-1" aria-labelledby="schedule-adjustment-title" aria-hidden="true"
      <%= tag.attributes(data: { initial_date: @date&.iso8601 }) %>>
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
         <h2 class="modal-title" id="schedule-adjustment-title"><%= title %></h2>

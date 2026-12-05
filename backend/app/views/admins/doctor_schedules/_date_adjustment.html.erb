@@ -14,7 +14,7 @@
       <span class="badge <%= @day.adjusted ? 'bg-primary-lt' : 'bg-secondary-lt' %>"><%= @day.adjusted ? "已调整" : "沿用每周排班" %></span>
       <% if @day.shifts.empty? %><span class="badge bg-secondary-lt">当日无班</span><% end %>
     </div>
-    <%= render "shift_fields", scope: "date_adjustment", prefix: "adjustment", label: "", fields: @date_fields %>
+    <%= render "shift_fields", scope: "date_adjustment", prefix: "adjustment", label: "", fields: @date_fields, inline_dropdown: true %>
   </div>
   <% if @editable %>
     <div class="btn-list justify-content-end">

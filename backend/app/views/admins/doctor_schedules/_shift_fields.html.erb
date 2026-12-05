@@ -6,7 +6,8 @@
     <%= label_tag "#{prefix}-time-slot", "日间班次", class: field_label_class %>
     <%= select_tag "#{scope}[time_slot]", options_for_select([["无日间班次", ""]] + Schedule::DAY_SLOTS.map { |code, name| [name, code] }, fields[:time_slot].to_s),
       id: "#{prefix}-time-slot", class: "form-select", disabled: !@editable,
-      data: { enhanced_select: ("single" if @editable), schedule_capacity: "#{prefix}-capacity" }, aria: { label: "#{label}日间班次" } %>
+      data: { enhanced_select: ("single" if @editable), inline_dropdown: local_assigns[:inline_dropdown], schedule_capacity: "#{prefix}-capacity" },
+      aria: { label: "#{label}日间班次" } %>
   </div>
   <div class="<%= column_class %>">
     <%= render "admins/doctor_schedules/capacity_field", scope: scope, id: "#{prefix}-capacity", field: :capacity, value: fields[:capacity],
