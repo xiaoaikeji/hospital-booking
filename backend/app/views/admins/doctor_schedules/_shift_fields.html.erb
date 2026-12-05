@@ -14,7 +14,8 @@
   </div>
   <% if @night_enabled %>
     <div class="col-12 col-sm-6 col-lg-2">
-      <label class="form-check d-flex align-items-center gap-2 ps-0 mb-0 py-2" for="<%= prefix %>-night">
+      <span class="form-label d-none d-sm-block" aria-hidden="true">&nbsp;</span>
+      <label class="form-check form-control-plaintext d-flex align-items-center gap-2 ps-0 mb-0" for="<%= prefix %>-night">
         <%= hidden_field_tag "#{scope}[night]", "0", id: nil if @editable %>
         <%= check_box_tag "#{scope}[night]", "1", night_selected, id: "#{prefix}-night", class: "form-check-input m-0",
           disabled: !@editable, data: { schedule_capacity: "#{prefix}-night-capacity" }, aria: { label: "#{label}晚班" } %>
