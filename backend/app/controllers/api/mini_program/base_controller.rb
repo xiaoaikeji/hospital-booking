@@ -1,6 +1,8 @@
 module Api
   module MiniProgram
     class BaseController < ActionController::API
+      include DemoSubmissionGuard
+
       before_action :load_app
       before_action :check_app_access
       before_action :require_session
@@ -30,6 +32,17 @@ module Api
       end
 
       private
+
+      def demo_read_action?
+        controller_name == "sessions"
+      end
+
+      def reject_demo_submission
+        return head :no_content if controller_name == "entry_scenes"
+
+        code = controller_name == "appointments" ? "appointment_operation_unavailable" : "demo_submission_blocked"
+        render_error(:unprocessable_content, code, BookingDemo::MESSAGE)
+      end
 
       def load_app
         response.headers["Cache-Control"] = "no-store"

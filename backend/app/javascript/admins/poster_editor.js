@@ -107,7 +107,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       const target = Object.fromEntries(["target_kind", "app_id", "official_account_qrcode_id", "page_path", "page_query"].map((name) => [name, field(name).value]));
       const response = await fetch(form.dataset.codeUrl, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" }, body: JSON.stringify({ target }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "取码失败，请重试。");
+      if (!response.ok) {
+        const error = new Error(data.error || "取码失败，请重试。");
+        error.code = data.code;
+        throw error;
+      }
       const image = await layout.image(data.image);
       if (generation !== current) return;
       code = image;
@@ -117,7 +121,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch (error) {
       if (generation !== current) return;
       code = null; render();
-      message(`${error.message} 已保留填写内容，可重试。`, true);
+      if (window.handleBookingDemoResponse?.(error)) message("");
+      else message(error.code === "demo_submission_blocked" ? error.message : `${error.message} 已保留填写内容，可重试。`, true);
       preview.textContent = "重试预览";
     } finally {
       if (generation === current) preview.disabled = !canPreview();

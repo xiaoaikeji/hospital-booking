@@ -18,6 +18,24 @@ class WechatDirectCallbacksTest < ActionDispatch::IntegrationTest
 
   def url_for_account(app) = api_wechat_official_account_messages_path(appid: app.appid)
 
+  test "demo acknowledges authenticated follower messages without processing them" do
+    previous = ENV["BOOKING_DEMO_MODE"]
+    ENV["BOOKING_DEMO_MODE"] = "1"
+    message = { "ToUserName" => @a.wechat_original_id, "FromUserName" => "sample-follower",
+      "CreateTime" => Time.current.to_i, "MsgType" => "text", "MsgId" => "123", "Content" => "门诊" }
+    Sidekiq.testing!(:fake) do
+      assert_no_difference(["OfficialAccountCallback.count", "Notification.count", "Sidekiq::Job.jobs.size"]) do
+        signed_push(url_for_account(@a), message.to_xml(root: "xml", skip_types: true))
+        assert_response :success
+        assert_equal "success", response.body
+        signed_push(url_for_account(@a), message.merge("ToUserName" => @b.wechat_original_id).to_xml(root: "xml", skip_types: true))
+        assert_response :forbidden
+      end
+    end
+  ensure
+    ENV["BOOKING_DEMO_MODE"] = previous
+  end
+
   test "服务器握手、签名、内层接收方和加密包尾均绑定到独立公众号" do
     timestamp = Time.current.to_i.to_s
     nonce = "sample"

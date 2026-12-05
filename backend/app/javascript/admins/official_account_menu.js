@@ -296,6 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
       dirty = false;
       location.assign(res.redirect);
     } catch (e) {
+      if (window.handleBookingDemoResponse?.(e.result)) return;
       uncertain = !e.result || !!e.result.pending;
       if (e.result?.revision != null) {
         const revision = document.querySelector("#pull-menu-form input[name=revision]");
@@ -312,6 +313,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const node = current(),
       file = el("upload").files[0];
     if (!file || !node || uploading) return;
+    if (window.bookingDemoMessage) {
+      if (el("kind").value === "image" && file.type.startsWith("image/")) {
+        if (images.has(node)) URL.revokeObjectURL(images.get(node));
+        images.set(node, URL.createObjectURL(file));
+        draw();
+      }
+      el("upload").value = "";
+      feedback();
+      window.showBookingDemoFeedback();
+      return;
+    }
     const kind = el("kind").value;
     const data = new FormData();
     data.append("file", file);

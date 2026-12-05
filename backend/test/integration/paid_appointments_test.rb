@@ -33,6 +33,38 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     Sidekiq.testing!(:fake) { super }
   end
 
+  test "demo mode rejects visitor payment and refund actions but accepts signed callbacks" do
+    previous_mode = ENV["BOOKING_DEMO_MODE"]
+    order = book!
+    sign_in @operator
+    ENV["BOOKING_DEMO_MODE"] = "1"
+    original = order.attributes
+    assert_no_difference -> { Sidekiq::Job.jobs.size } do
+      %w[payment check_payment cancel return_booking].each do |operation|
+        post "#{patient_path(order)}/#{operation}", headers: @headers, as: :json
+        assert_response :unprocessable_content
+        assert_equal({ "message" => BookingDemo::MESSAGE, "code" => "appointment_operation_unavailable" }, response.parsed_body)
+      end
+    end
+    assert_equal original, order.reload.attributes
+    settle_payment(order)
+
+    requests = stub_v3_refunds(order)
+    input = refund_form(order, reason: "虚构费用调整", amount: "5")
+    post refund_difference_admins_reservation_path(order.order_no), params: { refund: input }, as: :json
+    assert_response :unprocessable_content
+    assert_empty order.reload.refund_items
+    assert_empty requests
+
+    ENV["BOOKING_DEMO_MODE"] = "0"
+    post refund_difference_admins_reservation_path(order.order_no), params: { refund: input }
+    ENV["BOOKING_DEMO_MODE"] = "1"
+    send_v3_refund(order, requests.sole, 500)
+    assert_equal 500, order.reload.refunded_amount_cents
+  ensure
+    ENV["BOOKING_DEMO_MODE"] = previous_mode
+  end
+
   test "a stale doctor profile cannot turn a paid appointment into a free booking" do
     @doctor.update!(fee: 0)
     sign_in @operator

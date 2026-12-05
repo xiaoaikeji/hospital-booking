@@ -1,5 +1,10 @@
 // Tabler handles the modal; this binding confirms account disabling and marks real submissions busy.
 window.adminForms = {
+  needsDisableConfirmation(form) {
+    return form.dataset.disableConfirmation && form.dataset.confirmed !== "true" &&
+      form.elements.namedItem(form.dataset.disableField || "administrator[enabled]")?.value === (form.dataset.disableValue || "false");
+  },
+
   setBusy(form, busy) {
     if (busy) form.setAttribute("aria-busy", "true");
     else form.removeAttribute("aria-busy");
@@ -25,8 +30,7 @@ document.addEventListener("submit", (event) => {
   const form = event.target.closest("form[data-admin-form]");
   if (!form || event.defaultPrevented) return;
 
-  if (form.dataset.disableConfirmation && form.dataset.confirmed !== "true" &&
-      form.elements.namedItem(form.dataset.disableField || "administrator[enabled]")?.value === (form.dataset.disableValue || "false")) {
+  if (window.adminForms.needsDisableConfirmation(form)) {
     event.preventDefault();
     window.tabler.Modal.getOrCreateInstance(document.getElementById(form.dataset.disableConfirmation)).show();
     return;

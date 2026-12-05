@@ -1,5 +1,6 @@
 module Admins
   class BaseController < ApplicationController
+    include DemoSubmissionGuard
     include Pagy::Method
 
     layout "admins"
@@ -7,6 +8,7 @@ module Admins
     before_action :verify_enabled_admin
     before_action -> { response.headers["Cache-Control"] = "no-store" }
     before_action :refresh_storage_configuration
+    rescue_from BookingDemo::SubmissionBlocked, with: :reject_demo_submission
     rescue_from IntegrationSettings::ConfigurationError do
       render file: Rails.public_path.join("503.html"), layout: false, status: :service_unavailable
     end
@@ -14,6 +16,24 @@ module Admins
     helper_method :list_page_params
 
     private
+
+    def demo_read_action?
+      case controller_path
+      when "admins/wechat_qrcodes" then action_name == "refresh"
+      when "admins/hospital_notices" then action_name == "preview"
+      when "admins/doctors" then action_name == "export_schedule"
+      when "admins/reservations" then action_name == "export"
+      when "admins/poster_codes" then action_name == "create"
+      end
+    end
+
+    def reject_demo_submission
+      if request.format.html? && !request.xhr?
+        redirect_back_or_to admins_root_path, allow_other_host: false, alert: BookingDemo::MESSAGE, status: :see_other
+      else
+        render json: { error: BookingDemo::MESSAGE, code: "demo_submission_blocked" }, status: :unprocessable_content
+      end
+    end
 
     def list_page_params
       page = params[:page]

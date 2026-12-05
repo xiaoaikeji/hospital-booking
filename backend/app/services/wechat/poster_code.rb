@@ -35,6 +35,9 @@ module Wechat
       prefix = AccessToken.cache_prefix(app, AccessToken.credential!(app))
       key = "#{prefix}/poster_code/#{Digest::SHA256.hexdigest(path)}"
       Rails.cache.fetch(key, expires_in: 30.days) do
+        # A cache miss creates a limited-quota WeChat code for the submitted path.
+        raise BookingDemo::SubmissionBlocked if BookingDemo.enabled?
+
         AccessToken.with_token(app) { |token| MiniProgramQrcodeClient.new.page(token, path: path) }
       end
     end

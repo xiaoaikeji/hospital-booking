@@ -8,6 +8,7 @@
     <link rel="icon" href="/icon.png?v=2" type="image/png">
     <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" data-theme-favicon>
     <link rel="apple-touch-icon" href="/icon.png?v=2">
+    <%= javascript_include_tag "admins/demo_mode", defer: true if BookingDemo.enabled? %>
     <%= yield :head %>
     <%= javascript_include_tag "admins/theme_settings", data: { values: admin_appearance.values, native_defaults: AppearanceSettings::TABLER_DEFAULTS } %>
     <%= stylesheet_link_tag "tabler/css/tabler.min", "tabler/css/tabler-vendors.min", "tabler/css/tabler-themes.min", "application", "data-turbo-track": "reload" %>
@@ -20,6 +21,9 @@
     <%= javascript_include_tag "admins/storage_settings", defer: true, "data-turbo-track": "reload" %>
   </head>
   <body class="app-admins">
+    <% if BookingDemo.enabled? %>
+      <template id="demo-feedback"><%= render "admins/shared/flash", messages: { alert: BookingDemo::MESSAGE } %></template>
+    <% end %>
     <a href="#content" class="visually-hidden-focusable skip-link">跳转到主要内容</a>
     <div class="page">
       <%= render "layouts/admins/sidebar" %>

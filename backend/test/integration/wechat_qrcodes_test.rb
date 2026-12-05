@@ -55,6 +55,19 @@ class WechatQrcodesTest < ActionDispatch::IntegrationTest
     assert_equal @a.appid + "-1", @images.last.first
   end
 
+  test "demo mode fetches fresh homepage codes after cache expiry" do
+    previous_mode = ENV["BOOKING_DEMO_MODE"]
+    ENV["BOOKING_DEMO_MODE"] = "1"
+    scan(@a)
+    scan(@a)
+    assert_equal 1, @images.size
+    travel 31.days
+    scan(@a)
+    assert_equal 2, @images.size
+  ensure
+    ENV["BOOKING_DEMO_MODE"] = previous_mode
+  end
+
   test "令牌失效与密钥轮换只影响 A，迟到的失效回执不能驱逐新令牌" do
     scan(@a)
     scan(@b)

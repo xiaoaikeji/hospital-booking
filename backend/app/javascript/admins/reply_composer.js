@@ -145,8 +145,8 @@ document.addEventListener("DOMContentLoaded", () => {
     reply.messages.forEach(m => {
       const box = node("div", "card card-body mb-2 text-break"); box.style.whiteSpace = "pre-wrap";
       const rendered = window.NotificationVariables ? window.NotificationVariables.render(m.content.text, variables, examples) : m.content.text;
-      box.textContent = m.type === "text" ? (rendered || "当前示例无文字内容") : [m.content.title || "小程序卡片", m.content.appid, m.content.pagepath, m.content.thumb_media_id ? "封面已选择" : "请选择封面"].filter(Boolean).join("\n");
-      if (m.type === "miniprogrampage" && m.content.thumb_media_id) {
+      box.textContent = m.type === "text" ? (rendered || "当前示例无文字内容") : [m.content.title || "小程序卡片", m.content.appid, m.content.pagepath, (m.content.thumb_media_id || m.previewUrl) ? "封面已选择" : "请选择封面"].filter(Boolean).join("\n");
+      if (m.type === "miniprogrampage" && (m.content.thumb_media_id || m.previewUrl)) {
         const img = document.createElement("img"); img.className = "rounded mt-2 img-fluid"; img.alt = "小程序卡片封面";
         img.src = m.previewUrl || root.dataset.image + "?" + new URLSearchParams({ media_id: m.content.thumb_media_id, proof: m.proof || "" });
         img.onerror = () => { img.hidden = true; }; box.append(img);
@@ -221,13 +221,25 @@ document.addEventListener("DOMContentLoaded", () => {
         file.type = "file";
         file.accept = root.dataset.coverTypes;
         file.id = "cover-" + newId();
-        file.required = !m.content.thumb_media_id;
+        file.required = !(m.content.thumb_media_id || m.previewUrl);
         file.dataset.replyField = "thumb_media_id";
         file.dataset.requiredMessage = "请上传卡片封面";
         label.htmlFor = file.id;
         file.onchange = async () => {
           const selected = file.files[0];
           if (!selected || busy) return;
+          if (window.bookingDemoMessage) {
+            if (selected.type.startsWith("image/")) {
+              if (m.previewUrl) URL.revokeObjectURL(m.previewUrl);
+              m.previewUrl = URL.createObjectURL(selected);
+              file.required = false;
+              drawPreview();
+            }
+            file.value = "";
+            showError("");
+            window.showBookingDemoFeedback();
+            return;
+          }
           busy = true;
           save.disabled = true;
           try {
@@ -269,6 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const result = await response.json();
     if (!response.ok) {
       const failure = new Error(result.error || "保存失败，请核对后重试");
+      failure.code = result.code;
       failure.field = result.field;
       failure.messageIndex = result.message_index;
       throw failure;
@@ -321,7 +334,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (root.dataset.inline === "true" && window.opener) { window.opener.postMessage({ type: "booking.reply.saved", ...result, appId: new URL(location.href).pathname.split("/")[3] }, location.origin); window.close(); }
       else location.assign(root.dataset.back);
     } catch (e) {
-      showSaveError(e);
+      if (!window.handleBookingDemoResponse?.(e)) showSaveError(e);
     } finally {
       busy = false;
       window.adminForms.setBusy(root, false);

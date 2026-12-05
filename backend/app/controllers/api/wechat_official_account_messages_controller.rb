@@ -24,6 +24,7 @@ module Api
       envelope = parse_xml(body)
       message = parse_xml(decrypt(envelope["Encrypt"]))
       return head :forbidden unless message["ToUserName"] == @account.wechat_original_id
+      return render plain: "success" if BookingDemo.enabled?
 
       reply = Notifications::OfficialAccountEvents.receive!(@account, message)
       reply ? render(xml: @crypto.encrypt(reply)) : render(plain: "success")

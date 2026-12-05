@@ -111,6 +111,11 @@
         })
         if (!response.headers.get('Content-Type')?.includes('application/json')) throw new Error()
         const result = await response.json()
+        if (window.handleBookingDemoResponse?.(result, status.parentElement)) {
+          values = previous
+          status.textContent = ''
+          return
+        }
         if (!response.ok) throw new Error(result.error)
         values = result.values
         overrides = result.overrides

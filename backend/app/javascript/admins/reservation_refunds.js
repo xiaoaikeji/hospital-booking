@@ -105,6 +105,10 @@
       return;
     }
 
+    if (window.showBookingDemoFeedback) {
+      window.showBookingDemoFeedback(dialog.querySelector(".modal-body"));
+      return;
+    }
     confirmedForm = draft;
     draft.requestSubmit();
     confirmedForm = null;

@@ -14,6 +14,8 @@ module Wechat
           row["confirmed_version"] = op.version
           row["pending_update"] = op if op.conflicts_with_list?(row["version"])
         elsif row["version"] == op.version
+          next if BookingDemo.enabled?
+
           WechatPluginUpdate.where(id: op.id, confirmed: false).update_all(confirmed: true, updated_at: Time.current)
         else
           row["pending_update"] = op

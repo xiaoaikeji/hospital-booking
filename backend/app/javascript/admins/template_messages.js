@@ -68,7 +68,9 @@ document.addEventListener("DOMContentLoaded", () => {
       feedback.hidden = true;
       try {
         const response = await fetch(root.dataset.url, { method: "PATCH", headers: { Accept: "application/json", "Content-Type": "application/json", "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content || "" }, body: JSON.stringify({ template_binding: { event, ...binding, revision } }) });
-        const result = await response.json(); if (!response.ok) throw new Error(result.error || "绑定未保存");
+        const result = await response.json();
+        if (window.handleBookingDemoResponse?.(result)) return;
+        if (!response.ok) throw new Error(result.error || "绑定未保存");
         const drafts = { ...currentDrafts() };
         delete drafts[event];
         revision = String(result.revision);
@@ -78,11 +80,15 @@ document.addEventListener("DOMContentLoaded", () => {
         section.querySelector("[data-template-unbind]").classList.remove("d-none");
         feedback.className = "alert alert-success";
         feedback.textContent = `已保存「${definition.label}」的模板「${templateTitle}」。`;
-      } catch (error) { feedback.className = "alert alert-danger"; feedback.textContent = error.message; }
+        feedback.hidden = false;
+      } catch (error) {
+        feedback.className = "alert alert-danger";
+        feedback.textContent = error.message;
+        feedback.hidden = false;
+      }
       finally {
         root.querySelectorAll("[data-template-event]").forEach(card => { card.inert = false; });
         window.adminForms.setBusy(root, false);
-        feedback.hidden = false;
       }
     };
   });

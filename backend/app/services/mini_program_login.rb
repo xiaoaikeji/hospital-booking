@@ -39,7 +39,7 @@ class MiniProgramLogin
         identity.update!(unionid: unionid || identity.unionid, last_sign_in_at: now, sign_in_count: identity.sign_in_count + 1)
         user.update!(last_login_at: now)
         session = MiniProgramSession.issue!(identity)
-        if ip || context.present?
+        if (ip || context.present?) && !BookingDemo.enabled?
           ActiveRecord.after_all_transactions_commit { MiniProgramVisit.record(identity, context, ip: ip) }
         end
         session.merge(user_no: user.user_no)
