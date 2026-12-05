@@ -108,6 +108,14 @@ module AdminsHelper
     class_names(base, "is-invalid" => record.errors[field].any?)
   end
 
+  def admin_thumbnail_image_class(variant, size, fit)
+    case variant
+    when :banner then "home-banner-preview img-fluid d-block rounded"
+    when :tile then class_names("w-100 h-100 rounded border", fit)
+    else class_names("avatar rounded", size, fit)
+    end
+  end
+
   def admin_field_errors(record, field)
     return if record.errors[field].empty?
     admin_field_error(record.errors[field].join("，"), id: "#{field}-error")

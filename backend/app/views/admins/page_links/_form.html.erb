@@ -59,10 +59,16 @@
         </div>
       <% end %>
       <div class="col-12">
-        <%= render "admins/shared/single_image_field", form: f, image: image,
-          label: (banner ? "轮播图片" : "菜单图标"), limit: 10, modal_id: dom_id(@link, :image),
-          inline: true, variant: (:tile if banner), ratio: "ratio-16x9", size: "avatar-xl",
-          fit: (banner ? "object-cover" : "object-contain"), required: banner && !image, removable: !banner %>
+        <% if banner %>
+          <div class="row"><div class="col-12 col-md-6">
+            <%= render "admins/shared/single_image_field", form: f, image: image, label: "轮播图片",
+              limit: 10, modal_id: dom_id(@link, :image), variant: :banner, compact_picker: true, required: !image, removable: false,
+              size_hint: "建议使用 1412 × 448 像素的横图。" %>
+          </div></div>
+        <% else %>
+          <%= render "admins/shared/single_image_field", form: f, image: image, label: "菜单图标",
+            limit: 10, modal_id: dom_id(@link, :image), inline: true, size: "avatar-xl", fit: "object-contain" %>
+        <% end %>
       </div>
     </div>
   </div>

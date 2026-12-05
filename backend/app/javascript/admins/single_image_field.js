@@ -15,6 +15,12 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
     preview.classList.toggle("d-none", !saved && !previewUrl);
     preview.classList.toggle("opacity-50", removing);
     button.classList.toggle("d-none", !removal && !file.files.length);
+    if (button.dataset.imageClearLabel) {
+      button.querySelector("[data-image-trash]").classList.add("d-none");
+      button.querySelector("[data-image-undo]").classList.remove("d-none");
+      button.querySelector("[data-image-action-label]").textContent = button.dataset.imageClearLabel;
+      return;
+    }
     button.classList.toggle("btn-outline-danger", !removing);
     button.querySelector("[data-image-trash]").classList.toggle("d-none", removing);
     button.querySelector("[data-image-undo]").classList.toggle("d-none", !removing);
@@ -27,7 +33,7 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
     thumbnail.removeAttribute("src");
   }
 
-  file.addEventListener("change", () => {
+  function syncFile() {
     clearPreview();
     const image = file.files[0];
     if (image) {
@@ -38,7 +44,10 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
       }
     }
     render();
-  });
+  }
+
+  file.addEventListener("change", syncFile);
+  if (button.dataset.imageClearLabel) window.addEventListener("pageshow", syncFile);
 
   button.addEventListener("click", () => {
     if (file.files.length) {
