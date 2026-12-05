@@ -6,6 +6,7 @@
 <% tile = local_assigns[:variant] == :tile %>
 <% panel = local_assigns[:panel] %>
 <% compact_picker = local_assigns[:compact_picker] %>
+<% joined = local_assigns[:joined] %>
 <% banner = local_assigns[:variant] == :banner %>
 <% stacked_avatar = !inline && !tile && !banner %>
 <% size = local_assigns.fetch(:size, "avatar-md") %>
@@ -27,36 +28,44 @@
     <div class="<%= class_names(preview_class, "d-none" => !image, "opacity-50" => removing) %>" data-image-preview>
       <div class="<%= class_names("d-flex", "justify-content-center" => stacked_avatar) %>">
         <% if image %>
-          <div class="<%= class_names("w-100" => tile, "mw-100" => banner) %>" data-image-saved>
+          <div class="<%= class_names("w-100" => tile, "mw-100" => banner, "d-flex" => joined) %>" data-image-saved>
             <%= render "admins/shared/image_thumbnail", image: image, modal_id: modal_id, size: size, fit: fit,
               variant: local_assigns[:variant], ratio: ratio %>
           </div>
         <% end %>
-        <div class="<%= class_names("d-none", "ratio #{ratio} w-100" => tile, "mw-100" => banner) %>" data-image-selected>
+        <div class="<%= class_names("d-none", "ratio #{ratio} w-100" => tile, "mw-100" => banner, "d-flex" => joined) %>" data-image-selected>
           <%= tag.img alt: "所选#{label}", class: admin_thumbnail_image_class(local_assigns[:variant], size, fit) %>
         </div>
       </div>
     </div>
     <div class="<%= "col" if inline %>">
-      <div class="<%= class_names("d-flex align-items-start gap-2", "flex-wrap" => inline) %>">
-        <div class="<%= (inline ? "flex-fill" : "w-0 flex-grow-1") unless compact_picker %>">
+      <% if removable %>
+        <%= form.hidden_field :remove_image, value: removing ? "1" : "0", data: { image_remove_value: true } %>
+      <% end %>
+      <div class="<%= joined ? "input-group flex-nowrap" : class_names("d-flex align-items-start gap-2", "flex-wrap" => inline) %>">
+        <% picker = capture do %>
           <%= form.file_field :image, accept: "image/jpeg,image/png,image/webp", required: required,
-            class: admin_field_class(record, :image, compact_picker ? "btn-check" : "form-control"),
+            class: class_names(admin_field_class(record, :image, compact_picker ? "btn-check" : "form-control"), "rounded-end" => joined && !removable),
             aria: { describedby: ("image-error" if record.errors[:image].any?) } %>
           <% if compact_picker %>
             <%= form.label :image, (image ? "更换图片" : "选择图片"), class: "btn" %>
           <% end %>
-          <%= admin_field_errors(record, :image) %>
-        </div>
-        <% if removable %>
-          <%= form.hidden_field :remove_image, value: removing ? "1" : "0", data: { image_remove_value: true } %>
         <% end %>
-        <button type="button" class="<%= class_names("btn text-nowrap", "btn-outline-danger" => !removing && !compact_picker, "d-none" => !removable) %>" data-image-remove <%= tag.attributes(data: { image_clear_label: (image ? "撤销更换" : "清除选择") }) if compact_picker %>>
+        <% if joined %>
+          <%= picker %>
+        <% else %>
+          <div class="<%= (inline ? "flex-fill" : "w-0 flex-grow-1") unless compact_picker %>">
+            <%= picker %>
+            <%= admin_field_errors(record, :image) %>
+          </div>
+        <% end %>
+        <button type="button" class="<%= class_names("btn text-nowrap", "btn-outline-danger" => !joined && !removing && !compact_picker, "d-none" => !removable) %>" data-image-remove <%= tag.attributes(data: { image_clear_label: (image ? "撤销更换" : "清除选择") }) if compact_picker %>>
           <span class="<%= "d-none" if removing %>" data-image-trash><%= render "layouts/admins/icon", name: :trash %></span>
           <span class="<%= "d-none" unless removing %>" data-image-undo><%= render "layouts/admins/icon", name: :rotate %></span>
           <span data-image-action-label><%= removing ? "撤销移除" : "移除" %></span>
         </button>
       </div>
+      <%= admin_field_errors(record, :image) if joined %>
     </div>
   </div>
 </div>

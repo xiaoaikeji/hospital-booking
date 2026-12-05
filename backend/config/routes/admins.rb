@@ -34,6 +34,7 @@ namespace :admins do
   end
   resources :doctors, only: %i[index show new create edit update destroy] do
     post :export_schedule, on: :collection
+    patch :weekly_schedule, on: :member, action: :update_weekly_schedule
     patch :status, on: :member
     get :image, on: :member
     resource :schedule, only: :show, controller: :doctor_schedules do

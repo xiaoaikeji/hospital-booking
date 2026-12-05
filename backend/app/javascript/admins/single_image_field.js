@@ -6,6 +6,7 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
   const thumbnail = selected.querySelector("img");
   const button = field.querySelector("[data-image-remove]");
   const removal = field.querySelector("[data-image-remove-value]");
+  const joined = file.parentElement.classList.contains("input-group");
   let previewUrl;
 
   function render() {
@@ -15,13 +16,14 @@ document.querySelectorAll("[data-single-image-field]").forEach((field) => {
     preview.classList.toggle("d-none", !saved && !previewUrl);
     preview.classList.toggle("opacity-50", removing);
     button.classList.toggle("d-none", !removal && !file.files.length);
+    if (joined) file.classList.toggle("rounded-end", button.classList.contains("d-none"));
     if (button.dataset.imageClearLabel) {
       button.querySelector("[data-image-trash]").classList.add("d-none");
       button.querySelector("[data-image-undo]").classList.remove("d-none");
       button.querySelector("[data-image-action-label]").textContent = button.dataset.imageClearLabel;
       return;
     }
-    button.classList.toggle("btn-outline-danger", !removing);
+    button.classList.toggle("btn-outline-danger", !removing && !joined);
     button.querySelector("[data-image-trash]").classList.toggle("d-none", removing);
     button.querySelector("[data-image-undo]").classList.toggle("d-none", !removing);
     button.querySelector("[data-image-action-label]").textContent = removing ? "撤销移除" : "移除";

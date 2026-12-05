@@ -7,7 +7,7 @@ module Admins
     ENTRY_LABEL = "医生"
     REMOVE_FAILURE = "医生未移除，请重试"
 
-    before_action(only: %i[destroy export_schedule]) { require_directory_editor! }
+    before_action(only: %i[destroy export_schedule update_weekly_schedule]) { require_directory_editor! }
     before_action(only: :index) { @department_options = Department.where(parent_id: nil).ordered.pluck(:name, :id) }
 
     WEEKLY_INPUT = Schedule::WEEKDAYS.keys.map(&:to_s).index_with { [ :enabled, *ScheduleEditor::FIELDS ] }.freeze
@@ -47,6 +47,20 @@ module Admins
     rescue ActiveRecord::ActiveRecordError
       audit(:destroy, status: "failed", reason: REMOVE_FAILURE)
       redirect_to directory_path, alert: REMOVE_FAILURE, status: :see_other
+    end
+
+    def update_weekly_schedule
+      read_weekly_form
+      @entry = entry_scope.find(params[:id])
+      @entry.with_lock do
+        save_weekly_form(:update)
+        render json: { revision: schedule_editor.weekly_revision, message: schedule_editor.notice("每周排班已保存") }
+      rescue StaleProfile
+        revision, fields = schedule_editor.weekly_form
+        render json: { revision: revision, fields: fields, message: ScheduleEditor::STALE }, status: :conflict
+      rescue ActiveRecord::RecordInvalid => error
+        render json: { message: error.record.errors.full_messages.to_sentence }, status: :unprocessable_content
+      end
     end
 
     def export_schedule
@@ -149,11 +163,13 @@ module Admins
     def saved_notice = @schedule_editor ? @schedule_editor.notice(super) : super
 
     def save_entry(action, mode)
-      if params.key?(:weekly_schedule)
-        @weekly_fields = params.expect(weekly_schedule: [ WEEKLY_INPUT ]).to_h
-        @weekly_revision = params[:weekly_revision].to_s
-      end
+      read_weekly_form if params.key?(:weekly_schedule)
       super
+    end
+
+    def read_weekly_form
+      @weekly_fields = params.expect(weekly_schedule: [ WEEKLY_INPUT ]).to_h
+      @weekly_revision = params[:weekly_revision].to_s
     end
 
     def persist_entry(action, attributes, **options)

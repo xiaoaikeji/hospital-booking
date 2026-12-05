@@ -31,6 +31,8 @@ class BookingDemoTest < ActionDispatch::IntegrationTest
         assert_no_difference -> { Sidekiq::Job.jobs.size } do
           patch admins_system_settings_hospital_path, params: { hospital: { image: upload } }, headers: headers
           assert_blocked
+          patch weekly_schedule_admins_doctor_path(1), headers: headers
+          assert_blocked
           post media_admins_app_reply_contents_path(official), params: { file: upload }, headers: headers
           assert_blocked
           post media_admins_app_official_account_menu_path(official), params: { file: upload, kind: "image" }, headers: headers

@@ -1,4 +1,5 @@
-<div id="weekly-shifts" class="modal modal-blur fade" tabindex="-1" aria-labelledby="weekly-shifts-title" aria-hidden="true">
+<div id="weekly-shifts" class="modal modal-blur fade" tabindex="-1" aria-labelledby="weekly-shifts-title" aria-hidden="true"
+     <%= tag.attributes(data: { save_url: weekly_schedule_admins_doctor_path(@entry) }) if @entry.persisted? %>>
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
@@ -6,6 +7,8 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
       </div>
       <div class="modal-body d-grid gap-3">
+        <div class="alert alert-danger mb-0" role="alert" data-weekly-error hidden></div>
+        <p class="mb-0" data-weekly-empty hidden>本周未勾选出诊日，应用后将清空每周排班。</p>
         <% Schedule::WEEKDAYS.each do |weekday, label| %>
           <% fields = @weekly_fields.fetch(weekday.to_s, {}) %>
           <% fields = fields.merge(time_slot: "FULL") if !fields.key?(:time_slot) || (!@night_enabled && fields[:time_slot].blank? && !fields.key?(:enabled)) %>
@@ -18,7 +21,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn" data-bs-dismiss="modal"><%= render "layouts/admins/icon", name: :close %>取消</button>
-        <button type="button" class="btn btn-primary" data-apply-weekly><%= render "layouts/admins/icon", name: :check %>应用</button>
+        <button type="button" class="btn btn-primary" data-apply-weekly><%= render "layouts/admins/icon", name: :check %><%= @entry.persisted? ? "应用" : "带回表单" %></button>
       </div>
     </div>
   </div>

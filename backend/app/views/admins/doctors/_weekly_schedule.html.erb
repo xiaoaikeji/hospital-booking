@@ -3,7 +3,7 @@
   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
     <div class="d-flex align-items-center gap-1">
       <h2 class="card-title mb-0" id="weekly-schedule-title">每周排班</h2>
-      <%= render "admins/shared/field_help", label: "查看每周排班说明", text: "勾选每周出诊日，默认全天，号数沿用医院设置。半天、晚班或不同号数可点「调整班次和号数」设置，随医生资料一起保存。" %>
+      <%= render "admins/shared/field_help", label: "查看每周排班说明", text: "勾选每周出诊日，默认全天，号数沿用医院设置。#{@entry.persisted? ? '点「调整班次和号数」中的「应用」立即保存每周排班。' : '新增医生时，排班随医生资料一起保存。'}" %>
     </div>
     <div class="d-flex flex-wrap gap-2">
       <button type="button" class="btn btn-sm" data-bs-toggle="modal" data-bs-target="#weekly-shifts" aria-haspopup="dialog">
@@ -17,6 +17,7 @@
     </div>
   </div>
   <%= hidden_field_tag :weekly_revision, @weekly_revision, id: nil %>
+  <div class="alert alert-success" role="status" data-weekly-notice hidden></div>
   <div class="row row-cols-2 g-2">
     <% Schedule::WEEKDAYS.each do |weekday, label| %>
       <% fields = @weekly_fields.fetch(weekday.to_s, {}) %>

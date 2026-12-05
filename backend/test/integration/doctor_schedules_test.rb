@@ -54,6 +54,41 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     assert @doctor.schedules.on_date(@monday).sole.off?
   end
 
+  test "applying weekly shifts saves only the schedule and rejects stale or invalid changes" do
+    week = Schedule::WEEKDAYS.keys.index_with { { enabled: "0" } }.stringify_keys
+    week["1"] = { enabled: "1", time_slot: "PM", capacity: "11" }
+    revision = schedule_editor.weekly_revision
+    path = weekly_schedule_admins_doctor_path(@doctor)
+    params = { weekly_schedule: week, weekly_revision: revision, doctor: { name: "不应保存" } }
+    patch path, params: params, as: :json
+    assert_response :success
+    saved_revision = response.parsed_body.fetch("revision")
+    assert_not_equal revision, saved_revision
+    assert_equal "张医生", @doctor.reload.name
+    assert_equal ["PM", 11], @doctor.schedules.weekly.sole.values_at(:time_slot, :capacity)
+
+    week["1"][:capacity] = "12"
+    patch path, params: params, as: :json
+    assert_response :conflict
+    assert_equal 11, response.parsed_body.dig("fields", "1", "capacity")
+    assert_equal saved_revision, response.parsed_body.fetch("revision")
+
+    params[:weekly_revision] = saved_revision
+    week["1"][:capacity] = "0"
+    patch path, params: params, as: :json
+    assert_response :unprocessable_content
+    assert_equal 11, @doctor.schedules.weekly.sole.capacity
+    week["1"] = { enabled: "0" }
+    sign_in Admin.create!(username: "shift_viewer", role: "customer_service")
+    patch path, params: params, as: :json
+    assert_response :forbidden
+    assert_equal 11, @doctor.schedules.weekly.sole.capacity
+    sign_in @super_admin
+    patch path, params: params, as: :json
+    assert_response :success
+    assert_empty @doctor.schedules.weekly
+  end
+
   test "creating a doctor with weekly shifts uses hospital capacity and hidden nights survive an edit" do
     week = Schedule::WEEKDAYS.keys.map(&:to_s).index_with { { enabled: "0" } }
     week["2"] = { enabled: "1", time_slot: "FULL" }
