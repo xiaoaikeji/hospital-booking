@@ -1,0 +1,25 @@
+<div id="weekly-shifts" class="modal modal-blur fade" tabindex="-1" aria-labelledby="weekly-shifts-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="weekly-shifts-title">调整班次和号数</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+      </div>
+      <div class="modal-body d-grid gap-3">
+        <% Schedule::WEEKDAYS.each do |weekday, label| %>
+          <% fields = @weekly_fields.fetch(weekday.to_s, {}) %>
+          <% fields = fields.merge(time_slot: "FULL") if !fields.key?(:time_slot) || (!@night_enabled && fields[:time_slot].blank? && !fields.key?(:enabled)) %>
+          <fieldset class="border-0 p-0 m-0" id="weekday-<%= weekday %>">
+            <legend class="form-label"><%= label %></legend>
+            <%= render "admins/doctor_schedules/shift_fields", scope: "weekly_schedule[#{weekday}]", prefix: "weekday-#{weekday}",
+              label: label, fields: fields, inline_dropdown: true %>
+          </fieldset>
+        <% end %>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-bs-dismiss="modal"><%= render "layouts/admins/icon", name: :close %>取消</button>
+        <button type="button" class="btn btn-primary" data-apply-weekly><%= render "layouts/admins/icon", name: :check %>应用</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -3,11 +3,18 @@
   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
     <div class="d-flex align-items-center gap-1">
       <h2 class="card-title mb-0" id="weekly-schedule-title">每周排班</h2>
-      <%= render "admins/shared/field_help", label: "查看每周排班说明", text: "勾选每周出诊日，默认全天，号数沿用医院设置。半天、晚班或不同号数可在下方调整。" %>
+      <%= render "admins/shared/field_help", label: "查看每周排班说明", text: "勾选每周出诊日，默认全天，号数沿用医院设置。半天、晚班或不同号数可点「调整班次和号数」设置，随医生资料一起保存。" %>
     </div>
-    <% if @entry.persisted? %>
-      <%= button_tag "指定日期调班", type: :button, class: "btn btn-sm", aria: { haspopup: "dialog" }, data: { schedule_date: Date.current.iso8601 } %>
-    <% end %>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm" data-bs-toggle="modal" data-bs-target="#weekly-shifts" aria-haspopup="dialog">
+        <%= render "layouts/admins/icon", name: :clock %>调整班次和号数
+      </button>
+      <% if @entry.persisted? %>
+        <button type="button" class="btn btn-sm" data-schedule-date="<%= Date.current.iso8601 %>" aria-haspopup="dialog">
+          <%= render "layouts/admins/icon", name: :calendar %>指定日期调班
+        </button>
+      <% end %>
+    </div>
   </div>
   <%= hidden_field_tag :weekly_revision, @weekly_revision, id: nil %>
   <div class="row row-cols-2 g-2">
@@ -26,16 +33,5 @@
       </div>
     <% end %>
   </div>
-  <details class="mt-3" <%= "open" if @entry.errors.any? %>>
-    <summary class="link-primary">调整班次和号数</summary>
-    <% Schedule::WEEKDAYS.each do |weekday, label| %>
-      <% fields = @weekly_fields.fetch(weekday.to_s, {}) %>
-      <% fields = fields.merge(time_slot: "FULL") if !fields.key?(:time_slot) || (!@night_enabled && fields[:time_slot].blank? && !fields.key?(:enabled)) %>
-      <fieldset class="border-0 p-0 mt-3" id="weekday-<%= weekday %>">
-        <legend class="form-label"><%= label %></legend>
-        <%= render "admins/doctor_schedules/shift_fields", scope: "weekly_schedule[#{weekday}]", prefix: "weekday-#{weekday}",
-          label: label, fields: fields, paired: true %>
-      </fieldset>
-    <% end %>
-  </details>
+  <%= render "admins/doctors/weekly_schedule_modal" %>
 </section>

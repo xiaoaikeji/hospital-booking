@@ -16,7 +16,7 @@
             <%= render "admins/shared/date_field", id: "schedule-date", name: :date, value: @date_input || @date&.iso8601,
               required: true, clearable: false, placeholder: "YYYY-MM-DD", error_id: ("schedule-date-error" if @date_error) %>
           </div>
-          <%= button_tag "查看当天", type: :submit, class: "btn" %>
+          <button type="submit" class="btn"><%= render "layouts/admins/icon", name: :search %>查看当天</button>
           <div id="schedule-date-error" class="<%= class_names("w-100 invalid-feedback", "d-block" => @date_error) %>">请输入有效日期，格式为 YYYY-MM-DD。</div>
         <% end %>
         <div id="schedule-day-fields" aria-live="polite"><%= render "admins/doctor_schedules/date_adjustment" if @day %></div>

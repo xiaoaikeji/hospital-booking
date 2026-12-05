@@ -20,7 +20,8 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     dated_shift(@monday, "OFF")
     get edit_admins_doctor_path(@doctor)
     assert_select "#weekly-schedule input[type=checkbox][data-weekly-row]", count: 7
-    assert_select "#weekly-schedule details:not([open])"
+    assert_select "#weekly-schedule button[data-bs-target='#weekly-shifts'][type=button]"
+    assert_select "form #weekly-shifts select[data-inline-dropdown]", count: 7
     revision = css_select("input[name=weekly_revision]").sole["value"]
     week = Schedule::WEEKDAYS.keys.map(&:to_s).index_with { { enabled: "0", night: "0" } }
     week["1"] = { enabled: "1", time_slot: "AM", capacity: "6", night: "1", night_capacity: "4" }

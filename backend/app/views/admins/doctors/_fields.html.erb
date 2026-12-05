@@ -9,7 +9,7 @@
       aria: { describedby: ("main_title-error" if @entry.errors[:main_title].any?) } %>
     <%= admin_field_errors(@entry, :main_title) %>
   </div>
-  <div class="col-12">
+  <div class="col-md-6">
     <div class="d-flex align-items-center gap-1 mb-2">
       <%= f.label :department_ids, "所属科室", class: "form-label mb-0" %>
       <%= render "admins/shared/field_help", label: "查看所属科室的选择规则",
@@ -21,7 +21,7 @@
       aria: { describedby: ("department_ids-error" if @entry.errors[:department_ids].any?) } %>
     <%= admin_field_errors(@entry, :department_ids) %>
   </div>
-  <div class="col-md-6">
+  <div class="col-6 col-md-3">
     <div class="d-flex align-items-center gap-1 mb-2">
       <%= f.label :fee, "挂号费", class: "form-label required mb-0" %>
       <%= render "admins/shared/field_help", label: "查看挂号费说明", text: "同一位医生在各科室共用此金额。填 0 元表示免挂号费。" %>
@@ -33,7 +33,7 @@
     </div>
     <%= admin_field_errors(@entry, :fee) %>
   </div>
-  <div class="col-md-6">
+  <div class="col-6 col-md-3">
     <div class="d-flex align-items-center gap-1 mb-2">
       <%= f.label :sort_order, "排序", class: "form-label required mb-0" %>
       <%= render "admins/shared/field_help", label: "查看排序规则", text: "数值越小越靠前，数值相同时按 ID 从小到大排列。" %>
