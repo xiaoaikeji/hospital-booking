@@ -1,7 +1,7 @@
 class Setting < ApplicationRecord
-  INTEGRATION_GROUPS = %w[active_storage tencent_cos].freeze
+  INTEGRATION_GROUPS = %w[active_storage tencent_cos aliyun_oss].freeze
   SECRET_FIELDS = { "baidu_map" => %w[ak], "tencent_map" => %w[key], "wechat_component" => %w[appsecret token encoding_aes_key], "tencent_cos" => %w[secret_id secret_key endpoint],
-                    "wechat_notifications" => %w[webhook_key],
+                    "aliyun_oss" => %w[access_key_id access_key_secret], "wechat_notifications" => %w[webhook_key],
                     "wechat_pay" => %w[v2_api_key v2_certificate v2_private_key v3_api_key v3_private_key verification_pem backup_verification_pem] }.freeze
   self.filter_attributes += [ :settings ]
   has_one_attached :hospital_image

@@ -1,7 +1,8 @@
 // Storage-specific binding; controls and layout keep using the existing Tabler components.
 const updateStorageFields = (container) => {
-  const enabled = container.querySelector("[data-storage-service] select")?.value === "tencent_cos";
-  container.querySelectorAll("[data-storage-cos-fields]").forEach((fieldset) => {
+  const service = container.querySelector("[data-storage-service] select")?.value;
+  container.querySelectorAll("[data-storage-provider]").forEach((fieldset) => {
+    const enabled = fieldset.dataset.storageProvider === service;
     fieldset.hidden = !enabled;
     fieldset.disabled = !enabled;
   });
@@ -17,12 +18,9 @@ document.addEventListener("change", (event) => {
 });
 
 window.addEventListener("pageshow", (event) => {
-  if (!event.persisted && performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return;
-
-  document.querySelectorAll("form[data-storage-settings]").forEach((form) => {
-    const endpoint = form.elements.namedItem("storage_settings[endpoint]");
-    const visibility = form.elements.namedItem("storage_settings[endpoint_visibility]");
-    endpoint.value = endpoint.defaultValue;
-    visibility.value = "";
+  const restored = event.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  document.querySelectorAll("[data-storage-settings]").forEach((container) => {
+    if (restored) container.querySelectorAll("input[data-write-only]").forEach((input) => { input.value = ""; });
+    updateStorageFields(container);
   });
 });

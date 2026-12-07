@@ -9,14 +9,14 @@ module Admins
       @unit = params[:unit].presence_in(UNITS.keys) || "day"
       tomorrow = Date.current.tomorrow
       days = (tomorrow - PERIODS.fetch(@period).last).to_date.in_time_zone...tomorrow.in_time_zone
-      records = Appointment.where(payment_status: "paid")
+      records = Appointment.readable_by_admin(current_admin).where(payment_status: "paid")
       @finance = current_admin.view_financial_records?
       if @finance
         merchants = records.distinct.order(:mch_id).pluck(:mch_id).compact_blank
         selected = params.permit(:exclude_merchant)[:exclude_merchant].presence
         @merchant_options = (merchants | Array(selected)).index_with(&:itself)
       end
-      @doctors = Doctor.where(id: records.select(:doctor_id)).order(:name, :id).pluck(:name, :id)
+      @doctors = Doctor.for_appointment_filter(records).order(:name, :id).pluck(:name, :id)
       @apps = App.where(app_type: "mini_program").order(:id).map { |app| [app.display_name, "#{app.provider}/#{app.appid}"] }
       records = records.where(doctor_id: params[:doctor_id]) if params[:doctor_id].present?
       if params[:app].is_a?(String) && params[:app].present?

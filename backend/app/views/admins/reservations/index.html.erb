@@ -61,7 +61,7 @@
   <% if @date_errors.any? %>
     <%= render "admins/shared/list_empty", icon: :calendar, title: "请修正日期后重新搜索" %>
   <% elsif empty %>
-    <%= render "admins/shared/list_empty", icon: :calendar, title: (filtered ? "没有找到匹配的预约" : "暂无预约") %>
+    <%= render "admins/shared/list_empty", icon: :calendar, title: "暂无预约" %>
   <% else %>
     <%= render "admins/shared/export_selection_count", unit: "笔预约" if exportable %>
     <%= render "appointments_table", reservations: @reservations, list_context: @list_context,

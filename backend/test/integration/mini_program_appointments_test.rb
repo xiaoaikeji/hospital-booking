@@ -123,6 +123,42 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_select "td a", text: legacy.order_no
   end
 
+  test "reservation and statistics filters offer directory choices before any booking and after empty results" do
+    Department.create!(name: "演示病种", parent: @department)
+    unbooked = Doctor.create!(name: "未预约医生", departments: [ @other_department ])
+    removed = Doctor.create!(name: "已移除医生", deleted_at: Time.current)
+    sign_in Admin.create!(username: "filter_front_desk", role: "customer_service")
+    assert_equal 0, Appointment.count
+
+    get admins_reservations_path, params: { department_id: @other_department.id, doctor_id: unbooked.id }
+    assert_select 'nav[aria-label="科室"] a', text: @department.name
+    assert_select 'nav[aria-label="科室"] a[aria-current=page]', text: @other_department.name
+    assert_select 'nav[aria-label="科室"] a', text: "演示病种", count: 0
+    assert_select 'nav[aria-label="医生"] a', text: @doctor.name
+    assert_select 'nav[aria-label="医生"] a', text: removed.name, count: 0
+    assert_select 'nav[aria-label="医生"] a[aria-current=page]', text: unbooked.name
+    assert_select ".empty-title", text: "暂无预约"
+
+    get admins_reservation_statistics_path, params: { doctor_id: unbooked.id, channel: "missing" }
+    assert_select 'nav[aria-label="医生"] a[aria-current=page]', text: unbooked.name
+    assert_select 'nav[aria-label="医生"] a', text: @doctor.name
+    assert_select "th", text: /实付/, count: 0
+
+    submit
+    assert_response :created
+    number = response.parsed_body.fetch("order_no")
+    get admins_reservations_path, params: { doctor_id: unbooked.id, status: "confirmed", date_range: @day.iso8601, q: number }
+    assert_select ".empty-title", text: "暂无预约"
+    booked_link = css_select('nav[aria-label="医生"] a').find { |link| link.text == @doctor.name }
+    get booked_link["href"]
+    assert_select 'nav[aria-label="医生"] a[aria-current=page]', text: @doctor.name
+    assert_select "tbody tr", text: /#{number}/
+
+    get admins_reservation_statistics_path, params: { doctor_id: unbooked.id, period: "day" }
+    assert_select 'nav[aria-label="医生"] a[aria-current=page]', text: unbooked.name
+    assert_select 'nav[aria-label="医生"] a', text: @doctor.name
+  end
+
   test "owning account and admin read the original snapshots after profile and directory edits and the visit end" do
     @owner.verify_mobile!("10000000001")
     hospital = Setting.create!(key: "hospital", settings: { "company_name" => "虚构门诊部", "address" => "示例路 1 号" })

@@ -266,7 +266,8 @@ module Admins
     BOOKED_PATH = "concat_ws(' → ', booked_parent_name, department_name)".freeze
 
     def load_directory_options(records)
-      roots = Department.where(id: records.select(:booked_department_id)).order(:name, :id).pluck(:id, :name).to_h
+      roots = Department.where(parent_id: nil).or(Department.where(id: records.select(:booked_department_id)))
+        .order(:name, :id).pluck(:id, :name).to_h
       paths = records.distinct.pluck(:booked_department_id, Arel.sql(BOOKED_PATH))
       historic_roots = paths.group_by(&:first)
       @department_options = roots.to_h do |id, name|
@@ -278,10 +279,10 @@ module Admins
       end
       @department_options["unverified"] = "原科室待核实" if paths.any? { |id, _| id.nil? }
 
-      names = Doctor.where(id: records.select(:doctor_id)).pluck(:id, :name).to_h
-      snapshots = records.distinct.order(:doctor_name).pluck(:doctor_id, :doctor_name)
-      @doctor_options = snapshots.group_by(&:first).to_h do |id, rows|
-        [ id, ([ names[id] ] + rows.map(&:last)).compact.uniq.join(" / ") ]
+      names = Doctor.for_appointment_filter(records).order(:name, :id).pluck(:id, :name).to_h
+      snapshots = records.distinct.order(:doctor_name).pluck(:doctor_id, :doctor_name).group_by(&:first)
+      @doctor_options = (names.keys | snapshots.keys).to_h do |id|
+        [ id, ([ names[id] ] + snapshots.fetch(id, []).map(&:last)).compact.uniq.join(" / ") ]
       end
     end
 

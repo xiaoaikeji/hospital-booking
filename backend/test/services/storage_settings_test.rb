@@ -179,7 +179,7 @@ class StorageSettingsTest < ActiveSupport::TestCase
 
   test "existing COS attachments prevent changing their storage location but allow key rotation" do
     endpoint = "https://storage.example.invalid/cos/current"
-    assert StorageSettings.new.save(@input.merge("endpoint" => endpoint, "endpoint_visibility" => "public"), actor: @admin)
+    assert StorageSettings.new.save(@input.merge("endpoint" => endpoint), actor: @admin)
     blob = ActiveStorage::Blob.create!(key: "retained-cos-file", filename: "retained.txt", byte_size: 1,
       checksum: Digest::MD5.base64digest("a"), content_type: "text/plain", service_name: "tencent_cos")
     form = StorageSettings.new
@@ -187,33 +187,73 @@ class StorageSettingsTest < ActiveSupport::TestCase
     assert_includes form.errors.full_messages.join, "先迁移文件"
     assert_equal "test-bucket-123", Setting.read_integration_value(:tencent_cos, :bucket)
     assert StorageSettings.new.save({ "secret_key" => "rotated-test-secret" }, actor: @admin)
-    assert StorageSettings.new.save({ "endpoint_visibility" => "private" }, actor: @admin)
+    assert_not form.save({ "clear_fields" => [ "endpoint" ] }, actor: @admin)
+    assert StorageSettings.new.save({ "service" => "local", "endpoint" => "" }, actor: @admin)
     assert_nil StorageSettings.new.form_field("endpoint").value
     assert_equal endpoint, Setting.read_integration_value(:tencent_cos, :endpoint)
   ensure
     ActiveStorage::Blob.where(id: blob.id).delete_all if blob
   end
 
-  test "approval of a deployment address does not persist an override or carry over to a replacement" do
+  test "an inherited endpoint remains write-only and saving it unchanged creates no override" do
     previous = ENV["TENCENT_COS_ENDPOINT"]
     endpoint = "https://gateway.example.invalid/s3/v1"
     ENV["TENCENT_COS_ENDPOINT"] = endpoint
     assert_nil StorageSettings.new.form_field("endpoint").value
 
-    assert StorageSettings.new.save({ "endpoint" => endpoint, "endpoint_visibility" => "public" }, actor: @admin)
-    assert_equal endpoint, StorageSettings.new.form_field("endpoint").value
+    assert StorageSettings.new.save({ "endpoint" => endpoint }, actor: @admin)
+    assert_nil StorageSettings.new.form_field("endpoint").value
     assert_nil Setting.read_integration_value(:tencent_cos, :endpoint)
-    assert_equal [ "endpoint" ], Log.last.details.fetch("fields")
+    assert_empty Log.last.details.fetch("fields")
 
     replacement = "https://gateway.example.invalid/s3/v2"
     ENV["TENCENT_COS_ENDPOINT"] = replacement
     assert_nil StorageSettings.new.form_field("endpoint").value
     assert_equal replacement, StorageSettings.new.read("endpoint")
     assert StorageSettings.new.save({ "clear_fields" => [ "endpoint" ] }, actor: @admin)
-    assert_equal [ "endpoint" ], Log.last.details.fetch("fields")
+    assert_empty Log.last.details.fetch("fields")
     ENV["TENCENT_COS_ENDPOINT"] = endpoint
     assert_nil StorageSettings.new.form_field("endpoint").value
   ensure
     ENV["TENCENT_COS_ENDPOINT"] = previous
+  end
+
+  test "OSS has its own encrypted settings, deployment fallback and revision" do
+    assert StorageSettings.new.save(@input, actor: @admin)
+    form = StorageSettings.new
+    assert_not form.save({ "service" => "aliyun_oss", "oss_region" => "cn-hangzhou", "oss_bucket" => "fixture-media" }, actor: @admin)
+    assert_equal "local", StorageSettings.new.read("service")
+    env_key = "ALIYUN_OSS_ACCESS_KEY_SECRET"
+    previous = ENV[env_key]
+    ENV[env_key] = "fixture-oss-inherited"
+    assert form.save({ "service" => "aliyun_oss", "oss_region" => "cn-hangzhou", "oss_bucket" => "fixture-media",
+      "oss_access_key_id" => "fixture-oss-id", "oss_access_key_secret" => "fixture-oss-secret" }, actor: @admin)
+    assert_equal "aliyun_oss", StorageConfiguration.service_name
+    oss = Setting.find_by!(key: "aliyun_oss")
+    %w[access_key_id access_key_secret].each { |key| assert_predicate oss.settings.dig(key, "ciphertext"), :present? }
+    assert_not_includes oss.settings.to_json, "fixture-oss-secret"
+    assert_nil form.form_field("oss_access_key_secret").value
+    assert_equal "test-only-secret", form.read("secret_key")
+
+    assert form.save({ "service" => "tencent_cos" }, actor: @admin)
+    assert form.save({ "service" => "aliyun_oss", "oss_access_key_id" => "", "oss_access_key_secret" => "" }, actor: @admin)
+    assert_equal "fixture-oss-id", form.read("oss_access_key_id")
+    assert_equal "fixture-oss-secret", form.read("oss_access_key_secret")
+    assert form.save({ "clear_fields" => [ "oss_access_key_secret" ] }, actor: @admin)
+    assert_equal "fixture-oss-inherited", form.read("oss_access_key_secret")
+    revision = form.revision
+    ENV[env_key] = "fixture-oss-rotated"
+    assert_not form.save({ "service" => "local" }, actor: @admin, expected_revision: revision)
+    assert_includes form.errors[:base].join, "刷新页面"
+
+    blob = ActiveStorage::Blob.create!(key: "retained-oss-file", filename: "retained.txt", byte_size: 1,
+      checksum: Digest::MD5.base64digest("a"), content_type: "text/plain", service_name: "aliyun_oss")
+    assert form.save({ "service" => "local" }, actor: @admin)
+    assert_not form.save({ "oss_bucket" => "different-bucket" }, actor: @admin)
+    assert_includes form.errors[:base].join, "先迁移文件"
+    assert_equal "fixture-media", form.read("oss_bucket")
+  ensure
+    ENV[env_key] = previous if env_key
+    ActiveStorage::Blob.where(id: blob.id).delete_all if blob
   end
 end

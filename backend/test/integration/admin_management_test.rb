@@ -226,7 +226,7 @@ class AdminManagementTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "endpoint-fixture-only"
   end
 
-  test "storage rejects known robot paths and displays an explicitly public HTTPS address" do
+  test "storage rejects known robot paths and keeps even formerly public addresses write-only" do
     reader = Admin.create!(username: "storage_reader", role: "super_admin")
     legacy = Setting.create!(key: "tencent_cos")
     legacy.update_columns(settings: {
@@ -245,21 +245,25 @@ class AdminManagementTest < ActionDispatch::IntegrationTest
     endpoint = "https://storage.example.invalid/services/preview/channel/cos-api"
     patch admins_system_settings_storage_path, params: { storage_settings: { revision: StorageSettings.new.revision,
       service: "tencent_cos", secret_id: "fixture-cos-id", secret_key: "fixture-cos-key",
-      region: "ap-shanghai", bucket: "fixture-bucket-123", endpoint: " #{endpoint} ", endpoint_visibility: "public" } }
+      region: "ap-shanghai", bucket: "fixture-bucket-123", endpoint: " #{endpoint} " } }
     assert_redirected_to edit_admins_system_settings_storage_path
     assert_not_includes legacy.reload.settings.fetch("endpoint").to_json, endpoint
     assert_equal endpoint, Setting.read_integration_value(:tencent_cos, :endpoint)
+    digest = OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "tencent_cos.endpoint:#{endpoint}")
+    legacy.update!(settings: legacy.settings.merge("endpoint_public_digest" => digest))
     follow_redirect!
-    assert_select "#storage_settings_endpoint[value=?]", endpoint
+    assert_select "details:not([open]) #storage_settings_endpoint[data-write-only]:not([value])"
+    assert_select "#storage_settings_endpoint_visibility", count: 0
+    assert_not_includes response.body, endpoint
     assert_select "#storage_settings_region[value='ap-shanghai']"
     assert_select "#storage_settings_bucket[value='fixture-bucket-123']"
 
     webhook = "https://hooks.slack.com/services/demo-workspace/demo-channel/rejected-endpoint-fixture"
     patch admins_system_settings_storage_path, params: { storage_settings: {
-      revision: StorageSettings.new.revision, endpoint: webhook, endpoint_visibility: "public" } }
+      revision: StorageSettings.new.revision, endpoint: webhook } }
     assert_response :unprocessable_content
     assert_select "#storage_settings_endpoint.is-invalid:not([value])"
-    assert_select "#endpoint-error", text: "须为有效的 HTTPS API 地址"
+    assert_select "details[open] #endpoint-error", text: "须为有效的 HTTPS API 地址"
     assert_not_includes response.body, "rejected-endpoint-fixture"
     assert_equal endpoint, Setting.read_integration_value(:tencent_cos, :endpoint)
     assert_equal({ "fields" => [ "endpoint" ], "reason" => "配置校验失败" }, Log.last.details)
@@ -281,12 +285,12 @@ class AdminManagementTest < ActionDispatch::IntegrationTest
     assert_select "#storage_settings_endpoint[data-write-only]:not([value])"
     assert_not_includes response.body, previous
     patch admins_system_settings_path, params: { storage_settings: {
-      revision: StorageSettings.new.revision, bucket: "fixture-bucket-123" } }
+      revision: StorageSettings.new.revision, bucket: "fixture-bucket-123", endpoint: "" } }
     assert_redirected_to edit_admins_system_settings_storage_path
     assert_equal previous, Setting.read_integration_value(:tencent_cos, :endpoint)
 
     patch admins_system_settings_storage_path, params: { storage_settings: {
-      revision: StorageSettings.new.revision, endpoint: replacement, endpoint_visibility: "public", region: "invalid region" } }
+      revision: StorageSettings.new.revision, endpoint: replacement, region: "invalid region" } }
     assert_response :unprocessable_content
     assert_select "#storage_settings_endpoint[data-write-only]:not([value])"
     [ previous, replacement ].each { |value| assert_not_includes response.body, value }
@@ -389,21 +393,22 @@ class AdminManagementTest < ActionDispatch::IntegrationTest
     values = { "revision" => css_select("input[name='storage_settings[revision]']").first["value"],
       "service" => css_select("[data-storage-service] option[selected]").first["value"] }
     %w[secret_id secret_key].each do |field|
-      assert_select "[data-storage-cos-fields]:not([hidden]) input#storage_settings_#{field}[type=text][data-write-only][autocomplete=off]:not([value])"
+      assert_select "[data-storage-provider=tencent_cos]:not([hidden]) input#storage_settings_#{field}[type=text][data-write-only][autocomplete=off]:not([value])"
       assert_select "label[for=storage_settings_#{field}] ~ [data-credential-status]", text: "已配置"
       values[field] = ""
     end
     assert_not_includes response.body, "test-only-env-id"
     assert_not_includes response.body, "test-only-credentials-key"
     {
-      "region" => [ "ap-shanghai", "ENV" ], "bucket" => [ "env-bucket-123", "ENV" ],
-      "endpoint" => [ "https://cos.ap-shanghai.myqcloud.com", "按地域生成" ]
+      "region" => [ "ap-shanghai", "ENV" ], "bucket" => [ "env-bucket-123", "ENV" ]
     }.each do |field, (expected, source)|
-      input = css_select("[data-storage-cos-fields]:not([hidden]) input[type=text][name='storage_settings[#{field}]']").first
+      input = css_select("[data-storage-provider=tencent_cos]:not([hidden]) input[type=text][name='storage_settings[#{field}]']").first
       assert_equal expected, input["value"]
       assert_equal source, input.parent.at_css(".badge").text
       values[field] = input["value"]
     end
+    assert_select "#storage_settings_endpoint[data-write-only]:not([value])"
+    assert_equal "https://cos.ap-shanghai.myqcloud.com", StorageSettings.new.read("endpoint")
     patch admins_system_settings_storage_path, params: { storage_settings: values }
     assert_redirected_to edit_admins_system_settings_storage_path
     assert_empty Setting.find_by!(key: "tencent_cos").settings

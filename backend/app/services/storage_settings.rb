@@ -6,14 +6,19 @@ class StorageSettings
 
   FIELDS = { "service" => [ "active_storage", "service" ], "secret_id" => [ "tencent_cos", "secret_id" ],
     "secret_key" => [ "tencent_cos", "secret_key" ], "region" => [ "tencent_cos", "region" ],
-    "bucket" => [ "tencent_cos", "bucket" ], "endpoint" => [ "tencent_cos", "endpoint" ] }.freeze
-  PUBLIC_FIELDS = %w[service region bucket].freeze
-  ENDPOINT_PUBLIC_DIGEST = "endpoint_public_digest"
-  LABELS = { "service" => "存储方式", "secret_id" => "SecretId", "secret_key" => "SecretKey", "region" => "地域", "bucket" => "桶名", "endpoint" => "API 地址" }.freeze
+    "bucket" => [ "tencent_cos", "bucket" ], "endpoint" => [ "tencent_cos", "endpoint" ],
+    "oss_access_key_id" => [ "aliyun_oss", "access_key_id" ], "oss_access_key_secret" => [ "aliyun_oss", "access_key_secret" ],
+    "oss_region" => [ "aliyun_oss", "region" ], "oss_bucket" => [ "aliyun_oss", "bucket" ] }.freeze
+  PUBLIC_FIELDS = %w[service region bucket oss_region oss_bucket].freeze
+  LABELS = { "service" => "存储方式", "secret_id" => "SecretId", "secret_key" => "SecretKey", "region" => "地域",
+    "bucket" => "桶名", "endpoint" => "自定义 API 地址", "oss_access_key_id" => "AccessKey ID",
+    "oss_access_key_secret" => "AccessKey Secret", "oss_region" => "地域", "oss_bucket" => "Bucket" }.freeze
 
   def form_field(field)
     value, source = effective_field(field)
-    return endpoint_form_field(value, source) if field == "endpoint"
+    if field == "endpoint" && !value.nil? && !StorageConfiguration.valid_value?(field, value.is_a?(String) ? value.strip : value)
+      return IntegrationSettings.form_field(nil, IntegrationSettings::INVALID_SOURCE)
+    end
     return IntegrationSettings.form_field(value, source) unless PUBLIC_FIELDS.include?(field)
 
     if @display_values&.key?(field)
@@ -44,70 +49,47 @@ class StorageSettings
   def save(input, actor:, request: nil, expected_revision: nil)
     errors.clear
     @display_values = {}
-    @endpoint_submitted = false
     @refresh_warning = nil
     audit = { category: "security", actor: actor, request: request }
     anchor = persist(input, expected_revision, audit)
     return false unless anchor
 
-    @endpoint_submitted = false
     ActiveRecord.after_all_transactions_commit { refresh_client(anchor, audit) }
     true
   end
 
   private
 
-  def endpoint_form_field(value, source)
-    value = value.strip if value.is_a?(String)
-    if !value.nil? && !StorageConfiguration.valid_value?("endpoint", value)
-      return IntegrationSettings.form_field(nil, IntegrationSettings::INVALID_SOURCE)
-    end
-
-    public = value && !@endpoint_submitted && (source == "按地域生成" ||
-      endpoint_digest(value) == Setting.read_integration_value(:tencent_cos, ENDPOINT_PUBLIC_DIGEST))
-    IntegrationSettings.form_field(value, source, public: public)
-  end
-
-  def endpoint_digest(value)
-    OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "tencent_cos.endpoint:#{value}")
-  end
-
   def effective_field(field)
     section, key = FIELDS.fetch(field)
     value, source = IntegrationSettings.read_with_source(section.to_sym, key.to_sym, env_key: env_key(field))
     return [ value, source ] unless value.nil?
     return [ "local", "默认本地" ] if field == "service"
-    if field == "endpoint" && (endpoint = StorageConfiguration.default_cos_endpoint(read("region")))
-      return [ endpoint, "按地域生成" ]
-    end
     [ nil, source ]
   rescue IntegrationSettings::ConfigurationError
     [ nil, IntegrationSettings::DAMAGED_SOURCE ]
   end
 
   def persist(input, expected_revision, audit)
-    unless input.is_a?(Hash) && (input.keys - FIELDS.keys - %w[clear_fields endpoint_visibility]).empty?
+    unless input.is_a?(Hash) && (input.keys - FIELDS.keys - %w[clear_fields]).empty?
       raise IntegrationSettings::ConfigurationError, "配置字段无效"
     end
     clear = input.fetch("clear_fields", [])
-    visibility = input.fetch("endpoint_visibility", "")
-    values = input.except("clear_fields", "endpoint_visibility")
-    unless clear.is_a?(Array) && (clear - FIELDS.keys).empty? && [ "", "public", "private" ].include?(visibility) &&
-        values.values.all? { |value| value.is_a?(String) }
+    values = input.except("clear_fields")
+    unless clear.is_a?(Array) && (clear - FIELDS.keys).empty? && values.values.all? { |value| value.is_a?(String) }
       raise IntegrationSettings::ConfigurationError, "配置格式无效"
     end
     submitted = values.except(*clear).transform_values(&:strip).compact_blank
-    clear_endpoint = clear.include?("endpoint")
-    @endpoint_submitted = clear_endpoint || submitted.key?("endpoint")
     Setting.transaction(requires_new: true) do
       anchor = Setting.find_or_create_by!(key: "active_storage")
       anchor.lock!
-      records = { "active_storage" => anchor, "tencent_cos" => Setting.find_or_initialize_by(key: "tencent_cos") }
+      records = StorageConfiguration::CLOUD_SERVICES.keys.index_with { |name| Setting.find_or_initialize_by(key: name) }
+      records["active_storage"] = anchor
       old_raw = Setting.raw_snapshot
       if !expected_revision.nil? && expected_revision != StorageConfiguration.fingerprint(old_raw)
         raise StaleRevision, "配置已被其他操作修改，请刷新页面后重新填写"
       end
-      validate_inputs!(submitted, clear_endpoint ? "" : visibility)
+      validate_inputs!(submitted)
       changed = []
       FIELDS.each do |field, (section, key)|
         record = records.fetch(section)
@@ -126,7 +108,9 @@ class StorageSettings
           changed << field
         end
       end
-      if update_endpoint_visibility(records.fetch("tencent_cos"), submitted["endpoint"], visibility, clear_endpoint)
+      cos = records.fetch("tencent_cos")
+      if (clear.include?("endpoint") || changed.include?("endpoint")) && cos.settings.key?("endpoint_public_digest")
+        cos.write_value("endpoint_public_digest", nil)
         changed |= %w[endpoint]
       end
       values = Setting.decode_snapshot(records.transform_values(&:settings))
@@ -143,27 +127,9 @@ class StorageSettings
     else "数据库写入失败"
     end
     fields = input.is_a?(Hash) ? FIELDS.keys & (input.keys + Array.wrap(input["clear_fields"])) : []
-    fields |= %w[endpoint] if input.is_a?(Hash) && input["endpoint_visibility"].present?
     Log.record!(**audit, action: "storage_settings.update", status: "failed", details: { "fields" => fields, "reason" => reason })
     errors.add(:base, error.is_a?(IntegrationSettings::ConfigurationError) ? error.message : "配置保存失败，请重试") if errors.empty?
     false
-  end
-
-  def update_endpoint_visibility(record, endpoint, visibility, clear)
-    previous = record.settings[ENDPOINT_PUBLIC_DIGEST]
-    digest = if clear || visibility == "private"
-      nil
-    elsif visibility == "public"
-      endpoint_digest(endpoint)
-    elsif endpoint
-      previous if previous == endpoint_digest(endpoint)
-    else
-      previous
-    end
-    return false if digest == previous
-
-    record.write_value(ENDPOINT_PUBLIC_DIGEST, digest)
-    true
   end
 
   def refresh_client(anchor, audit)
@@ -174,7 +140,7 @@ class StorageSettings
   end
 
   def env_key(field)
-    field == "service" ? "ACTIVE_STORAGE_SERVICE" : "TENCENT_COS_#{field.upcase}"
+    StorageConfiguration.env_key(*FIELDS.fetch(field))
   end
 
   def unchanged_value?(field, value)
@@ -186,7 +152,7 @@ class StorageSettings
     false
   end
 
-  def validate_inputs!(submitted, visibility)
+  def validate_inputs!(submitted)
     submitted.each do |field, value|
       if PUBLIC_FIELDS.include?(field)
         valid = StorageConfiguration.valid_value?(field, value)
@@ -198,27 +164,27 @@ class StorageSettings
       end
       errors.add(field, field == "endpoint" ? "须为有效的 HTTPS API 地址" : "配置无效") unless valid
     end
-    if visibility == "public" && !submitted.key?("endpoint")
-      errors.add("endpoint", "请填写要回显的 HTTPS API 地址")
-    end
     field = errors.attribute_names.first
     raise IntegrationSettings::ConfigurationError, "#{LABELS.fetch(field.to_s)}配置无效" if field
   end
 
   def protect_existing_files!(old_raw, values)
-    return unless ActiveStorage::Blob.where(service_name: "tencent_cos").exists?
-    require "active_storage/service/tencent_cos_service"
-    location = old_raw.fetch("tencent_cos", {}).slice("bucket", "region", "endpoint")
-    old = IntegrationSettings.with_snapshot(Setting.decode_snapshot("tencent_cos" => location)) do
-      %i[bucket region endpoint].to_h do |field|
-        value = IntegrationSettings.read(:tencent_cos, field, env_key: "TENCENT_COS_#{field.upcase}")
-        [ field, value.is_a?(String) ? value.strip : value ]
+    StorageConfiguration.services_with_files.each do |name|
+      cos = name == "tencent_cos"
+      fields = cos ? %w[bucket region endpoint] : %w[bucket region]
+      location = old_raw.fetch(name, {}).slice(*fields)
+      old = IntegrationSettings.with_snapshot(Setting.decode_snapshot(name => location)) do
+        fields.to_h do |field|
+          value = IntegrationSettings.read(name.to_sym, field.to_sym, env_key: StorageConfiguration.env_key(name, field))
+          [ field.to_sym, value.is_a?(String) ? value.strip : value ]
+        end
       end
-    end
-    old[:endpoint] ||= StorageConfiguration.default_cos_endpoint(old[:region])
-    current = IntegrationSettings.with_snapshot(values) { ActiveStorage::Service::TencentCosService.settings }
-    if %i[bucket region endpoint].any? { |field| old[field] != current[field] }
-      raise IntegrationSettings::ConfigurationError, "已有 COS 附件，变更桶、地域或 API 地址前需先迁移文件"
+      old[:endpoint] ||= StorageConfiguration.default_cos_endpoint(old[:region]) if cos
+      current = IntegrationSettings.with_snapshot(values) { StorageConfiguration.cloud_service(name).settings }
+      if old != current.slice(*old.keys)
+        message = cos ? "已有 COS 附件，变更桶、地域或 API 地址前需先迁移文件" : "已有 OSS 附件，变更 Bucket 或地域前需先迁移文件"
+        raise IntegrationSettings::ConfigurationError, message
+      end
     end
   end
 end

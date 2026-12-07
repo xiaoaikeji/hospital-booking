@@ -7,6 +7,7 @@ class Doctor < DirectoryEntry
   has_many :departments, through: :doctor_departments
   has_many :schedules
   scope :current, -> { where(deleted_at: nil) }
+  scope :for_appointment_filter, ->(appointments) { current.or(where(id: appointments.select(:doctor_id))) }
   scope :named_like, ->(query) { where("doctors.name ILIKE ?", "%#{sanitize_sql_like(query)}%") }
   scope :in_department, ->(id) { where(id: DoctorDepartment.where(department_id: id).select(:doctor_id)) }
   scope :by_fee, ->(sort) do

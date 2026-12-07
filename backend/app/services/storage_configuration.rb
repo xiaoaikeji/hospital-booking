@@ -2,8 +2,13 @@ require "uri"
 
 module StorageConfiguration
   MUTEX = Mutex.new
-  SERVICES = %w[local tencent_cos].freeze
-  FIELDS = { "active_storage" => %w[service], "tencent_cos" => %w[secret_id secret_key region bucket endpoint] }.freeze
+  CLOUD_SERVICES = {
+    "tencent_cos" => "TencentCos",
+    "aliyun_oss" => "AliyunOss"
+  }.freeze
+  SERVICES = [ "local", *CLOUD_SERVICES.keys ].freeze
+  FIELDS = { "active_storage" => %w[service], "tencent_cos" => %w[secret_id secret_key region bucket endpoint],
+    "aliyun_oss" => %w[access_key_id access_key_secret region bucket] }.freeze
 
   def self.reset!
     MUTEX.synchronize { @fingerprint = nil }
@@ -19,6 +24,20 @@ module StorageConfiguration
     "https://cos.#{region}.myqcloud.com" if valid_value?("region", region)
   end
 
+  def self.env_key(section, field)
+    "#{section}_#{field}".upcase
+  end
+
+  def self.cloud_service(name)
+    adapter = CLOUD_SERVICES.fetch(name)
+    require "active_storage/service/#{adapter.underscore}_service"
+    ActiveStorage::Service.const_get("#{adapter}Service", false)
+  end
+
+  def self.services_with_files
+    ActiveStorage::Blob.where(service_name: CLOUD_SERVICES.keys).distinct.pluck(:service_name)
+  end
+
   def self.valid_value?(field, value)
     return false unless value.is_a?(String)
 
@@ -26,6 +45,8 @@ module StorageConfiguration
     when "service" then SERVICES.include?(value)
     when "region" then value.match?(/\A[a-z][a-z0-9-]*\z/)
     when "bucket" then value.match?(/\A[a-z0-9][a-z0-9-]*\z/)
+    when "oss_region" then value.match?(/\A[a-z][a-z0-9-]{0,61}[a-z0-9]\z/)
+    when "oss_bucket" then value.match?(/\A[a-z0-9][a-z0-9-]{1,61}[a-z0-9]\z/)
     when "endpoint"
       uri = URI.parse(value)
       uri.is_a?(URI::HTTPS) && uri.host.present? && uri.userinfo.nil? && uri.query.nil? && uri.fragment.nil? &&
@@ -63,10 +84,7 @@ module StorageConfiguration
       unless SERVICES.include?(selected)
         raise IntegrationSettings::ConfigurationError, "存储方式无效"
       end
-      if selected == "tencent_cos"
-        require "active_storage/service/tencent_cos_service"
-        ActiveStorage::Service::TencentCosService.settings
-      end
+      cloud_service(selected).settings if CLOUD_SERVICES.key?(selected)
       selected
     end
   end
@@ -74,8 +92,7 @@ module StorageConfiguration
   def self.fingerprint(raw)
     external = FIELDS.flat_map do |section, fields|
       fields.map do |field|
-        env_key = section == "active_storage" ? "ACTIVE_STORAGE_SERVICE" : "TENCENT_COS_#{field.upcase}"
-        [ ENV[env_key], Rails.application.credentials.dig(section.to_sym, field.to_sym) ]
+        [ ENV[env_key(section, field)], Rails.application.credentials.dig(section.to_sym, field.to_sym) ]
       end
     end
     OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, JSON.generate([ raw.reject { |_key, value| value.empty? }, external ]))
@@ -94,7 +111,7 @@ module StorageConfiguration
         selected = "test" if Rails.env.test?
         registry = ActiveStorage::Service::Registry.new(Rails.application.config.active_storage.service_configurations)
         service = registry.fetch(selected)
-        registry.fetch("tencent_cos") if ActiveStorage::Blob.where(service_name: "tencent_cos").exists?
+        services_with_files.each { |name| registry.fetch(name) }
         ActiveStorage::Blob.services = registry
         ActiveStorage::Blob.service = service
         @fingerprint = version
