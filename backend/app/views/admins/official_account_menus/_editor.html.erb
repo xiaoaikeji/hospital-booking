@@ -68,7 +68,7 @@
           <div data-panel="click" class="mt-3"><label for="menu-key" class="form-label">回复内容</label><select class="form-select" id="menu-key" data-field="key"></select>
             <% if editable %><div class="d-flex flex-wrap gap-2 mt-2"><button type="button" class="btn btn-sm" id="menu-new-reply"><%= render "layouts/admins/icon", name: :plus %>新增回复内容</button><button type="button" class="btn btn-sm" id="menu-edit-reply"><%= render "layouts/admins/icon", name: :edit %>编辑回复</button></div><% end %></div>
           <div data-panel="legacy"><div class="alert alert-warning mt-3 mb-0 text-break" id="menu-legacy"></div>
-            <% if editable %><span id="menu-reuse-text-action" hidden><button type="button" id="menu-reuse-text" class="btn btn-sm mt-2">沿用原文字</button></span><% end %></div>
+            <% if editable %><span id="menu-reuse-text-action" hidden><button type="button" id="menu-reuse-text" class="btn btn-sm mt-2"><%= render "layouts/admins/icon", name: :copy %>沿用原文字</button></span><% end %></div>
           <% if editable %><div class="d-flex flex-wrap gap-2 mt-3">
             <% [[:plus,"新增子菜单","add-child"],[:arrow_left,"前移","move-up"],[:arrow,"后移","move-down"],[:trash,"删除菜单","delete"]].each do |icon,label,id| %>
               <button id="menu-<%= id %>" type="button" class="btn btn-sm <%= "btn-outline-danger" if id=="delete" %>"><%= render "layouts/admins/icon", name: icon %><%= label %></button>
@@ -85,16 +85,17 @@
 </div>
 <% if editable %>
   <% [
-       ["publish", "发布公众号菜单", "将整套菜单发布到微信，覆盖该公众号的现有菜单。", "确认发布", "primary"],
-       ["clear", "清空公众号菜单", "将删除该公众号在微信上的全部菜单。", "确认清空", "danger"],
-       ["remove", "删除菜单", "此项及其子菜单将在本次编辑中移除，保存并发布后对微信用户生效。", "删除", "danger"],
-       ["convert", "新增子菜单", "设为一级分组后，原菜单动作将被替换。", "继续", "warning"]
-     ].each do |id, title, description, label, color| %>
+       ["publish", "发布公众号菜单", "将整套菜单发布到微信，覆盖该公众号的现有菜单。", "确认发布", "primary", :check],
+       ["clear", "清空公众号菜单", "将删除该公众号在微信上的全部菜单。", "确认清空", "danger", :trash],
+       ["remove", "删除菜单", "此项及其子菜单将在本次编辑中移除，保存并发布后对微信用户生效。", "删除", "danger", :trash],
+       ["convert", "新增子菜单", "设为一级分组后，原菜单动作将被替换。", "继续", "warning", :alert]
+     ].each do |id, title, description, label, color, confirm_icon| %>
     <form id="menu-<%= id %>-form" class="d-none"></form>
-    <%= render "admins/shared/confirmation_modal", modal_id: "menu-#{id}-confirm", title: title, description: description, context: "#{@app.display_name} · #{@app.appid}", confirm_label: label, color: color, form_id: "menu-#{id}-form" %>
+    <%= render "admins/shared/confirmation_modal", modal_id: "menu-#{id}-confirm", title: title, description: description, context: "#{@app.display_name} · #{@app.appid}", confirm_label: label, confirm_icon: confirm_icon, color: color, form_id: "menu-#{id}-form" %>
   <% end %>
   <div class="modal modal-blur fade" id="menu-article-picker" tabindex="-1" aria-labelledby="menu-article-title"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title" id="menu-article-title">选择已发表内容</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="关闭"></button></div>
     <div class="modal-body" id="menu-article-rows" aria-live="polite"></div><div class="modal-footer"><button type="button" class="btn" id="menu-article-prev">上一页</button><button type="button" class="btn" id="menu-article-next">下一页</button></div>
   </div></div></div>
+  <template id="menu-retry-icon"><%= render "layouts/admins/icon", name: :rotate %></template>
 <% end %>

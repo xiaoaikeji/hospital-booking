@@ -5,7 +5,7 @@
 <div class="page-header mt-0 mb-3">
   <div class="row g-2 align-items-center">
     <div class="col-auto"><h1 class="page-title fs-1 gap-3"><span class="text-primary d-inline-flex"><%= render "layouts/admins/icon", name: :edit, icon_class: "w-5 h-5" %></span>编辑预约</h1></div>
-    <div class="col-auto ms-auto"><%= link_to "返回详情", detail_path, class: "btn text-nowrap" %></div>
+    <div class="col-auto ms-auto"><%= link_to detail_path, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回详情<% end %></div>
   </div>
 </div>
 
@@ -82,7 +82,7 @@
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
       <span class="text-secondary small">当前为静态预览，修改不会保存。</span>
       <div class="btn-list ms-auto">
-        <%= link_to "取消", detail_path, class: "btn" %>
+        <%= link_to detail_path, class: "btn" do %><%= render "layouts/admins/icon", name: :close %>取消<% end %>
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#reservation-save-preview"><%= render "layouts/admins/icon", name: :save %>保存修改</button>
       </div>
     </div>
@@ -95,8 +95,8 @@
       <div class="modal-header"><h2 class="modal-title" id="reservation-save-preview-title">编辑页面预览</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭预览提示"></button></div>
       <div class="modal-body"><p class="mb-0" id="reservation-save-preview-description">当前为静态表单，填写的内容不会保存。你可以继续编辑，或返回预约详情。</p></div>
       <div class="modal-footer">
-        <button type="button" class="btn" data-bs-dismiss="modal">继续编辑</button>
-        <%= link_to "返回详情", detail_path, class: "btn btn-primary" %>
+        <button type="button" class="btn" data-bs-dismiss="modal"><%= render "layouts/admins/icon", name: :edit %>继续编辑</button>
+        <%= link_to detail_path, class: "btn btn-primary" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回详情<% end %>
       </div>
     </div>
   </div>

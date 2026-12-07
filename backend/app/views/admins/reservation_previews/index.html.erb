@@ -102,7 +102,7 @@
 </section>
 
 <% @reservations.each do |reservation| %>
-  <%= render "admins/shared/confirmation_modal", modal_id: "reservation-delete-#{reservation[:id]}", title: "确认删除预约？", context: "#{reservation[:customer]} · #{reservation[:number]}", description: "请确认是否删除这条预约，删除后无法恢复。", confirm_label: "确认删除", color: "danger" %>
+  <%= render "admins/shared/confirmation_modal", modal_id: "reservation-delete-#{reservation[:id]}", title: "确认删除预约？", context: "#{reservation[:customer]} · #{reservation[:number]}", description: "请确认是否删除这条预约，删除后无法恢复。", confirm_label: "确认删除", confirm_icon: :trash, color: "danger" %>
 <% end %>
 <%= render "form_modal", modal_id: "reservation-new", title: "新增预约", submit_label: "保存预约", reservation: nil %>
 <%= render "transfer_modals" %>

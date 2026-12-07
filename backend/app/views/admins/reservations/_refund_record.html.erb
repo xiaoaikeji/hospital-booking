@@ -46,11 +46,13 @@
       <%= render "admins/shared/confirmation_modal", modal_id: "#{anchor}-approval", form_id: "#{anchor}-review",
         submitter_id: "#{anchor}-approve", color: "warning", title: (cancel ? "同意退号申请" : "同意退差价申请"),
         description: (free_return ? "确认后取消预约并释放号源" : (cancel ? "将取消预约" : "原预约保留")), summary: review_summary,
-        cancel_label: "返回修改", confirm_label: (free_return ? "确认退号" : "确认退款 ¥#{confirm_amount}") %>
+        cancel_label: "返回修改", cancel_icon: :arrow_left, confirm_icon: :check,
+        confirm_label: (free_return ? "确认退号" : "确认退款 ¥#{confirm_amount}") %>
     <% end %>
     <%= render "admins/shared/confirmation_modal", modal_id: "#{anchor}-rejection", form_id: "#{anchor}-review",
       submitter_id: "#{anchor}-reject", color: "warning", title: (cancel ? "拒绝退号申请" : "拒绝退差价申请"),
-      context: reservation.order_no, description: "原预约保留", cancel_label: "返回修改", confirm_label: "确认拒绝" %>
+      context: reservation.order_no, description: "原预约保留", cancel_label: "返回修改", cancel_icon: :arrow_left,
+      confirm_icon: :close, confirm_label: "确认拒绝" %>
   <% elsif editable && item["attempted"] && (item["status"] == "processing" || (item["status"] == "succeeded" && item["payer_refund_cents"].nil?)) %>
     <div class="btn-list justify-content-end mt-3 pe-md-4">
       <%= button_to sync_refund_admins_reservation_path(reservation.order_no, item["id"], @list_context),

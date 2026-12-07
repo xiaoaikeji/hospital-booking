@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   interval?.addEventListener("input", () => { dirty = true; });
   const newId = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
   const node = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; if (text) n.textContent = text; return n; };
+  const icon = (name) => root.querySelector(`[data-reply-icon="${name}"]`)?.content.cloneNode(true);
   function field(parent, title, key, value, multiline = false) {
     const group = node("div", "mb-3");
     const label = node("label", "form-label required", title);
@@ -31,7 +32,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (multiline && Object.keys(variables).length) {
       const header = node("div", "d-flex justify-content-between align-items-center gap-2 mb-2");
       label.classList.add("mb-0");
-      const insert = node("button", "btn btn-sm", "插入变量");
+      const insert = node("button", "btn btn-sm");
+      const variableIcon = icon("variable");
+      if (variableIcon) insert.append(variableIcon);
+      insert.append("插入变量");
       insert.type = "button";
       insert.dataset.bsToggle = "offcanvas";
       insert.dataset.bsTarget = "#" + variableDrawer.id;
@@ -196,8 +200,11 @@ document.addEventListener("DOMContentLoaded", () => {
       labelColumn.append(heading);
       const toolColumn = node("div", "col-12 col-sm-auto px-3 pb-2 pb-sm-0");
       const tools = node("div", "btn-list justify-content-end");
-      [["上移", -1], ["下移", 1], ["删除", 0]].forEach(([label, by]) => {
-        const b = node("button", "btn btn-sm" + (by ? "" : " btn-outline-danger"), label); b.type = "button";
+      [["上移", -1, "up"], ["下移", 1, "down"], ["删除", 0, "delete"]].forEach(([label, by, iconName]) => {
+        const b = node("button", "btn btn-sm" + (by ? "" : " btn-outline-danger")); b.type = "button";
+        const toolIcon = icon(iconName);
+        if (toolIcon) b.append(toolIcon);
+        b.append(label);
         b.setAttribute("aria-label", `${label}第 ${i + 1} 条`);
         b.disabled = busy || (by !== 0 && (i + by < 0 || i + by >= reply.messages.length));
         b.onclick = () => {

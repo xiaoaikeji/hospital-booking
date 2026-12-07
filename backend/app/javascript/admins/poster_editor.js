@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const marker = form.querySelector("[data-poster-box]");
   const status = form.querySelector("[data-poster-status]");
   const preview = form.querySelector("[data-poster-preview]");
+  const previewLabel = preview.querySelector("[data-poster-preview-label]") || preview;
   const download = form.querySelector("[data-poster-download]");
   const fields = ["qr_x", "qr_y", "qr_size"].map((name) => form.elements[`poster[${name}]`]);
   const field = (name) => form.elements[`poster[${name}]`];
@@ -33,7 +34,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     code = null;
     drag = null;
     preview.disabled = !canPreview();
-    preview.textContent = "预览海报";
+    previewLabel.textContent = "预览海报";
     message(needsSave() ? "已选择新底图，请先保存，完成图片方向校正后再预览。" : text);
     render();
   }
@@ -117,13 +118,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       code = image;
       render();
       message("预览已就绪，可下载原图 PNG。位置和目标修改后请保存。");
-      preview.textContent = "重新预览";
+      previewLabel.textContent = "重新预览";
     } catch (error) {
       if (generation !== current) return;
       code = null; render();
       if (window.handleBookingDemoResponse?.(error)) message("");
       else message(error.code === "demo_submission_blocked" ? error.message : `${error.message} 已保留填写内容，可重试。`, true);
-      preview.textContent = "重试预览";
+      previewLabel.textContent = "重试预览";
     } finally {
       if (generation === current) preview.disabled = !canPreview();
     }

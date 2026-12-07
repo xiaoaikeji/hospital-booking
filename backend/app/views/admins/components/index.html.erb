@@ -7,7 +7,7 @@
         <%= render "admins/shared/field_help", label: "查看预览说明", text: "预览操作不会保存或上传文件。" %>
       </span>
     </h1></div>
-    <div class="col-auto ms-auto"><%= link_to "返回预约列表", admins_reservations_path, class: "btn text-nowrap" %></div>
+    <div class="col-auto ms-auto"><%= link_to admins_reservations_path, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回预约列表<% end %></div>
   </div>
 </div>
 <nav class="card mb-3" aria-label="样式规范分类">

@@ -103,7 +103,7 @@ File.write(File.join(ROOT, "public/error-pages.html"), <<~HTML)
       <script src="/error-assets/tabler-theme.min.js"></script>
       <main class="page">
         <div class="container-xl py-4">
-          <div class="page-header mt-0 mb-4"><div class="row align-items-center"><div class="col"><h1 class="page-title">错误页预览</h1></div><div class="col-auto"><a href="/admins" class="btn">返回后台首页</a></div></div></div>
+          <div class="page-header mt-0 mb-4"><div class="row align-items-center"><div class="col"><h1 class="page-title">错误页预览</h1></div><div class="col-auto"><a href="/admins" class="btn">#{icons.fetch(:arrow)}返回后台首页</a></div></div></div>
           <div class="row row-cards row-deck">#{links}</div>
         </div>
       </main>

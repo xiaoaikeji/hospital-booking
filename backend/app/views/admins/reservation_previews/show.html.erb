@@ -5,14 +5,14 @@
   <div class="row g-2 align-items-center">
     <div class="col-auto"><h1 class="page-title fs-1 gap-3"><span class="text-primary d-inline-flex"><%= render "layouts/admins/icon", name: :calendar, icon_class: "w-5 h-5" %></span>预约详情</h1></div>
     <div class="col-12 col-lg-auto ms-lg-auto"><div class="btn-list">
-      <%= link_to "返回列表", admins_reservation_previews_path(@list_context), class: "btn text-nowrap" %>
+      <%= link_to admins_reservation_previews_path(@list_context), class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
       <%= link_to edit_admins_reservation_preview_path(reservation[:id], @list_context), class: "btn btn-outline-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :edit %>编辑预约<% end %>
       <% if @primary_action %><button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#reservation-progress"><%= render "layouts/admins/icon", name: :check %><%= @primary_action[:label] %></button><% end %>
       <div class="dropdown">
         <button type="button" class="btn dropdown-toggle text-nowrap" data-bs-toggle="dropdown" aria-expanded="false">更多操作</button>
         <div class="dropdown-menu dropdown-menu-end">
-          <% unless %w[completed cancelled].include?(reservation[:status]) %><button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#reservation-cancel">取消预约</button><% end %>
-          <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#reservation-delete">删除预约</button>
+          <% unless %w[completed cancelled].include?(reservation[:status]) %><button type="button" class="dropdown-item text-warning" data-bs-toggle="modal" data-bs-target="#reservation-cancel"><%= render "layouts/admins/icon", name: :alert, icon_class: "dropdown-item-icon" %>取消预约</button><% end %>
+          <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#reservation-delete"><%= render "layouts/admins/icon", name: :trash, icon_class: "dropdown-item-icon" %>删除预约</button>
         </div>
       </div>
     </div></div>
@@ -97,6 +97,6 @@
   </div>
 </div>
 
-<%= render "admins/shared/confirmation_modal", modal_id: "reservation-delete", title: "确认删除预约", context: "#{reservation[:customer]} · #{reservation[:number]}", description: "请确认是否删除这条预约，删除后无法恢复。", confirm_label: "确认删除", color: "danger" %>
-<% unless %w[completed cancelled].include?(reservation[:status]) %><%= render "admins/shared/confirmation_modal", modal_id: "reservation-cancel", title: "确认取消预约", context: "#{reservation[:customer]} · #{reservation[:number]}", description: "取消后，该预约将不再安排服务，请确认后再操作。", confirm_label: "确认取消", color: "warning" %><% end %>
-<% if @primary_action %><%= render "admins/shared/confirmation_modal", modal_id: "reservation-progress", title: @primary_action[:title], context: "#{reservation[:customer]} · #{reservation[:number]}", description: @primary_action[:description], confirm_label: @primary_action[:label], color: "primary" %><% end %>
+<%= render "admins/shared/confirmation_modal", modal_id: "reservation-delete", title: "确认删除预约", context: "#{reservation[:customer]} · #{reservation[:number]}", description: "请确认是否删除这条预约，删除后无法恢复。", confirm_label: "确认删除", confirm_icon: :trash, color: "danger" %>
+<% unless %w[completed cancelled].include?(reservation[:status]) %><%= render "admins/shared/confirmation_modal", modal_id: "reservation-cancel", title: "确认取消预约", context: "#{reservation[:customer]} · #{reservation[:number]}", description: "取消后，该预约将不再安排服务，请确认后再操作。", confirm_label: "确认取消", confirm_icon: :check, color: "warning" %><% end %>
+<% if @primary_action %><%= render "admins/shared/confirmation_modal", modal_id: "reservation-progress", title: @primary_action[:title], context: "#{reservation[:customer]} · #{reservation[:number]}", description: @primary_action[:description], confirm_label: @primary_action[:label], confirm_icon: :check, color: "primary" %><% end %>

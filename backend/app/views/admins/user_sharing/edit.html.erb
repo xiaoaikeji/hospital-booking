@@ -1,7 +1,7 @@
 <% content_for :title, "小程序用户共享 · Booking 管理后台" %>
 <%= render "admins/shared/enhanced_select_assets" %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "小程序用户共享", icon: :device_mobile } do %>
-  <%= link_to "应用列表", admins_apps_path, class: "btn" %>
+  <%= link_to admins_apps_path, class: "btn" do %><%= render "layouts/admins/icon", name: :device_mobile %>应用列表<% end %>
 <% end %>
 <% if @settings.apps.empty? %>
   <% content_for :fill_content, "true" %>

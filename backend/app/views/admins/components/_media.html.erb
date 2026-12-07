@@ -21,7 +21,7 @@
         <div class="row g-3 mb-3">
           <% @images.each do |image| %><div class="col-6 col-md-4">
             <%= render "admins/shared/image_thumbnail", image: image, modal_id: "image-#{image[:key]}", variant: :tile %>
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2"><span class="small"><%= image[:title] %></span><button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#component-image-delete" aria-label="删除<%= image[:title] %>">删除</button></div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2"><span class="small"><%= image[:title] %></span><button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#component-image-delete" aria-label="删除<%= image[:title] %>"><%= render "layouts/admins/icon", name: :trash %>删除</button></div>
           </div><% end %>
         </div>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
@@ -29,7 +29,7 @@
             <label class="form-label mb-0" for="component-gallery" id="component-gallery-label">批量上传</label>
             <%= render "admins/shared/field_help", label: "查看批量上传要求", text: "支持 JPG、PNG 和 WebP，单张最多 2 MB，每次最多 5 张。" %>
           </div>
-          <button type="button" class="btn btn-sm d-none" data-gallery-clear>清空列表</button>
+          <button type="button" class="btn btn-sm d-none" data-gallery-clear><%= render "layouts/admins/icon", name: :trash %>清空列表</button>
         </div>
         <div class="dropzone" data-bs-toggle="dropzone" data-component-gallery-dropzone
              data-bs-max-size="<%= 2.megabytes %>" data-bs-max-files="5"
@@ -86,8 +86,8 @@
           <div class="list-group-item px-0"><div class="d-flex flex-wrap align-items-center gap-3">
             <span class="avatar bg-primary-lt"><%= render "layouts/admins/icon", name: :export %></span>
             <div class="flex-fill"><div>门店环境.jpg</div><div class="text-secondary small">图片附件</div></div>
-            <%= link_to "下载", image_path(@images.first[:asset]), download: "门店环境.jpg", class: "btn btn-sm btn-outline-secondary" %>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#component-image-delete">删除</button>
+            <%= link_to image_path(@images.first[:asset]), download: "门店环境.jpg", class: "btn btn-sm btn-outline-secondary" do %><%= render "layouts/admins/icon", name: :export %>下载<% end %>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#component-image-delete"><%= render "layouts/admins/icon", name: :trash %>删除</button>
           </div></div>
         </div>
       </div>
@@ -105,4 +105,4 @@
   </div>
 </div>
 <% @images.each do |image| %><%= render "admins/shared/image_modal", image: image, modal_id: "image-#{image[:key]}" %><% end %>
-<%= render "admins/shared/confirmation_modal", modal_id: "component-image-delete", title: "确认删除图片", context: "所选图片", description: "删除后，这张图片将不再展示，请确认后再操作。", confirm_label: "确认删除", color: "danger" %>
+<%= render "admins/shared/confirmation_modal", modal_id: "component-image-delete", title: "确认删除图片", context: "所选图片", description: "删除后，这张图片将不再展示，请确认后再操作。", confirm_label: "确认删除", confirm_icon: :trash, color: "danger" %>

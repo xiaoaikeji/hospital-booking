@@ -48,6 +48,7 @@
             aria: { invalid: (true if invalid), describedby: ("image-error" if invalid) } %>
           <% if compact_picker %>
             <%= form.label :image, class: class_names("btn text-nowrap", "border-danger" => invalid), data: { image_trigger: true } do %>
+              <%= render "layouts/admins/icon", name: :cloud_upload %>
               <span data-image-picker-label data-choose-label="选择图片" data-replace-label="更换图片"><%= (image && !removing) ? "更换图片" : "选择图片" %></span>
             <% end %>
           <% end %>

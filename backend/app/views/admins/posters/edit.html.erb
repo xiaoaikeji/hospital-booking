@@ -49,7 +49,7 @@
           <% end %>
         </div>
         <div class="d-flex gap-2 flex-wrap">
-          <button type="button" class="btn btn-primary" data-poster-preview disabled>预览海报</button>
+          <button type="button" class="btn btn-primary" data-poster-preview disabled><%= render "layouts/admins/icon", name: :eye %><span data-poster-preview-label>预览海报</span></button>
           <button type="button" class="btn btn-outline-secondary" data-poster-download disabled><%= render "layouts/admins/icon", name: :export %>下载 PNG</button>
         </div>
         <p class="text-secondary mt-2 mb-0" data-poster-status role="status" aria-live="polite">选择扫码目标后预览。</p>

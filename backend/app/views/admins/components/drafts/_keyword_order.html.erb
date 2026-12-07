@@ -24,8 +24,8 @@
               <div class="small text-secondary"><%= match == "exact" ? "完全匹配" : "包含" %> · <%= reply %></div>
             </div>
             <div class="btn-list">
-              <button type="button" class="btn btn-sm" data-draft-rule-move="up" aria-label="上移「<%= keyword %>」" <%= "disabled" if index.zero? %>>上移</button>
-              <button type="button" class="btn btn-sm" data-draft-rule-move="down" aria-label="下移「<%= keyword %>」" <%= "disabled" if index == rules.length - 1 %>>下移</button>
+              <button type="button" class="btn btn-sm" data-draft-rule-move="up" aria-label="上移「<%= keyword %>」" <%= "disabled" if index.zero? %>><%= render "layouts/admins/icon", name: :chevron_up %>上移</button>
+              <button type="button" class="btn btn-sm" data-draft-rule-move="down" aria-label="下移「<%= keyword %>」" <%= "disabled" if index == rules.length - 1 %>><%= render "layouts/admins/icon", name: :chevron_down %>下移</button>
             </div>
           </div>
         </li>

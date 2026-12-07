@@ -2,7 +2,7 @@
 <% bindings = @config&.data&.fetch('template_bindings', {}) || {} %>
 <% available = @app && (@templates.present? || bindings.any?) %>
 <% content_for :fill_content, "true" unless available %>
-<%= render layout: 'admins/shared/list_page_header', locals: { title: '微信模板消息', icon: :templates } do %><%= link_to '回复内容', admins_reply_contents_path(app_id: @app&.id), class: 'btn' %><% end %>
+<%= render layout: 'admins/shared/list_page_header', locals: { title: '微信模板消息', icon: :templates } do %><%= link_to admins_reply_contents_path(app_id: @app&.id), class: 'btn' do %><%= render "layouts/admins/icon", name: :templates %>回复内容<% end %><% end %>
 <%= render 'admins/shared/official_account_filter', accounts: @accounts, selected: @app, path: ->(id) { admins_template_messages_path(app_id: id) } %>
 <% if available %>
   <%= render 'admins/shared/enhanced_select_assets' %>

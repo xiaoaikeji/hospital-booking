@@ -90,7 +90,7 @@
       dialog.querySelector("#confirm-hospital-refund-description").textContent = freeReturn ? "确认后取消预约并释放号源" : form.dataset.refundEffect;
       dialog.querySelector("[data-refund-summary-amount]").textContent = freeReturn ? "" : `本次退款 ${yuan} 元`;
       dialog.querySelector("[data-refund-summary-reason]").textContent = details.reason;
-      confirm.textContent = freeReturn ? "确认退号" : `确认退款 ¥${yuan}`;
+      (confirm.querySelector("[data-confirm-label]") || confirm).textContent = freeReturn ? "确认退号" : `确认退款 ¥${yuan}`;
 
       window.tabler.Modal.getOrCreateInstance(dialog).show(event.submitter || form.elements.namedItem("refund[reason]"));
     });

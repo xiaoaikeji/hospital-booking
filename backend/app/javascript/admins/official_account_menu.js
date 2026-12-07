@@ -436,9 +436,12 @@ document.addEventListener("DOMContentLoaded", () => {
       el("article-prev").disabled = next <= 1;
       el("article-next").disabled = next >= res.pages;
     } catch (e) {
+      const retry = button("重试", false, () => articles(next));
+      const retryIcon = el("retry-icon")?.content.cloneNode(true);
+      if (retryIcon) retry.prepend(retryIcon);
       rows.replaceChildren(
         document.createTextNode(e.message + " "),
-        button("重试", false, () => articles(next))
+        retry
       );
     }
   }
