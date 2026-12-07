@@ -211,17 +211,38 @@ function viewRecords() {
     <view v-else-if="!item" class="missing">暂无该预约记录</view>
     <view v-else class="content">
       <view class="card status-card" role="status">
-        <view class="symbol" :class="{ waiting: icons[status] === '◷' }">{{ icons[status] }}</view>
-        <view><view class="status-title">{{ success ? '预约成功' : statusLabel }}</view>
-          <view v-if="subtitle" class="subtitle">{{ subtitle }}</view>
-          <view v-if="pending && secondsLeft && !closing" class="subtitle">剩余付款时间 {{ countdown }}</view>
-          <view v-if="pending && !item.originalPaymentApp && !closing" class="subtitle">请在原预约小程序继续支付</view>
+        <view class="status-heading">
+          <view class="symbol" :class="{ waiting: icons[status] === '◷' }" aria-hidden="true">{{ icons[status] }}</view>
+          <view class="status-copy">
+            <view class="status-title">{{ success ? '预约成功' : statusLabel }}</view>
+            <view v-if="subtitle" class="subtitle">{{ subtitle }}</view>
+          </view>
+          <text v-if="status === 'pending_payment'" class="due-amount">¥{{ item.fee }}</text>
+        </view>
+        <view v-if="pending && secondsLeft && !closing" class="payment-timing">
+          <text>剩余付款时间</text><text class="countdown">{{ countdown }}</text>
+        </view>
+        <view v-if="pending && !item.originalPaymentApp && !closing" class="subtitle">请在原预约小程序继续支付</view>
+      </view>
+      <view v-if="item.refunds?.length" class="card service refund-history">
+        <view class="section-title">退号与退款记录</view>
+        <view v-for="refund in item.refunds" :key="refund.id" class="refund-line">
+          <view class="refund-heading">
+            <text class="refund-kind">{{ refund.kind === 'cancel' ? '退号' : '退差价' }}</text><text>{{ refund.status_label }}</text>
+          </view>
+          <view v-if="refund.cash != null || refund.amount" class="refund-amounts">
+            <view v-if="refund.cash != null" class="refund-cash">已退现金 <text class="cash-value">¥{{ refund.cash }}</text></view>
+            <view v-else-if="refund.amount && refund.status === 'succeeded'" class="cash-pending">现金金额待核对</view>
+            <view v-if="refund.amount">申请金额 ¥{{ refund.amount }}</view>
+          </view>
+          <view v-if="refund.reason" class="refund-note">{{ refund.reason }}</view>
+          <view v-if="refund.review_note" class="refund-note">{{ refund.review_note }}</view>
         </view>
       </view>
       <view class="card service">
         <view class="section-title">门诊服务</view>
-        <view class="row"><text>预约医生</text>{{ item.doctor }}</view>
-        <view class="row"><text>科室</text>{{ item.department }}</view>
+        <view class="row"><text>预约医生</text><view>{{ item.doctor }}</view></view>
+        <view class="row"><text>科室</text><view>{{ item.department }}</view></view>
         <view class="row"><text>{{ patientLabel }}</text><view>{{ item.patient.name }}<text v-if="!demoMode" class="patient-meta"> · {{ item.patient.sex }} · {{ item.patient.age }} 岁</text></view></view>
         <view class="row"><text>本次联系电话</text>{{ item.phone }}</view>
         <view class="row"><text>预约日期</text>{{ item.date }}</view>
@@ -233,20 +254,11 @@ function viewRecords() {
         <view v-if="!demoMode && item.fee !== '0' && item.paymentStatus === 'paid'" class="row"><text>实付</text>¥{{ item.paid }}</view>
         <view v-if="!demoMode && item.symptoms" class="row"><text>症状描述</text><view>{{ item.symptoms }}</view></view>
         <view v-if="demoMode && ['refunding','refunded'].includes(status)" class="row"><text>{{ status === 'refunded' ? '已退金额' : '退款金额' }}</text>¥{{ item.fee }}</view>
-      </view>
-      <view v-if="item.refunds?.length" class="card service refund-history">
-        <view class="section-title">退号与退款记录</view>
-        <view v-for="refund in item.refunds" :key="refund.id" class="refund-line">
-          <view class="refund-heading"><text>{{ refund.kind === 'cancel' ? '退号' : '退差价' }}</text><text>{{ refund.status_label }}</text></view>
-          <view v-if="refund.amount" class="refund-note">申请金额 ¥{{ refund.amount }}</view>
-          <view v-if="refund.cash != null" class="refund-note">已退现金 ¥{{ refund.cash }}</view>
-          <view v-else-if="refund.amount && refund.status === 'succeeded'" class="refund-note">现金金额待核对</view>
-          <view v-if="refund.reason" class="refund-note">{{ refund.reason }}</view>
-          <view v-if="refund.review_note" class="refund-note">{{ refund.review_note }}</view>
+        <view class="row booking-number">
+          <text>{{ demoMode ? '模拟预约单号' : '预约号' }}</text><view class="booking-number-value">{{ item.no }}</view>
         </view>
       </view>
-      <view class="number">{{ demoMode ? '模拟预约单号' : '预约号' }}　{{ item.no }}</view>
-      <view class="footer">
+      <view class="footer" :class="{ 'money-actions': pending || actions.includes('pay') || item.refunds?.length }">
         <button v-if="actions.includes('cancel') && !success" class="secondary" :disabled="busy" @tap="dialog = 'cancel'">取消预约</button>
         <button v-if="actions.includes('refund') && !success" class="secondary" :disabled="busy" @tap="dialog = 'refund'">申请退号</button>
         <button v-if="actions.includes('pay')" class="primary" :disabled="busy" @tap="pay">{{ busy ? '核对支付中…' : '去支付 ¥' + item.fee }}</button>
@@ -266,34 +278,47 @@ function viewRecords() {
 </template>
 
 <style scoped>
-.detail-page { min-height: 100vh; color: #111; background: #f4f4f6; font-size: 28rpx; }
+.detail-page { min-height: 100vh; color: #111; background: #f4f4f6; font-size: max(28rpx, 15px); }
 .header { position: sticky; top: 0; z-index: 2; background: #fff; }
-.content { padding: 24rpx 22rpx calc(144rpx + env(safe-area-inset-bottom)); }
+.content { padding: 24rpx 22rpx calc(max(144rpx, 76px) + env(safe-area-inset-bottom)); }
 .card { background: white; border-radius: 18rpx; }
-.status-card { display: flex; align-items: center; gap: 22rpx; padding: 34rpx 28rpx; margin-bottom: 22rpx; }
+.status-card { padding: 30rpx 26rpx; margin-bottom: 22rpx; }
+.status-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 16rpx; }
+.status-copy { flex: 1; min-width: 150rpx; }
+.due-amount { margin-left: auto; color: #111; font-size: max(38rpx, 20px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.payment-timing { display: flex; justify-content: space-between; align-items: baseline; gap: 20rpx; margin-top: 24rpx; padding-top: 18rpx; border-top: 1rpx solid #eee; color: #555; font-size: max(28rpx, 15px); }
+.countdown { color: #896a49; font-size: max(32rpx, 17px); font-weight: 600; font-variant-numeric: tabular-nums; }
 .symbol { flex: none; width: 60rpx; height: 60rpx; border: 4rpx solid #5ba7e5; border-radius: 50%; line-height: 60rpx; text-align: center; font-size: 42rpx; color: #5ba7e5; }
 .symbol.waiting { color: #c18431; border-color: #c18431; }
-.status-title, .dialog-title { font-weight: 600; font-size: 34rpx; }
-.subtitle { margin-top: 8rpx; color: #777; font-size: 25rpx; }
+.status-title, .dialog-title { font-weight: 600; font-size: max(34rpx, 18px); }
+.subtitle { margin-top: 6rpx; color: #555; font-size: max(28rpx, 15px); line-height: 1.5; }
 .service { padding: 12rpx 24rpx; }
-.section-title { display: flex; align-items: center; gap: 12rpx; padding: 22rpx 0; font-size: 30rpx; }
+.section-title { display: flex; align-items: center; gap: 12rpx; padding: 22rpx 0; font-size: max(30rpx, 16px); }
 .section-title::before { content: ''; width: 7rpx; height: 28rpx; border-radius: 4rpx; background: #7299ee; }
 .address-link { color: #326b94; text-align: right; }
 .address-link::after { content: ""; display: inline-block; width: 12rpx; height: 12rpx; margin-left: 10rpx; border-top: 2rpx solid currentColor; border-right: 2rpx solid currentColor; transform: rotate(45deg); }
-.row { display: flex; align-items: center; justify-content: space-between; min-height: 84rpx; gap: 20rpx; border-top: 1rpx solid #eee; }
+.row { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: max(84rpx, 44px); gap: 20rpx; padding: 12rpx 0; border-top: 1rpx solid #eee; }
 .row text { color: #555; }
 .row > text { flex: none; }
-.row > view { text-align: right; overflow-wrap: anywhere; white-space: pre-wrap; }
-.patient-meta { font-size: 25rpx; }
-.refund-history { margin-top: 22rpx; }
-.refund-line { padding: 22rpx 0; border-top: 1rpx solid #eee; }
-.refund-heading { display: flex; justify-content: space-between; gap: 20rpx; font-weight: 600; }
-.refund-note { margin-top: 10rpx; color: #555; font-size: 25rpx; white-space: pre-wrap; overflow-wrap: anywhere; }
-.number, .missing { margin: 24rpx 10rpx; color: #777; font-size: 23rpx; }
-.missing { text-align: center; }
+.row > view { min-width: 0; text-align: right; overflow-wrap: anywhere; white-space: pre-wrap; }
+.patient-meta { font-size: max(26rpx, 14px); }
+.booking-number { font-size: max(30rpx, 16px); }
+.booking-number > text { color: #333; }
+.booking-number-value { color: #111; font-variant-numeric: tabular-nums; }
+.refund-history { margin-bottom: 22rpx; }
+.refund-line { padding: 22rpx 0; border-top: 1rpx solid #eee; line-height: 1.55; }
+.refund-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 20rpx; color: #555; font-size: max(28rpx, 15px); }
+.refund-kind { color: #111; font-size: max(30rpx, 16px); font-weight: 600; }
+.refund-amounts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4rpx 24rpx; margin-top: 8rpx; color: #555; font-size: max(28rpx, 15px); }
+.refund-cash, .cash-pending { color: #333; }
+.cash-value { font-size: max(32rpx, 17px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.refund-note { margin-top: 6rpx; color: #555; font-size: max(28rpx, 15px); white-space: pre-wrap; overflow-wrap: anywhere; }
+.missing { margin: 24rpx 10rpx; color: #666; font-size: max(28rpx, 15px); text-align: center; }
 .footer { position: fixed; z-index: 1; bottom: 0; left: 0; right: 0; display: flex; gap: 14rpx; background: #f4f4f6; padding: 16rpx 24rpx calc(24rpx + env(safe-area-inset-bottom)); }
 .footer button { margin: 0; line-height: 76rpx; font-size: 28rpx; border-radius: 12rpx; }
+.money-actions button { display: flex; justify-content: center; align-items: center; min-height: max(84rpx, 48px); font-size: max(30rpx, 16px); line-height: 1.5; }
 .primary { flex: 2; background: #5ba7e5; color: white; }
+.money-actions .primary { background: #2877b7; }
 .secondary { flex: 1; background: white; color: #333; }
 .primary::after, .choices button::after { border: 0; }
 .mask { position: fixed; z-index: 5; inset: 0; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,.43); }

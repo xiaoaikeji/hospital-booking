@@ -50,6 +50,9 @@ function book() {
           </view>
           <view v-if="fromDemo" class="visits">接诊量: <text>{{ doctor.visits }}</text></view>
         </view>
+        <view v-if="nextShiftText" class="next-shift">
+          <text class="next-shift-label">最近可约</text><text class="next-shift-value">{{ nextShiftText }}</text>
+        </view>
         <view class="details">
           <view v-if="doctor.introduction" class="section-title">专业擅长</view>
           <view v-if="doctor.introduction" class="description">{{ doctor.introduction }}</view>
@@ -57,10 +60,11 @@ function book() {
           <view v-if="doctor.biography" class="description">{{ doctor.biography }}</view>
           <view v-if="!fromDemo" class="section-title">挂号费</view>
           <view v-if="!fromDemo" class="description">{{ doctor.fee }} 元</view>
-          <view v-if="nextShiftText" class="description"><text class="next-shift-label">最近可约</text>{{ nextShiftText }}</view>
         </view>
       </view>
-      <hospital-consultation><view class="consult-entry">在线咨询</view></hospital-consultation>
+      <hospital-consultation>
+        <view class="consult-entry" hover-class="consult-pressed">在线咨询<view class="chevron" aria-hidden="true" /></view>
+      </hospital-consultation>
       <button class="book" hover-class="none" @tap="book">立即预约</button>
     </view>
     <view v-else class="unavailable">暂无该医生信息</view>
@@ -69,7 +73,9 @@ function book() {
 
 <style scoped>
 .profile { min-height: 100vh; display: flex; flex-direction: column; color: #111; }
-.consult-entry { margin-top: 20rpx; padding: 22rpx; border-radius: 18rpx; background: white; text-align: center; color: #2877b7; }
+.consult-entry { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: max(92rpx, 48px); margin-top: 20rpx; padding: 16rpx 32rpx; border-radius: 18rpx; background: #fff; color: #111; font-size: max(30rpx, 16px); line-height: 40rpx; }
+.consult-pressed { background: #f1f7fa; }
+.chevron { width: 12rpx; height: 12rpx; border-top: 2rpx solid #326b94; border-right: 2rpx solid #326b94; transform: rotate(45deg); }
 .header { position: sticky; z-index: 1; top: 0; background: #f8f8f8; }
 .profile-content { flex: 1; padding: 32rpx 32rpx calc(174rpx + env(safe-area-inset-bottom)); background: linear-gradient(180deg,#b0d5f3,#f4f4f6 70%); }
 .profile-card { overflow: hidden; border-radius: 18rpx; background: #f8f8f8; }
@@ -86,7 +92,9 @@ function book() {
 .section-title { display: flex; align-items: center; gap: 18rpx; margin: 34rpx 0 24rpx; color: #64a8d8; font-size: 28rpx; line-height: 42rpx; }
 .section-title::before { content: ''; box-sizing: border-box; width: 34rpx; height: 34rpx; border: 5rpx solid #62a9df; border-radius: 50%; }
 .description { color: #666; font-size: 24rpx; line-height: 46rpx; }
-.next-shift-label { margin-right: 20rpx; color: #333; }
+.next-shift { display: flex; align-items: baseline; justify-content: space-between; gap: 20rpx; padding: 18rpx 32rpx; background: #edf6fc; font-size: max(28rpx, 15px); line-height: 1.55; }
+.next-shift-label { flex: none; color: #555; }
+.next-shift-value { min-width: 0; color: #234c65; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .book { position: fixed; left: 52rpx; right: 52rpx; bottom: calc(50rpx + env(safe-area-inset-bottom)); border-radius: 16rpx; color: #fff; background: #5da6e6; font-size: 26rpx; line-height: 68rpx; }
 .book::after { border: 0; }
 .unavailable { padding: 40rpx; text-align: center; color: #888; }

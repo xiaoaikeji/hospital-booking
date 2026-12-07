@@ -24,7 +24,10 @@ const day = computed(() => visibleDays.value.find(item => item.date === selected
 const sections = computed(() => {
   const shifts = props.demo ? [] : bookingShifts(day.value, props.doctorId)
   if (shifts.some(shift => shift.slots)) {
-    return shifts.map(shift => ({ key: shift.time_slot, title: shiftHeading(shift), slots: shiftSlots(shift) }))
+    return shifts.map(shift => ({
+      key: shift.time_slot, title: shift.slots && shift.label,
+      summary: shift.slots && shiftSummary(shift), slots: shiftSlots(shift),
+    }))
   }
   const options = slotsForDay(day.value)
   return options.length ? [{ key: 'day', slots: options }] : []
@@ -61,10 +64,10 @@ function selectSlot(item) {
   if (shiftBookable(item, bookingNow())) choice.value = bookingSlotKey(item)
 }
 
-function shiftHeading(shift) {
+function shiftSummary(shift) {
   const next = shift.slots.find(slot => !shiftClosed(slot, props.now))
   const status = next ? `当前可约 ${next.shift_available} 号` : '已截止'
-  return `${shift.label} · 共 ${shift.total} 号 · ${status}`
+  return `共 ${shift.total} 号 · ${status}`
 }
 
 function shiftText(item) {
@@ -94,7 +97,7 @@ function confirm() {
       <view class="sheet-heading">
         <view class="sheet-title">预约</view>
         <checkbox-group @change="onlyBookable = !!$event.detail.value.length">
-          <label class="only-bookable"><checkbox value="bookable" :checked="onlyBookable" color="#5ba6e5" />只看有号</label>
+          <label class="only-bookable"><checkbox class="filter-check" value="bookable" :checked="onlyBookable" color="#2877b7" />只看有号</label>
         </checkbox-group>
       </view>
       <view v-if="demo" class="sheet-note">为了更好的服务，请提前一天预约</view>
@@ -108,15 +111,22 @@ function confirm() {
       </scroll-view>
       <scroll-view scroll-y class="slots-scroll">
         <view v-for="section in sections" :key="section.key" class="slot-section">
-          <view v-if="section.title" class="shift-heading">{{ section.title }}</view>
+          <view v-if="section.title" class="shift-heading">
+            <text class="shift-name">{{ section.title }}</text><text>{{ section.summary }}</text>
+          </view>
           <view v-if="section.slots.length" class="slots">
             <button v-for="item in section.slots" :key="bookingSlotKey(item)" class="slot"
               :class="{ 'shift-slot': !demo && !item.timed, chosen: canConfirm && bookingSlotKey(item) === choice, full: !shiftBookable(item, now) }"
+              :aria-pressed="canConfirm && bookingSlotKey(item) === choice" :aria-label="shiftText(item)"
               :disabled="!shiftBookable(item, now)" @tap="selectSlot(item)">
-              <template v-if="demo || item.timed">
-                <text>{{ item.label }}</text><text class="remaining">{{ demo ? `余号：${item.remaining}` : slotStatus(item) }}</text>
-              </template>
-              <text v-else>{{ shiftText(item) }}</text>
+              <view class="slot-main">
+                <text>{{ item.label }}</text>
+                <text v-if="!demo && !item.timed && item.total != null" class="shift-total">共 {{ item.total }} 号</text>
+              </view>
+              <view class="remaining">
+                <view v-if="canConfirm && bookingSlotKey(item) === choice" class="choice-mark" aria-hidden="true" />
+                <text>{{ demo ? `余号：${item.remaining}` : slotStatus(item) }}</text>
+              </view>
             </button>
           </view>
         </view>
@@ -135,11 +145,11 @@ function confirm() {
 .backdrop { position: fixed; inset: 0; z-index: 3; display: flex; align-items: flex-end; background: rgba(0,0,0,.40); }
 .dismiss-area { position: absolute; inset: 0; }
 .slot-sheet { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: min(1184rpx, 82vh); padding-bottom: env(safe-area-inset-bottom); background: #fff; animation: sheet-in .22s ease-out; }
-.sheet-heading { display: flex; align-items: center; justify-content: space-between; margin: 30rpx 30rpx 0; }
-.sheet-title { font-size: 28rpx; line-height: 42rpx; }
-.only-bookable { display: flex; align-items: center; color: #555; font-size: 24rpx; line-height: 42rpx; }
-.only-bookable checkbox { transform: scale(.75); }
-.sheet-note { margin: 0 30rpx; font-size: 24rpx; line-height: 36rpx; }
+.sheet-heading { display: flex; align-items: center; justify-content: space-between; margin: 10rpx 30rpx 0; }
+.sheet-title { font-size: max(32rpx, 17px); font-weight: 600; line-height: 42rpx; }
+.only-bookable { display: flex; align-items: center; min-height: max(88rpx, 48px); color: #333; font-size: max(28rpx, 15px); line-height: 40rpx; }
+.filter-check { transform: scale(.75); }
+.sheet-note { margin: 0 30rpx; font-size: max(28rpx, 15px); line-height: 1.5; }
 .day-strip { flex: none; margin-top: 18rpx; white-space: nowrap; }
 .days { display: inline-flex; vertical-align: top; }
 .day { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 112rpx; height: 120rpx; border-bottom: 5rpx solid transparent; font-size: 26rpx; line-height: 38rpx; }
@@ -147,18 +157,29 @@ function confirm() {
 .day-date { font-size: 22rpx; line-height: 32rpx; }
 .slots-scroll { flex: 1; height: 0; min-height: 0; }
 .slot-section { padding: 26rpx 30rpx 14rpx; }
-.shift-heading { margin-bottom: 18rpx; font-size: 26rpx; line-height: 38rpx; }
-.slots { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18rpx; }
-.slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6rpx; box-sizing: border-box; width: 100%; height: 112rpx; padding: 0; border: 1rpx solid #dedfeb; border-radius: 8rpx; background: #f2f2fc; color: #111; font-size: 25rpx; line-height: 32rpx; }
-.shift-slot { height: auto; min-height: 112rpx; padding: 10rpx 6rpx; overflow-wrap: anywhere; }
-.slot.full { background: #f8f8f8; color: #ccc; }
-.slot.chosen { background: #5ba6e5; color: #fff; }
-.remaining { font-size: 22rpx; }
+.shift-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4rpx 16rpx; margin-bottom: 16rpx; color: #555; font-size: max(28rpx, 15px); line-height: 1.5; }
+.shift-name { color: #111; font-size: max(30rpx, 16px); font-weight: 600; }
+.slots { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14rpx; }
+@media (max-width: 350px) {
+  .slots { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+.slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4rpx; box-sizing: border-box; width: 100%; min-height: max(110rpx, 48px); margin: 0; padding: 12rpx 4rpx; border: 1rpx solid #dedfeb; border-radius: 8rpx; background: #f2f2fc; color: #234c65; font-size: max(28rpx, 15px); line-height: 1.4; overflow-wrap: anywhere; }
+.remaining { display: flex; justify-content: center; align-items: center; gap: 8rpx; min-width: 0; color: #326b94; font-size: max(27rpx, 14px); }
+.slot-main { min-width: 0; font-weight: 600; }
+.slot.shift-slot { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; gap: 16rpx; padding: 20rpx 24rpx; }
+.shift-slot .slot-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4rpx 16rpx; font-size: max(30rpx, 16px); text-align: left; }
+.shift-total { color: #555; font-size: max(28rpx, 15px); font-weight: 400; }
+.slot.full { background: #f6f6f6; border-color: #eee; color: #666; }
+.slot.full .remaining { color: #666; }
+.slot.full .slot-main { font-weight: 400; }
+.slot.chosen { background: #2877b7; border-color: #2877b7; color: #fff; }
+.chosen .remaining, .chosen .shift-total { color: #fff; }
+.choice-mark { flex: none; width: 7rpx; height: 14rpx; margin-top: -4rpx; border: solid currentColor; border-width: 0 3rpx 3rpx 0; transform: rotate(45deg); }
 .sheet-actions { display: flex; }
-.sheet-actions .cancel, .sheet-actions .confirm { margin: 0; border-radius: 0; font-size: 28rpx; line-height: 76rpx; }
+.sheet-actions .cancel, .sheet-actions .confirm { display: flex; align-items: center; justify-content: center; min-height: max(84rpx, 48px); margin: 0; border-radius: 0; font-size: max(30rpx, 16px); line-height: 1.5; }
 .cancel { width: 158rpx; background: #fff; color: #111; }
-.confirm { flex: 1; padding: 0; background: #5ba6e5; color: #fff; }
-.confirm.disabled { background: #d5d5d5; color: #fff; }
+.confirm { flex: 1; gap: 6rpx; padding: 0 8rpx; background: #2877b7; color: #fff; }
+.confirm.disabled { background: #e9e9e9; color: #606060; }
 .slot::after, .confirm::after, .cancel::after { border: 0; }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 </style>
