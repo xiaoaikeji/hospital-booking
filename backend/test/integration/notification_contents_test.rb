@@ -27,6 +27,7 @@ class NotificationContentsTest < ActionDispatch::IntegrationTest
       assert_response :success
       preview = response.parsed_body.fetch("texts").join
       assert_predicate preview, :present?
+      assert_match(/\A【[^\n]+】\n-+\n/, preview)
       assert_no_match(/^[[:space:]]*预约号\s*[:：]/, preview)
       post admins_hospital_notices_path(event: event), params: payload, as: :json
       assert_response :success

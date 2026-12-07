@@ -73,18 +73,26 @@ module Admins
     end
 
     def prepare_editor
-      text = case @kind
+      title = @kind == "appointment_confirmed" ? "新的预约订单" : Appointments::GroupNotice::EVENTS.fetch(@kind)
+      doctor = "预约医生：{doctor}\n预约科室：{department}"
+      visit = "预约时间：{visit_date} {shift} {slot}"
+      body = case @kind
       when "phone_authorized"
-        "#{Appointments::GroupNotice::EVENTS.fetch(@kind)}\n用户编号：{user_no}\n手机号尾号：{phone_tail}"
+        "来源小程序：{app}\n用户编号：{user_no}\n手机号尾号：{phone_tail}\n授权时间：{occurred_at}"
+      when "appointment_confirmed"
+        "当日序号：{daily_number}\n#{doctor}\n预约时间：{visit_date} {weekday} {shift} {slot}"
+      when "return_requested"
+        "#{doctor}\n原就诊时间：{visit_date} {shift} {slot}\n申请时间：{requested_at}\n申请原因：{reason}"
       when "appointment_returned"
-        "{event_name}\n{department} · {doctor}\n{visit_date} {shift} {slot}\n办理结果：{result}\n办理时间：{handled_at}"
+        "#{doctor}\n#{visit}\n办理结果：{result}\n办理时间：{handled_at}"
       when "refund_succeeded"
-        "{event_name}\n{department} · {doctor}\n{visit_date} {shift} {slot}\n退款类型：{kind}\n退款单号：{refund_no}\n本次实际退款：{refunded}"
-      when "refund_attention"
-        "{event_name}\n{failure_reason}"
+        "#{doctor}\n#{visit}\n退款类型：{kind}\n退款单号：{refund_no}\n本次实际退款：{refunded}"
+      when "unpaid_cancelled"
+        "预约医生：{doctor}\n原就诊时间：{visit_date} {shift} {slot}\n取消时间：{cancelled_at}\n支付状态：{payment_status}"
       else
-        "{event_name}\n{department} · {doctor}\n{visit_date} {shift} {slot}"
+        "退款单号：{refund_no}\n申请金额：{requested}\n异常原因：{failure_reason}"
       end
+      text = "【#{title}】\n------------------------\n#{body}"
       default = { "id" => "notice", "type" => "text", "content" => { "text" => text } }
       @reply = { "name" => @template.name, "messages" => @template.messages || [default] }
       @input = { id: @template.id, revision: @template.revision }
