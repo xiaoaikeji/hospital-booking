@@ -73,13 +73,18 @@ module Admins
     end
 
     def prepare_editor
-      text = if @kind == "phone_authorized"
+      text = case @kind
+      when "phone_authorized"
         "#{Appointments::GroupNotice::EVENTS.fetch(@kind)}\n用户编号：{user_no}\n手机号尾号：{phone_tail}"
+      when "appointment_returned"
+        "{event_name}\n{department} · {doctor}\n{visit_date} {shift} {slot}\n办理结果：{result}\n办理时间：{handled_at}"
+      when "refund_succeeded"
+        "{event_name}\n{department} · {doctor}\n{visit_date} {shift} {slot}\n退款类型：{kind}\n退款单号：{refund_no}\n本次实际退款：{refunded}"
+      when "refund_attention"
+        "{event_name}\n{failure_reason}"
       else
-        "{event_name}\n预约号：{order_no}"
+        "{event_name}\n{department} · {doctor}\n{visit_date} {shift} {slot}"
       end
-      text += "\n{result}，本次已确认现金实退：{refunded}" if @kind == "appointment_returned"
-      text += "\n{failure_reason}" if @kind == "refund_attention"
       default = { "id" => "notice", "type" => "text", "content" => { "text" => text } }
       @reply = { "name" => @template.name, "messages" => @template.messages || [default] }
       @input = { id: @template.id, revision: @template.revision }

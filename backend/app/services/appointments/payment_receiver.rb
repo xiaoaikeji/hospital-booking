@@ -130,6 +130,7 @@ module Appointments
 
         attention_states = %w[ABNORMAL CLOSED]
         needs_attention = attention_states.include?(state) && !attention_states.include?(item["provider_state"])
+        cash_confirmed = state == "SUCCESS" && item["payer_refund_cents"].nil? && !result[:payer_refund_cents].nil?
         changes = {
           "provider_refund_no" => result.fetch(:refund_id), "provider_state" => state,
           "status" => { "SUCCESS" => "succeeded", "CLOSED" => "failed" }.fetch(state, "processing")
@@ -147,6 +148,7 @@ module Appointments
           channel_outcome: state, payer_refund_cents: item["payer_refund_cents"]
         ).compact)
         GroupNotice.publish("refund_attention", @appointment, item) if needs_attention
+        GroupNotice.publish("refund_succeeded", @appointment, item) if cash_confirmed
         true
       end
 

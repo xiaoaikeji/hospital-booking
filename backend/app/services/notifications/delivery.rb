@@ -20,6 +20,11 @@ module Notifications
       return if @row.scheduled_at&.future?
       interrupted = @row.status == "sending" && !@row.response_data.key?("finished_at")
       return unless @row.status == "pending" || interrupted
+      predecessor = @row.payload.dig("target", "after_notification_id")
+      if predecessor && Notification.where(id: predecessor, status: %w[pending sending])
+          .where("response_data ->> 'finished_at' IS NULL").exists?
+        return
+      end
 
       subject = @row.subject
       @row.update!(status: "sending", attempt_count: @row.attempt_count + 1, last_attempt_at: Time.current,

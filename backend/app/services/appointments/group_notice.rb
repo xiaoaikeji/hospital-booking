@@ -3,7 +3,7 @@ module Appointments
     EVENTS = {
       "phone_authorized" => "手机号授权成功", "appointment_confirmed" => "预约成功", "return_requested" => "退号待审核",
       "appointment_returned" => "退号已办理", "unpaid_cancelled" => "患者取消待支付预约",
-      "refund_attention" => "退款失败需处理"
+      "refund_attention" => "退款失败需处理", "refund_succeeded" => "微信退款成功"
     }.freeze
 
     COMMON = {
@@ -23,14 +23,15 @@ module Appointments
     REFUND = {
       refund_no: ["退款单号", "20300506092000000003"], kind: ["申请类型", "退号"],
       initiator: ["申请来源", "患者申请"], reason: ["办理原因", "行程调整"], requested_at: ["申请时间", "2030-05-06 09:20:00"],
-      requested: ["本次申请退款金额", "20元"], refunded: ["本次已确认现金实退", "0元"],
+      requested: ["本次申请退款金额", "20元"], refunded: ["本次已确认现金实退", "待核对"],
       total_refunded: ["累计现金实退", "0元"], available: ["剩余可退金额", "0元"]
     }.freeze
     HANDLED = { handled_at: ["审核或办理时间", "2030-05-06 09:25:00"] }.freeze
     CANCELLED = { cancelled_at: ["取消时间", "2030-05-06 09:25:00"] }.freeze
     RESULTS = {
-      "return_requested" => "等待医院审核", "appointment_returned" => "预约已取消",
-      "unpaid_cancelled" => "未付款，预约已关单", "refund_attention" => "退款需人工处理"
+      "return_requested" => "等待医院审核", "appointment_returned" => "预约已取消，退款处理中",
+      "unpaid_cancelled" => "未付款，预约已关单", "refund_attention" => "退款需人工处理",
+      "refund_succeeded" => "微信已确认退款成功"
     }.freeze
 
     def self.register
@@ -41,10 +42,11 @@ module Appointments
             user_no: ["用户编号", "12345678"], phone_tail: ["手机号尾号", "0123"] }
         end
         spec[:daily_number] = ["预约日号", "21"] if event == "appointment_confirmed"
-        spec.merge!(REFUND) if %w[return_requested appointment_returned refund_attention].include?(event)
+        spec.merge!(REFUND) if %w[return_requested appointment_returned refund_attention refund_succeeded].include?(event)
         spec.merge!(HANDLED) if %w[appointment_returned refund_attention].include?(event)
         spec.merge!(CANCELLED) if %w[appointment_returned unpaid_cancelled refund_attention].include?(event)
         spec[:result] = ["办理结果", RESULTS[event]] if RESULTS.key?(event)
+        spec[:refunded] = ["本次已确认现金实退", "15元"] if event == "refund_succeeded"
         spec[:failure_reason] = ["失败原因", "退款已关闭"] if event == "refund_attention"
         if event == "unpaid_cancelled"
           spec.delete(:paid_at)
@@ -88,6 +90,11 @@ module Appointments
           next
         end
         target = Notifications::Channels::WecomGroup.target(key).merge("generation" => template.generation, "template_name" => template.name)
+        if event == "refund_succeeded" && item["kind"] == "cancel"
+          predecessor = Notification.where(event: "appointment_returned", subject: order)
+            .where("payload -> 'target' ->> 'channel_key' = ?", target.fetch("channel_key")).pick(:id)
+          target["after_notification_id"] = predecessor if predecessor
+        end
         Notifications.dispatch(event: event, subject: order, messages: messages, target: target,
           idempotency_key: idempotency_key || item&.fetch("refund_no") || order.order_no)
       end
@@ -125,12 +132,22 @@ module Appointments
         paid: money(o.paid_amount_cents), payment_status: Appointment::PAYMENT_LABELS[o.payment_status],
         payment_no: o.payment_no, paid_at: o.paid_at, expires_at: o.payment_expires_at,
         initiator: "患者申请", requested_at: o.payment_cancel_requested_at,
-        cancelled_at: o.cancelled_at, result: RESULTS[@event]
+        cancelled_at: o.cancelled_at, result: result_text
       }
       @item ? base.merge(refund_values) : base
     end
 
     private
+
+    def result_text
+      return RESULTS[@event] unless @event == "appointment_returned"
+
+      amount = @item["amount_cents"]
+      return "预约已取消，剩余可退金额待核对" if amount.nil?
+      return "预约已取消，本次无需退款" if amount.zero?
+
+      RESULTS.fetch(@event)
+    end
 
     def money(cents) = cents.nil? ? "待核对" : "#{Appointment.cents_in_yuan(cents)}元"
 
@@ -140,9 +157,7 @@ module Appointments
       if @order.refunded_amount_cents.nil? && (known = @order.confirmed_refunded_cash_cents)
         total = "已确认#{money(known)}，其余待核对"
       end
-      cash = item.fetch("payer_refund_cents") do
-        0 unless item["status"] == "succeeded" && item["amount_cents"].to_i.positive?
-      end
+      cash = item["amount_cents"] == 0 ? 0 : item["payer_refund_cents"]
       {
         refund_no: item["refund_no"], kind: item["kind"] == "cancel" ? "退号" : "退差价",
         initiator: item["requested_by_type"] == "Admin" ? "医院办理" : "患者申请",

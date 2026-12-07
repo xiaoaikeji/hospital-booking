@@ -1075,18 +1075,60 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     request_return(order)
     stub_v3_refunds(order)
     2.times { review(order, 2, "approve") }
-    assert_equal ["退号待审核 虚＊ 0007 20元", "预约已取消 20元 13元 20元 0元"], delivered_notices
+    assert_equal ["退号待审核 虚＊ 0007 20元", "预约已取消，退款处理中 20元 13元 20元 待核对"], delivered_notices
 
     configure_notice("appointment_confirmed", "{order_no} {paid}")
     automatic_review
     @doctor.update!(fee: 0)
     free = book!
     request_return(free)
-    assert_equal ["#{free.order_no} 0元", "预约已取消 0元 0元 0元 0元"], delivered_notices.last(2)
+    assert_equal ["#{free.order_no} 0元", "预约已取消，本次无需退款 0元 0元 0元 0元"], delivered_notices.last(2)
     other = book!
     post return_booking_admins_reservation_path(other.order_no), params: { refund: refund_form(other, reason: "停诊") }
-    assert_equal ["#{other.order_no} 0元", "预约已取消 0元 0元 0元 0元"], delivered_notices.last(2)
+    assert_equal ["#{other.order_no} 0元", "预约已取消，本次无需退款 0元 0元 0元 0元"], delivered_notices.last(2)
     assert_equal 6, Notification.count
+  end
+
+  test "refund notices wait for cash confirmation and keep the two return messages in order" do
+    start_hospital_notices
+    configure_notice("appointment_returned", "{result}")
+    configure_notice("refund_succeeded", "{kind} 实退 {refunded}")
+    order = book!
+    settle_payment(order, cash: 1300)
+    requests = stub_v3_refunds(order)
+
+    post refund_difference_admins_reservation_path(order.order_no), params: { refund: refund_form(order, reason: "虚构调价", amount: "5") }
+    difference = requests.sole
+    send_v3_refund(order, difference, nil)
+    assert_empty delivered_notices
+    stub_wechat("v3", :get, "/v3/refund/domestic/refunds/#{difference.fetch('out_refund_no')}") do
+      v3_refund_result(order, difference, "SUCCESS", 234)
+    end
+    post sync_refund_admins_reservation_path(order.order_no, 1)
+    assert_response :see_other
+    send_v3_refund(order, difference, 234)
+    assert_equal ["退差价 实退 2.34元"], delivered_notices
+
+    request_return(order)
+    review(order, 2, "approve")
+    processing = Notification.where(event: "appointment_returned").sole
+    assert_equal "预约已取消，退款处理中", processing.messages.sole.dig("content", "text")
+    assert_equal [ "cancelled", "processing", 234 ], order.reload.attributes.values_at("status", "refund_status", "refunded_amount_cents")
+    assert_equal 1, Notification.where(event: "refund_succeeded").count
+
+    final = requests.last
+    send_v3_refund(order, final, 765)
+    stub_wechat("v3", :get, "/v3/refund/domestic/refunds/#{final.fetch('out_refund_no')}") do
+      v3_refund_result(order, final, "SUCCESS", 765)
+    end
+    post sync_refund_admins_reservation_path(order.order_no, 2)
+    assert_response :see_other
+    send_v3_refund(order, final, 765)
+    assert_equal 2, Notification.where(event: "refund_succeeded").count
+    success = Notification.where(event: "refund_succeeded").order(:id).last
+    Notifications::Delivery.run(success.id)
+    assert_equal "pending", success.reload.status
+    assert_equal ["退差价 实退 2.34元", "预约已取消，退款处理中", "退号 实退 7.65元"], delivered_notices
   end
 
   test "a close origin survives reconciliation and late payment wins exactly once" do
