@@ -130,7 +130,13 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     sign_in Admin.create!(username: "filter_front_desk", role: "customer_service")
     assert_equal 0, Appointment.count
 
+    get admins_reservations_path
+    assert_equal %w[预约状态 退款状态 预约时段], css_select("section[aria-label='预约筛选条件'] > .list-group nav").map { |nav| nav["aria-label"] }
+    assert_equal %w[科室 医生 来源小程序 记录范围], css_select("#reservation-extra nav").map { |nav| nav["aria-label"] }
+    assert_select "#reservation-extra.collapse:not(.show)"
+
     get admins_reservations_path, params: { department_id: @other_department.id, doctor_id: unbooked.id }
+    assert_select "#reservation-extra.show"
     assert_select 'nav[aria-label="科室"] a', text: @department.name
     assert_select 'nav[aria-label="科室"] a[aria-current=page]', text: @other_department.name
     assert_select 'nav[aria-label="科室"] a', text: "演示病种", count: 0
@@ -168,7 +174,7 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
       assert_response :created
     end
     number = response.parsed_body.fetch("order_no")
-    assert_match(/\A[0-9]{20}\z/, number)
+    assert_match(/\A261201[0-9]{6}\z/, number)
     record = Appointment.find_by!(order_no: number)
     assert_equal [ @owner.id, patient.id, @doctor.id, @department.id ], record.attributes.values_at("user_id", "patient_id", "doctor_id", "department_id")
     assert_equal [ "confirmed", "paid", 0, 0, "none", nil ], record.attributes.values_at("status", "payment_status", "fee_cents", "paid_amount_cents", "payment_channel", "transaction_no")

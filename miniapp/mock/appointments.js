@@ -48,7 +48,7 @@ export function removePatient(owner, id) {
 export function newAppointmentNo() {
   const rows = readLedger().appointments
   const beijing = new Date(Date.now() + 8 * 3600000)
-  const prefix = beijing.toISOString().slice(0, 19).replace(/\D/g, '')
+  const prefix = beijing.toISOString().slice(2, 10).replace(/\D/g, '')
   let number
   do {
     number = prefix + String(Math.floor(Math.random() * 1000000)).padStart(6, '0')

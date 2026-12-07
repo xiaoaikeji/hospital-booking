@@ -16,7 +16,7 @@ module Api
         records = @user.appointments.current.newest_first
         if params.key?(:before)
           # A removed row can still mark where its owner stopped reading.
-          boundary = @user.appointments.select(:created_at, :id).find_by!(order_no: params.expect(:before))
+          boundary = @user.appointments.select(:created_at, :id).with_order_no(params.expect(:before)).take!
           records = records.where("(created_at, id) < (?, ?)", boundary.created_at, boundary.id)
         else
           page = params[:page].to_s
@@ -114,7 +114,7 @@ module Api
       private
 
       def load_appointment
-        @appointment = @user.appointments.current.find_by!(order_no: params[:order_no])
+        @appointment = @user.appointments.current.with_order_no(params[:order_no]).take!
       end
 
       def payment_service = Appointments::Payment.new(@appointment, source: "user", actor: @user, request: request)
@@ -135,7 +135,9 @@ module Api
 
       def detail(record)
         settings = AppointmentSettings.new
-        summary(record).merge(record.slice(*DETAIL_FIELDS), patient_sex: record.patient_sex,
+        fields = record.slice(*DETAIL_FIELDS)
+        fields[:legacy_order_no] = record.legacy_order_no if params[:order_no].present? && params[:order_no] == record.legacy_order_no
+        summary(record).merge(fields, patient_sex: record.patient_sex,
           server_time: (Time.current.to_r * 1000).to_i, paid: record.paid_in_yuan,
           return_hint: settings.return_hint, can_return: settings.enabled?("patient_returns_enabled") && record.patient_can_return?, can_cancel: record.pending_payment? && !record.payment_closing?,
           original_payment_app: original_payer?(record), refunds: record.refund_items.map { |item| refund_summary(item) })

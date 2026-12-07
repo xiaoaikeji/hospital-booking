@@ -33,6 +33,10 @@ class Payments
   PROVIDER_NUMBER = /\A[0-9]{1,64}\z/
   PREPAY_MARGIN = 5.minutes
 
+  def self.generate_number
+    Time.current.in_time_zone("Asia/Shanghai").strftime("%Y%m%d%H%M%S") + format("%06d", SecureRandom.random_number(1_000_000))
+  end
+
   def initialize(receiver: Rails.application.config.x.payments.receiver, http: HttpConnection)
     @receiver, @http = receiver, http
   end

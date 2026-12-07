@@ -84,7 +84,7 @@ module Admins
 
     def show
       Appointment.transaction(isolation: :repeatable_read) do
-        @reservation = Appointment.readable_by_admin(current_admin).find_by!(order_no: params[:order_no])
+        @reservation = Appointment.readable_by_admin(current_admin).with_order_no(params[:order_no]).take!
         events = Log.where(target_type: "Appointment", target_id: @reservation.id, category: "booking",
           status: %w[started success], action: Admins::RecordHistoryHelper::APPOINTMENT_EVENTS.keys).order(created_at: :desc, id: :desc)
         @events_pagy, page = pagy(:offset, events, limit: 20, page_key: "events_page")
@@ -173,7 +173,7 @@ module Admins
     end
 
     def load_reservation
-      @reservation = Appointment.current.find_by!(order_no: params[:order_no])
+      @reservation = Appointment.current.with_order_no(params[:order_no]).take!
     end
 
     def request_refund(kind)
@@ -327,7 +327,7 @@ module Admins
       if (query = @filters[:q])
         term = ActiveRecord::Relation::QueryAttribute.new("q", "%#{Appointment.sanitize_sql_like(query)}%", ActiveRecord::Type::String.new)
         bind = Arel::Nodes::BindParam.new(term)
-        predicates = %i[order_no patient_name patient_mobile].map { |field| Appointment.arel_table[field].matches(bind) }
+        predicates = %i[order_no legacy_order_no patient_name patient_mobile].map { |field| Appointment.arel_table[field].matches(bind) }
         if (dates = @date_ranges[:date_range]) && query.match?(/\A[1-9]\d{0,8}\z/)
           predicates << Appointment.arel_table[:daily_number].eq(query.to_i) if dates.begin == dates.end
         end

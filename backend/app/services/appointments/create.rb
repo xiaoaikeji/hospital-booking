@@ -82,7 +82,7 @@ module Appointments
         reject!(:same_name) if same_name
 
         fee = (doctor.fee * 100).to_i
-        payment = Payments.new.prepare(app: @app, identity: @identity, payment_no: Appointment.generate_order_no, amount_cents: fee) if fee.positive?
+        payment = Payments.new.prepare(app: @app, identity: @identity, payment_no: Payments.generate_number, amount_cents: fee) if fee.positive?
         # Reserving the payment profile can wait on a configuration write.
         if payment
           result = calendar.check_selection(doctor.id, @date, **@selection)

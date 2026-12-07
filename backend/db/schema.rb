@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_093000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -133,12 +133,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_000000) do
     t.string "transaction_no", limit: 100
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.string "legacy_order_no", limit: 20
     t.index ["appointment_date", "daily_number"], name: "index_appointments_on_appointment_date_and_daily_number", unique: true, where: "(daily_number IS NOT NULL)"
     t.index ["appointment_date"], name: "index_appointments_on_appointment_date"
     t.index ["booked_department_id"], name: "index_appointments_on_booked_department_id"
     t.index ["completed_by_admin_id"], name: "index_appointments_on_completed_by_admin_id"
     t.index ["department_id"], name: "index_appointments_on_department_id"
     t.index ["doctor_id", "appointment_date"], name: "index_appointments_on_doctor_id_and_appointment_date"
+    t.index ["legacy_order_no"], name: "index_appointments_on_legacy_order_no", unique: true, where: "(legacy_order_no IS NOT NULL)"
     t.index ["order_no"], name: "index_appointments_on_order_no", unique: true
     t.index ["paid_at", "id"], name: "index_appointments_on_wechat_receipts", order: { paid_at: "DESC NULLS LAST", id: :desc }, where: "(((payment_channel)::text = 'wechat_jsapi'::text) AND ((payment_status)::text = 'paid'::text))"
     t.index ["patient_id"], name: "index_appointments_on_patient_id"

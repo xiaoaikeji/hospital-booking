@@ -26,10 +26,10 @@ module Admins
             END AS recorded_at
           SQL
         rows = rows.where("item->>'status' = ?", @filters[:status]) if @filters[:status]
-        search_columns = ["order_no", "payment_no", "item->>'refund_no'"]
+        search_columns = ["order_no", "legacy_order_no", "payment_no", "item->>'refund_no'"]
       else
         rows = rows.select(:id, :order_no, :payment_no, :transaction_no, :payable_amount_cents, :paid_amount_cents, "paid_at AS recorded_at")
-        search_columns = %w[order_no payment_no transaction_no]
+        search_columns = %w[order_no legacy_order_no payment_no transaction_no]
       end
       if @filters[:q]
         term = "%#{Appointment.sanitize_sql_like(@filters[:q].strip)}%"

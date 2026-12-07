@@ -243,7 +243,7 @@ module Appointments
 
     def reserve_refund_no!
       5.times do
-        number = Appointment.generate_order_no
+        number = Payments.generate_number
         lock_name = Appointment.connection.quote("appointment-refund:#{number}")
         Appointment.connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(#{lock_name}, 0))")
         return number unless Appointment.exists?([ "refund_data @> ?::jsonb", { items: [ { refund_no: number } ] }.to_json ])

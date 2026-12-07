@@ -92,7 +92,7 @@ module Admins
         created = (@preview_date - index - 1).in_time_zone.change(hour: 9, min: 15)
         name = index == 1 ? "李先生的周末门店体验预约账号" : record[:name]
         next if @toolbar_status && @toolbar_status != record[:status_key]
-        number = "#{created.strftime('%Y%m%d%H%M%S')}#{format('%06d', record[:id])}"
+        number = "#{created.strftime('%y%m%d')}#{format('%06d', record[:id])}"
         next unless [ number, name, record[:mobile] ].any? { |value| value.include?(@toolbar_query) }
 
         dates = { date_range: appointment.to_date.iso8601, created_date_range: created.to_date.iso8601 }

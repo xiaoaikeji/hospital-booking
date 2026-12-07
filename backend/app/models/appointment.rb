@@ -26,6 +26,7 @@ class Appointment < ApplicationRecord
   belongs_to :completed_by_admin, class_name: "Admin", optional: true
   self.filter_attributes += %i[payment_data refund_data]
 
+  scope :with_order_no, ->(number) { where("order_no = :number OR legacy_order_no = :number", number: number) }
   scope :current, -> { where(deleted_at: nil) }
   ROSTER_LABELS = { "waiting" => "待接诊", "effective" => "全部有效" }.freeze
   scope :effective_bookings, -> { where(payment_status: "paid", status: %w[confirmed cancel_requested completed]) }
@@ -169,7 +170,7 @@ class Appointment < ApplicationRecord
   end
 
   def self.generate_order_no
-    Time.current.in_time_zone("Asia/Shanghai").strftime("%Y%m%d%H%M%S") + format("%06d", SecureRandom.random_number(1_000_000))
+    Time.current.in_time_zone("Asia/Shanghai").strftime("%y%m%d") + format("%06d", SecureRandom.random_number(1_000_000))
   end
 
   def self.cents_in_yuan(cents)

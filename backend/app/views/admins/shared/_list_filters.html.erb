@@ -1,4 +1,5 @@
-<% visible, extra = rows.first(5), rows.drop(5) %>
+<% visible_count = local_assigns.fetch(:visible_count, 5) %>
+<% visible, extra = rows.first(visible_count), rows.drop(visible_count) %>
 <% expanded = extra.any? { |row| row[:selected].present? } %>
 <% toggle_in_header = local_assigns[:toggle_in_header] %>
 <% if extra.any? %>

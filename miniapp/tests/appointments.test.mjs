@@ -52,7 +52,7 @@ test('retrying a successful submission keeps one appointment, one saved patient 
   const seats = () => getAvailableSlots(day, 1).find(item => item.label === draft.slot).remaining
   const before = seats()
   const number = newAppointmentNo()
-  assert.match(number, /^\d{20}$/)
+  assert.match(number, /^\d{12}$/)
   createAppointment('A', number, draft)
   createAppointment('A', number, draft)
   assert.equal(listAppointments('A').length, 1)

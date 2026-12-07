@@ -1,4 +1,4 @@
-<div class="card-header flex-shrink-0">
+<div class="card-header flex-shrink-0 selection-toolbar">
   <%= form_with url: admins_doctors_path, method: :get, class: "list-search",
     html: { role: "search", aria: { label: "搜索医生" } } do |form| %>
     <% @filters.except(:q).each do |key, value| %>
@@ -10,6 +10,9 @@
     <%= form.button type: "submit", class: "btn flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>
     <% if @filters.any? %>
       <%= link_to admins_doctors_path, class: "btn flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
+    <% end %>
+    <% if selectable && @entries.any? %>
+      <span class="on-checked align-self-center text-nowrap"><%= render "admins/shared/export_selection_count", unit: "位医生" %></span>
     <% end %>
   <% end %>
 </div>

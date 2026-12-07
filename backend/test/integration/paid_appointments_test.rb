@@ -731,13 +731,18 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal 1, requests.size
   end
 
-  test "a fully refunded receipt retains just one financial refund when the patient returns the booking" do
+  test "a fully refunded legacy booking retains just one financial refund when the patient returns it" do
     order = book!
+    legacy_number = "20261127092500000001"
+    order.update!(legacy_order_no: legacy_number)
+    get api_mini_program_appointment_path(@mini_program.appid, legacy_number), headers: @headers
+    assert_response :ok
+    assert_equal [order.order_no, legacy_number], response.parsed_body.values_at("order_no", "legacy_order_no")
     settle_payment(order)
     sign_in @operator
     requests = stub_v3_refunds(order)
     context = { ledger: "payments", filters: { q: order.order_no, page: "1" } }
-    post refund_difference_admins_reservation_path(order.order_no, context), params: { refund: refund_form(order, reason: "虚构调价", amount: "20") }
+    post refund_difference_admins_reservation_path(legacy_number, context), params: { refund: refund_form(order, reason: "虚构调价", amount: "20") }
     assert_redirected_to admins_reservation_path(order.order_no, context)
     send_v3_refund(order, requests.sole, 2000)
     request_return(order)
@@ -750,7 +755,9 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", admins_reservation_path(order.order_no, anchor: "refund-2"), text: "查看退号记录"
     assert_select "dt", text: "退款单号", count: 0
     refund_no = order.refund_items.first.fetch("refund_no")
-    [order.order_no, order.payment_no, refund_no].each do |number|
+    assert_match(/\A\d{20}\z/, order.payment_no)
+    assert_match(/\A\d{20}\z/, refund_no)
+    [legacy_number, order.order_no, order.payment_no, refund_no].each do |number|
       get admins_refund_records_path(q: number)
       assert_select "tbody tr", count: 1
       assert_select "tbody td:nth-child(3)", text: refund_no
@@ -845,7 +852,7 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     end
     times = %w[2026-11-26T16:15:00Z 2026-11-26T16:15:00+00:00 2026-11-27T00:15:00+08:00 2026-02-30T00:00:00Z invalid]
     items = times.map.with_index do |time, index|
-      { id: index + 1, refund_no: Appointment.generate_order_no, kind: "admin_refund", status: "rejected",
+      { id: index + 1, refund_no: Payments.generate_number, kind: "admin_refund", status: "rejected",
         amount_cents: 100, created_at: time, refunded_at: time }
     end
     order.update!(refund_data: { items: [nil, "invalid", {}, *items] })
@@ -897,8 +904,8 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     20.times do |index|
       other = order.dup
       other.daily_number = order.daily_number + index + 1
-      other.update!(order_no: Appointment.generate_order_no, payment_no: Appointment.generate_order_no,
-        transaction_no: Appointment.generate_order_no, idempotency_key: SecureRandom.uuid)
+      other.update!(order_no: Appointment.generate_order_no, payment_no: Payments.generate_number,
+        transaction_no: Payments.generate_number, idempotency_key: SecureRandom.uuid)
       request_return(other)
     end
     request_return(order)
@@ -918,7 +925,7 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
     order = book!
     settle_payment(order)
     items = 22.times.map do |index|
-      { id: index + 1, refund_no: Appointment.generate_order_no, kind: "admin_refund", status: "rejected", amount_cents: 10,
+      { id: index + 1, refund_no: Payments.generate_number, kind: "admin_refund", status: "rejected", amount_cents: 10,
         created_at: (Time.current + index.seconds).iso8601 }
     end
     items.first.delete(:created_at)
@@ -1155,11 +1162,11 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
 
   test "expanded confirmation drops a blank final chunk for free and signed paid bookings" do
     start_hospital_notices
-    prefix = "医🙂" + "文" * 673 + "ab"
-    assert_equal 2048, prefix.bytesize + 20
+    prefix = "医🙂" + "文" * 676 + "a"
     configure_notice("appointment_confirmed", "#{prefix}{order_no}\n")
     @doctor.update!(fee: 0)
     free = book!
+    assert_equal 2048, (prefix + free.order_no).bytesize
     assert_equal "待就诊", free.reload.status_label
     assert_equal ["#{prefix}#{free.order_no}"], delivered_notices
     automatic_review
@@ -1328,7 +1335,7 @@ class PaidAppointmentsTest < ActionDispatch::IntegrationTest
   test "disabling between parts preserves the receipt and skips only later parts of that event" do
     start_hospital_notices
     @doctor.update!(fee: 0)
-    configure_notice("appointment_confirmed", "中" * 674 + "{order_no}{order_no}")
+    configure_notice("appointment_confirmed", "中" * 675 + "{order_no}{order_no}")
     configure_notice("appointment_returned", "原退号文案")
     order = book!
     automatic_review

@@ -33,14 +33,13 @@
 <section class="<%= class_names("card directory-list-card", "doctor-list-card" => doctor, "flex-fill" => @entries.empty?) %>" aria-label="<%= entry_label %>列表"
          <%= tag.attributes(data: { bs_toggle: "select-all", export_selection: export_form_id }) if selectable %>>
   <%= render "admins/shared/filter_reset", url: directory_path if !doctor && @filters.any? %>
-  <%= render "admins/doctors/search" if doctor %>
+  <%= render "admins/doctors/search", selectable: selectable if doctor %>
   <% if @entries.empty? %>
     <%= render "admins/shared/list_empty", icon: entry_icon, title: (@filters.any? ? "没有符合条件的#{entry_label}" : "暂无#{entry_label}") %>
   <% else %>
     <% if doctor %>
       <div class="directory-fee-compact px-2"><%= render "admins/doctors/fee_sort", compact: true %></div>
     <% end %>
-    <%= render "admins/shared/export_selection_count", unit: "位医生" if selectable %>
     <table class="<%= class_names('table table-fixed table-vcenter card-table table-hover admin-list-table mb-0', 'table-selectable' => selectable) %>">
       <thead>
         <tr>

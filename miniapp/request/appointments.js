@@ -8,7 +8,7 @@ export function newBookingKey() {
 
 export async function submitAppointment(appointment) {
   const result = await requestForUser('appointments', { method: 'POST', data: { appointment } })
-  if (!validNumber(result?.order_no) || !['created', 'replayed', 'already_booked'].includes(result.outcome)) {
+  if (!validAppointmentNumber(result?.order_no) || !['created', 'replayed', 'already_booked'].includes(result.outcome)) {
     throw new Error('暂未收到预约结果，请重新确认')
   }
   return result
@@ -31,7 +31,7 @@ export async function loadAppointments(orderNo) {
 
 export async function startAppointmentPayment(orderNo) {
   const result = await requestForUser(appointmentAction(orderNo, 'payment'), { method: 'POST' })
-  if (!validNumber(result?.payment_no) || !result?.payment_params?.paySign) {
+  if (typeof result?.payment_no !== 'string' || !/^[0-9]{20}$/.test(result.payment_no) || !result?.payment_params?.paySign) {
     throw new Error('暂时无法调起支付，请重试')
   }
   return result
@@ -55,12 +55,12 @@ async function updateAppointment(orderNo, action, data) {
 }
 
 function appointmentAction(orderNo, action) {
-  if (!validNumber(orderNo)) throw new Error('暂无该预约记录')
+  if (!validAppointmentNumber(orderNo)) throw new Error('暂无该预约记录')
   return 'appointments/' + orderNo + '/' + action
 }
 
 function appointmentRecord(record, orderNo) {
-  if (!validNumber(record?.order_no) || (orderNo && orderNo !== record.order_no) || typeof record.status_label !== 'string') {
+  if (!validAppointmentNumber(record?.order_no) || (orderNo && orderNo !== record.order_no && orderNo !== record.legacy_order_no) || typeof record.status_label !== 'string') {
     throw new Error('暂时无法读取预约记录')
   }
   return {
@@ -95,6 +95,6 @@ function appointmentRecord(record, orderNo) {
   }
 }
 
-function validNumber(value) {
-  return typeof value === 'string' && /^[0-9]{20}$/.test(value)
+function validAppointmentNumber(value) {
+  return typeof value === 'string' && /^[0-9]{12}(?:[0-9]{8})?$/.test(value)
 }

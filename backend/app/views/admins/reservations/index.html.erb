@@ -9,17 +9,17 @@
 <% refund_options = Appointment::REFUND_LABELS.except("none").merge("requested" => "待审核") %>
 <% refund_options["patient_cancel"] = "退号待审" if current_admin.maintain_booking_directory? %>
 <% rows = [
-  { label: "科室", key: :department_id, options: @department_options },
-  { label: "医生", key: :doctor_id, options: @doctor_options },
   { label: "预约状态", key: :status, options: Appointment::STATUS_LABELS.merge(Appointment::ROSTER_LABELS) },
   { label: "退款状态", key: :refund_status, options: refund_options },
   { label: "预约时段", key: :booking_time, options: ReservationTimeFilter::SHIFTS, option_hints: @shift_hints,
     after_options: (render("time_windows", windows: @time_windows, selected: @filters[:booking_time], filter_url: filter_url) if @time_windows.any?) },
+  { label: "科室", key: :department_id, options: @department_options },
+  { label: "医生", key: :doctor_id, options: @doctor_options },
   { label: "来源小程序", key: :source_appid, options: @source_options },
   { label: "记录范围", key: :visibility, include_all: false, options: { nil => "当前名单", "removed" => "已移除" } }
 ].map { |row| row.merge(selected: @filters[row[:key]], text_color_class: "text-body") } %>
 <%= render layout: "admins/shared/list_filters", locals: {
-  rows: rows, filter_url: filter_url, label: "预约筛选条件", id: "reservation-extra", toggle_in_header: true
+  rows: rows, visible_count: 3, filter_url: filter_url, label: "预约筛选条件", id: "reservation-extra", toggle_in_header: true
 } do |filter_toggle| %>
   <%= render layout: "admins/shared/list_page_header", locals: { title: "预约列表", icon: :calendar } do %>
     <%= filter_toggle %>
@@ -63,7 +63,13 @@
   <% elsif empty %>
     <%= render "admins/shared/list_empty", icon: :calendar, title: "暂无预约" %>
   <% else %>
-    <%= render "admins/shared/export_selection_count", unit: "笔预约" if exportable %>
+    <% if exportable %>
+      <div class="selection-toolbar">
+        <div class="on-checked border-bottom py-2 px-3">
+          <%= render "admins/shared/export_selection_count", unit: "笔预约" %>
+        </div>
+      </div>
+    <% end %>
     <%= render "appointments_table", reservations: @reservations, list_context: @list_context,
           export_form_id: (export_form_id if exportable) %>
     <%= render "admins/shared/pagination", pagy: @pagy, url: ->(page) { filter_url.call(page: page) } %>

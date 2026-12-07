@@ -37,7 +37,7 @@ test('load more sends the last displayed order to the patient records API', asyn
     .replace(/^import .*$/gm, '').replace(/^export /gm, '')
   const api = source('../request/appointments.js')
   const list = source('../pages/ucenter/appointment-records.js')
-  const boundary = '20300506000000000002'
+  const boundary = '300506000002'
   const oldest = '20300506000000000001'
   const requests = []
   const records = runInNewContext(api + '\n' + list + '\nuseAppointmentRecords()', {
