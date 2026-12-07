@@ -7,12 +7,10 @@
           <input class="form-control" id="config-demo-lead-time" type="number" min="0" step="1" placeholder="默认：0">
         </div>
         <div class="col-lg-6">
-          <div class="d-flex align-items-center gap-1 mb-2">
-            <label class="form-label mb-0" for="config-demo-qrcode">二维码图片</label>
-            <%# Tabler initializes data-bs-toggle="tooltip" in its official script; no project JS. %>
-            <%= render "admins/shared/field_help", text: "支持 JPG、PNG、WEBP，最大 2MB。", label: "查看二维码图片要求" %>
-          </div>
-          <input class="form-control" id="config-demo-qrcode" type="file" accept="image/jpeg,image/png,image/webp">
+          <%= fields_for :config_demo_qrcode, Link.new do |field| %>
+            <%= render "admins/shared/avatar_upload", form: field, image: nil, label: "二维码图片",
+              limit: 2, stacked: true, shape: :square, padded: true %>
+          <% end %>
         </div>
       </div>
     </div>

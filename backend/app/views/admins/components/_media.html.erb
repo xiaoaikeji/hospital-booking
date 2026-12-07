@@ -1,3 +1,7 @@
+<% unless content_for?(:component_gallery_script) %>
+  <% content_for :component_gallery_script, "true" %>
+  <% content_for :head do %><%= javascript_include_tag "admins/component_gallery", defer: true %><% end %>
+<% end %>
 <div class="row row-deck row-cards">
   <div class="col-xl-4">
     <section class="card" aria-labelledby="media-cover-title">
@@ -5,7 +9,7 @@
       <div class="card-body">
         <%= fields_for :component_cover, Link.new do |field| %>
           <%= render "admins/shared/single_image_field", form: field, image: @images.first, label: "封面图片",
-            limit: 2, modal_id: "image-room", variant: :tile %>
+            limit: 2, modal_id: "image-room", variant: :tile, fit: "object-contain", compact_picker: true %>
         <% end %>
       </div>
     </section>
@@ -20,9 +24,26 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2"><span class="small"><%= image[:title] %></span><button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#component-image-delete" aria-label="删除<%= image[:title] %>">删除</button></div>
           </div><% end %>
         </div>
-        <label class="form-label" for="component-gallery">添加图片</label>
-        <input type="file" class="form-control" id="component-gallery" accept="image/jpeg,image/png,image/webp" multiple>
-        <button type="button" class="btn btn-primary mt-3" data-bs-toggle="modal" data-bs-target="#component-notice"><%= render "layouts/admins/icon", name: :plus %>添加图片</button>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <div class="d-flex align-items-center gap-1">
+            <label class="form-label mb-0" for="component-gallery" id="component-gallery-label">批量上传</label>
+            <%= render "admins/shared/field_help", label: "查看批量上传要求", text: "支持 JPG、PNG 和 WebP，单张最多 2 MB，每次最多 5 张。" %>
+          </div>
+          <button type="button" class="btn btn-sm d-none" data-gallery-clear>清空列表</button>
+        </div>
+        <div class="dropzone" data-bs-toggle="dropzone" data-component-gallery-dropzone
+             data-bs-max-size="<%= 2.megabytes %>" data-bs-max-files="5"
+             data-bs-text-invalid-type="请选择 JPG、PNG 或 WebP 图片"
+             data-bs-text-too-large="单张图片不能超过 {size}"
+             data-bs-text-too-many="最多选择 {count} 张图片"
+             data-bs-text-remove="移除文件">
+          <label class="dropzone-area p-3">
+            <input type="file" class="dropzone-input" id="component-gallery" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple aria-labelledby="component-gallery-label component-gallery-action">
+            <%= render "layouts/admins/icon", name: :cloud_upload, icon_class: "icon-md" %>
+            <span id="component-gallery-action" class="dropzone-title">拖入图片或点击选择</span>
+            <span class="dropzone-hint">支持同时选择或拖入多张图片</span>
+          </label>
+        </div>
       </div>
     </section>
   </div>

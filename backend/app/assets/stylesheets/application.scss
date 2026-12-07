@@ -24,3 +24,15 @@
     inset: calc(-.125rem - var(--tblr-btn-border-width));
   }
 }
+
+.official-menu-media-preview {
+  max-width: 15rem;
+  max-height: 10rem;
+  object-fit: contain;
+}
+
+.reply-cover-thumb {
+  width: 5rem;
+  height: 4rem;
+  flex: 0 0 auto;
+}

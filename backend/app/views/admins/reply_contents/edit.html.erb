@@ -40,6 +40,9 @@
   <template data-reply-cover-help>
     <%= render "admins/shared/field_help", label: "查看卡片封面要求", text: "JPG 或 PNG，大小不超过 #{cover[:limit] / 1.megabyte} MB。" %>
   </template>
+  <template data-reply-upload-icon>
+    <%= render "layouts/admins/icon", name: :cloud_upload %>
+  </template>
   <template data-reply-card-template>
     <div class="mb-3">
       <label class="form-label required">目标小程序</label>

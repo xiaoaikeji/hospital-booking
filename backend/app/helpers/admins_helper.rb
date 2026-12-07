@@ -111,7 +111,7 @@ module AdminsHelper
   def admin_thumbnail_image_class(variant, size, fit)
     case variant
     when :banner then "home-banner-preview img-fluid d-block rounded"
-    when :tile then class_names("w-100 h-100 rounded border", fit)
+    when :tile then class_names("w-100 h-100 rounded border", ("bg-body-tertiary" if fit == "object-contain"), fit)
     else class_names("avatar rounded", size, fit)
     end
   end

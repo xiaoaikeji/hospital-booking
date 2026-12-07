@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.querySelector("[data-reply-editor]");
-  if (!root) return;
+  if (!root || root.dataset.initialized) return;
+  root.dataset.initialized = "true";
   const reply = JSON.parse(root.dataset.reply), input = JSON.parse(root.dataset.input);
   const items = root.querySelector("[data-reply-items]"), preview = root.querySelector("[data-reply-preview]");
   const error = root.querySelector("[data-reply-error]");
@@ -66,8 +67,11 @@ document.addEventListener("DOMContentLoaded", () => {
   function setFieldError(control, message) {
     const id = control.id + "-error";
     let feedback = document.getElementById(id);
+    const coverControls = control.closest("[data-reply-cover-controls]");
+    const coverTrigger = coverControls?.querySelector("[data-reply-cover-trigger]");
     const decorated = control.tomselect?.wrapper || control;
-    decorated.classList.toggle("is-invalid", Boolean(message));
+    if (coverTrigger) coverTrigger.classList.toggle("border-danger", Boolean(message));
+    else decorated.classList.toggle("is-invalid", Boolean(message));
     for (const element of new Set([control, focusNode(control)])) {
       if (message) {
         element.setAttribute("aria-invalid", "true");
@@ -84,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!feedback) {
       feedback = node("div", "invalid-feedback d-block");
       feedback.id = id;
-      (decorated.closest(".input-group") || decorated).after(feedback);
+      (coverControls || decorated.closest(".input-group") || decorated).after(feedback);
     }
     feedback.textContent = message;
   }
@@ -121,6 +125,14 @@ document.addEventListener("DOMContentLoaded", () => {
       box.querySelectorAll("[data-content]").forEach(control => { m.content[control.dataset.content] = control.value; });
     });
   }
+  function coverImageUrl(m) {
+    if (m.previewUrl) return m.previewUrl;
+    if (!m.content?.thumb_media_id) return "";
+    const params = new URLSearchParams({ media_id: m.content.thumb_media_id });
+    if (m.proof) params.set("proof", m.proof);
+    return root.dataset.image + "?" + params;
+  }
+
   let previewTimer, previewVersion = 0;
   function drawPreview() {
     read(); preview.replaceChildren();
@@ -145,10 +157,11 @@ document.addEventListener("DOMContentLoaded", () => {
     reply.messages.forEach(m => {
       const box = node("div", "card card-body mb-2 text-break"); box.style.whiteSpace = "pre-wrap";
       const rendered = window.NotificationVariables ? window.NotificationVariables.render(m.content.text, variables, examples) : m.content.text;
-      box.textContent = m.type === "text" ? (rendered || "当前示例无文字内容") : [m.content.title || "小程序卡片", m.content.appid, m.content.pagepath, (m.content.thumb_media_id || m.previewUrl) ? "封面已选择" : "请选择封面"].filter(Boolean).join("\n");
-      if (m.type === "miniprogrampage" && (m.content.thumb_media_id || m.previewUrl)) {
+      const coverUrl = coverImageUrl(m);
+      box.textContent = m.type === "text" ? (rendered || "当前示例无文字内容") : [m.content.title || "小程序卡片", m.content.appid, m.content.pagepath, coverUrl ? "封面已选择" : "请选择封面"].filter(Boolean).join("\n");
+      if (m.type === "miniprogrampage" && coverUrl) {
         const img = document.createElement("img"); img.className = "rounded mt-2 img-fluid"; img.alt = "小程序卡片封面";
-        img.src = m.previewUrl || root.dataset.image + "?" + new URLSearchParams({ media_id: m.content.thumb_media_id, proof: m.proof || "" });
+        img.src = coverUrl;
         img.onerror = () => { img.hidden = true; }; box.append(img);
       }
       preview.append(box);
@@ -217,22 +230,66 @@ document.addEventListener("DOMContentLoaded", () => {
         const label = node("label", "form-label required mb-0", "卡片封面（上传到当前公众号）");
         const coverHeader = node("div", "d-flex flex-wrap align-items-center gap-1 mb-2");
         coverHeader.append(label, root.querySelector("[data-reply-cover-help]").content.cloneNode(true));
-        const file = node("input", "form-control");
+        const coverControls = node("div", "d-flex flex-wrap align-items-center gap-3");
+        coverControls.dataset.replyCoverControls = "true";
+        const thumbBox = node("div", "reply-cover-thumb rounded border bg-body-tertiary overflow-hidden");
+        const thumbImg = document.createElement("img");
+        thumbImg.className = "d-block w-100 h-100 object-contain";
+        thumbImg.alt = "当前卡片封面";
+        thumbImg.onerror = () => { thumbBox.hidden = true; };
+        thumbBox.append(thumbImg);
+        const file = node("input", "btn-check");
         file.type = "file";
         file.accept = root.dataset.coverTypes;
         file.id = "cover-" + newId();
-        file.required = !(m.content.thumb_media_id || m.previewUrl);
         file.dataset.replyField = "thumb_media_id";
         file.dataset.requiredMessage = "请上传卡片封面";
         label.htmlFor = file.id;
+        const trigger = node("label", "btn text-nowrap");
+        trigger.htmlFor = file.id;
+        trigger.dataset.replyCoverTrigger = "true";
+        const iconSpan = node("span");
+        const uploadIconTemplate = root.querySelector("[data-reply-upload-icon]");
+        if (uploadIconTemplate) iconSpan.append(uploadIconTemplate.content.cloneNode(true));
+        const spinnerSpan = node("span", "spinner-border spinner-border-sm me-2 d-none");
+        spinnerSpan.setAttribute("role", "status");
+        spinnerSpan.setAttribute("aria-hidden", "true");
+        const textSpan = node("span");
+        const statusBadge = node("span", "badge bg-success-lt d-none", "已上传，待保存");
+        trigger.append(iconSpan, spinnerSpan, textSpan);
+        const actionGroup = node("div", "d-flex flex-wrap align-items-center gap-2");
+        actionGroup.append(file, trigger, statusBadge);
+        coverControls.append(thumbBox, actionGroup);
+
+        function syncCoverUi() {
+          const coverUrl = coverImageUrl(m);
+          const hasCover = Boolean(coverUrl);
+          const uploadingCover = Boolean(m._uploading);
+          file.required = !hasCover;
+          file.disabled = busy || uploadingCover;
+          thumbBox.hidden = !hasCover;
+          if (hasCover && thumbImg.getAttribute("src") !== coverUrl) thumbImg.src = coverUrl;
+          if (!hasCover) thumbImg.removeAttribute("src");
+          trigger.classList.toggle("disabled", busy || uploadingCover);
+          trigger.setAttribute("aria-disabled", String(busy || uploadingCover));
+          iconSpan.classList.toggle("d-none", uploadingCover);
+          spinnerSpan.classList.toggle("d-none", !uploadingCover);
+          textSpan.textContent = uploadingCover ? "上传中…" : (hasCover ? "更换封面" : "上传封面");
+          statusBadge.classList.toggle("d-none", uploadingCover || !m.proof);
+        }
+
+        trigger.addEventListener("click", (event) => {
+          if (busy || m._uploading) event.preventDefault();
+        });
         file.onchange = async () => {
           const selected = file.files[0];
           if (!selected || busy) return;
+          setFieldError(file, "");
           if (window.bookingDemoMessage) {
             if (selected.type.startsWith("image/")) {
               if (m.previewUrl) URL.revokeObjectURL(m.previewUrl);
               m.previewUrl = URL.createObjectURL(selected);
-              file.required = false;
+              syncCoverUi();
               drawPreview();
             }
             file.value = "";
@@ -241,7 +298,9 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
           }
           busy = true;
+          m._uploading = true;
           save.disabled = true;
+          syncCoverUi();
           try {
             const data = new FormData();
             data.append("file", selected);
@@ -250,17 +309,20 @@ document.addEventListener("DOMContentLoaded", () => {
             m.proof = result.proof;
             if (m.previewUrl) URL.revokeObjectURL(m.previewUrl);
             m.previewUrl = URL.createObjectURL(selected);
-            file.required = false;
-            drawPreview();
+            dirty = true;
           } catch (e) {
-            file.value = "";
-            setFieldError(file, e.message);
+            if (!window.handleBookingDemoResponse?.(e)) setFieldError(file, e.message);
           } finally {
+            file.value = "";
             busy = false;
+            delete m._uploading;
             save.disabled = false;
+            syncCoverUi();
+            drawPreview();
           }
         };
-        body.append(coverHeader, file);
+        syncCoverUi();
+        body.append(coverHeader, coverControls);
       }
       panel.append(body);
       box.append(header, panel);
@@ -278,7 +340,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const headers = { Accept: "application/json", "X-CSRF-Token": document.querySelector("meta[name='csrf-token']")?.content || "" };
     if (!(data instanceof FormData)) { headers["Content-Type"] = "application/json"; data = JSON.stringify(data); }
     const response = await fetch(url, { method, headers, body: data });
-    const result = await response.json();
+    const result = await response.json().catch(() => {
+      throw new Error("未收到有效响应，请刷新页面后重试");
+    });
     if (!response.ok) {
       const failure = new Error(result.error || "保存失败，请核对后重试");
       failure.code = result.code;

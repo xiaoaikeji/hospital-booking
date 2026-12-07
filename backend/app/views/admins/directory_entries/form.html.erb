@@ -17,7 +17,6 @@
           <%= render "#{controller_path}/fields", f: f %>
         </div>
         <div class="col-lg-5">
-          <% content_for :head do %><%= javascript_include_tag "admins/single_image_field", defer: true %><% end %>
           <%= render "admins/shared/avatar_upload", form: f, image: image, label: image_label, limit: upload_limit, square: true %>
           <%= render "admins/doctors/weekly_schedule" %>
           <div class="border-top mt-3 pt-3 d-flex flex-wrap align-items-start gap-3">
@@ -50,5 +49,4 @@
     <%= render "admins/shared/submit_button", label: "保存", icon: :save %>
   </div></div>
 <% end %>
-<%= render "admins/shared/image_modal", image: image, modal_id: dom_id(@entry, :image) if image && !doctor %>
 <%= render "admins/doctor_schedules/adjustment_modal", doctor: @entry, month: Date.current if doctor && @entry.persisted? %>

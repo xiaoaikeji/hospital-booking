@@ -69,8 +69,8 @@
       <div class="col-md-8 col-xl-4 order-first order-xl-last">
         <%= render "admins/shared/single_image_field", form: f, image: image, label: "医院图片",
           limit: MediaUpload::PURPOSES.fetch(:hospital_image).fetch(:limit) / 1.megabyte,
-          modal_id: "hospital-image", variant: :tile, ratio: "ratio-16x9", panel: true,
-          size_hint: "建议使用 16:9 的横图。" %>
+          modal_id: "hospital-image", variant: :tile, ratio: "ratio-16x9", fit: "object-contain",
+          panel: true, compact_picker: true, size_hint: "建议使用 16:9 的横图。" %>
       </div>
     </div>
   <% end %>

@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const editor = document.getElementById("official-menu-editor");
-  if (!editor) return;
+  if (!editor || editor.dataset.initialized) return;
+  editor.dataset.initialized = "true";
   if (navigator.clipboard?.writeText) {
     document.querySelectorAll(".code-block-copy[data-bs-toggle='clipboard']").forEach(button => {
       button.hidden = false;
@@ -34,6 +35,11 @@ document.addEventListener("DOMContentLoaded", () => {
     voice: "MP3、AMR、WAV，最多 2 MB、60 秒",
     video: "MP4，最多 10 MB"
   };
+  const mediaAccepts = {
+    image: ".jpg,.jpeg,.png,.bmp,.gif,image/jpeg,image/png,image/bmp,image/gif",
+    voice: ".mp3,.amr,.wav,audio/mpeg,audio/amr,audio/wav,audio/x-wav",
+    video: ".mp4,video/mp4"
+  };
   const images = new WeakMap();
   let top = 0,
     sub = null,
@@ -45,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let page = 1,
     articleRequest = 0;
   let fieldError;
+  let uploadError = "";
   const current = () => (sub === null ? buttons[top] : buttons[top]?.sub_button?.[sub]);
   const siblings = () => (sub === null ? buttons : buttons[top].sub_button);
   const modal = (id) => window.tabler.Modal.getOrCreateInstance(el(id));
@@ -93,10 +100,28 @@ document.addEventListener("DOMContentLoaded", () => {
     b.addEventListener("click", onClick);
     return b;
   }
+  function renderUploadError() {
+    const errorBox = el("upload-error");
+    const uploadButton = el("upload-button");
+    const uploadInput = el("upload");
+    if (!errorBox || !uploadButton || !uploadInput) return;
+    errorBox.textContent = uploadError;
+    errorBox.hidden = !uploadError;
+    uploadButton.classList.toggle("border-danger", Boolean(uploadError));
+    if (uploadError) {
+      uploadInput.setAttribute("aria-invalid", "true");
+      uploadInput.setAttribute("aria-describedby", errorBox.id);
+    } else {
+      uploadInput.removeAttribute("aria-invalid");
+      uploadInput.removeAttribute("aria-describedby");
+    }
+  }
   function changed() {
     dirty = true;
+    uploadError = "";
     feedback();
     clearFieldError();
+    renderUploadError();
   }
   function options(select, items, value) {
     select.tomselect?.destroy();
@@ -139,6 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function select(i, j) {
     top = i;
     sub = j;
+    uploadError = "";
     draw();
   }
   function draw() {
@@ -182,17 +208,50 @@ document.addEventListener("DOMContentLoaded", () => {
     el("page").value = n.pagepath || "";
     el("url").value = n.url || "";
     el("url-label").textContent = n.type === "miniprogram" ? "备用网址（选填）" : "网址";
-    setValue(el("kind"), n.kind || "image");
-    setHelp("media-hint", mediaHints[n.kind || "image"]);
-    el("media-name").textContent = n.type === "media_id" ? n.label || n.media_id || "" : "";
+    const kind = n.kind || "image";
+    setValue(el("kind"), kind);
+    setHelp("media-hint", mediaHints[kind]);
+    const uploadInput = el("upload");
+    const uploadButton = el("upload-button");
+    const hasMedia = n.type === "media_id" && Boolean(n.media_id || (kind === "image" && images.has(n)));
+    uploadInput.accept = mediaAccepts[kind] || mediaAccepts.image;
+    uploadInput.disabled = !editable || uploading;
+    uploadButton.classList.toggle("disabled", !editable || uploading);
+    uploadButton.setAttribute("aria-disabled", String(!editable || uploading));
+    uploadButton.querySelector("[data-upload-icon]").classList.toggle("d-none", uploading);
+    uploadButton.querySelector("[data-upload-spinner]").classList.toggle("d-none", !uploading);
+    uploadButton.querySelector("[data-upload-label]").textContent = uploading ? "上传中…" : (hasMedia ? "更换素材" : "上传素材");
+
+    const mediaMeta = el("media-name");
+    mediaMeta.replaceChildren();
+    if (hasMedia) {
+      if (kind === "voice" || kind === "video") {
+        const typeBadge = document.createElement("span");
+        typeBadge.className = "badge " + (kind === "voice" ? "bg-azure-lt" : "bg-purple-lt");
+        typeBadge.textContent = kind === "voice" ? "音频" : "视频";
+        mediaMeta.append(typeBadge);
+      }
+      const nameNode = document.createElement("span");
+      nameNode.textContent = n.label || n.media_id || "已选择素材";
+      mediaMeta.append(nameNode);
+      if (n.proof) {
+        const statusBadge = document.createElement("span");
+        statusBadge.className = "badge bg-success-lt";
+        statusBadge.textContent = "已上传，待发布";
+        mediaMeta.append(statusBadge);
+      }
+    }
     const source =
-      images.get(n) ||
-      (n.type === "media_id" && n.kind === "image" && n.media_id && editable
-        ? editor.dataset.image + "?media_id=" + encodeURIComponent(n.media_id)
-        : "");
+      kind === "image"
+        ? (images.get(n) ||
+            (n.type === "media_id" && n.media_id && editable
+              ? editor.dataset.image + "?media_id=" + encodeURIComponent(n.media_id)
+              : ""))
+        : "";
     el("image").hidden = !source;
     if (source && source !== el("image").getAttribute("src")) el("image").src = source;
     if (!source) el("image").removeAttribute("src");
+    renderUploadError();
     el("article-name").textContent = n.label || n.article_id || "尚未选择";
     setValue(el("key"), n.key);
     if (editable) {
@@ -240,7 +299,9 @@ document.addEventListener("DOMContentLoaded", () => {
       init.body = JSON.stringify(data);
     }
     const response = await fetch(url, init);
-    const result = await response.json();
+    const result = await response.json().catch(() => {
+      throw new Error("未收到有效响应，请刷新页面后重试");
+    });
     if (!response.ok) throw Object.assign(new Error(result.error || "操作未完成，请核对后再试"), { result });
     return result;
   }
@@ -313,6 +374,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const node = current(),
       file = el("upload").files[0];
     if (!file || !node || uploading) return;
+    uploadError = "";
+    renderUploadError();
     if (window.bookingDemoMessage) {
       if (el("kind").value === "image" && file.type.startsWith("image/")) {
         if (images.has(node)) URL.revokeObjectURL(images.get(node));
@@ -332,13 +395,16 @@ document.addEventListener("DOMContentLoaded", () => {
     draw();
     editor.inert = true;
     try {
-      Object.assign(node, await request(editor.dataset.media, data));
+      const res = await request(editor.dataset.media, data);
+      Object.assign(node, res);
       if (images.has(node)) URL.revokeObjectURL(images.get(node));
       if (kind === "image") images.set(node, URL.createObjectURL(file));
       else images.delete(node);
       changed();
     } catch (e) {
-      feedback(e.message);
+      if (!window.handleBookingDemoResponse?.(e.result)) {
+        uploadError = e.message;
+      }
     } finally {
       uploading = false;
       editor.inert = false;
@@ -476,6 +542,9 @@ document.addEventListener("DOMContentLoaded", () => {
       changed();
       draw();
     };
+    el("upload-button").addEventListener("click", (event) => {
+      if (!editable || uploading) event.preventDefault();
+    });
     el("upload").onchange = upload;
     el("articles").onclick = () => {
       modal("article-picker").show();

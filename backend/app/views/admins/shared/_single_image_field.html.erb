@@ -1,4 +1,9 @@
+<% unless content_for?(:single_image_field_script) %>
+  <% content_for :single_image_field_script, "true" %>
+  <% content_for :head do %><%= javascript_include_tag "admins/single_image_field", defer: true %><% end %>
+<% end %>
 <% record = form.object %>
+<% invalid = record.errors[:image].any? %>
 <% required = local_assigns.fetch(:required, false) %>
 <% removable = image && local_assigns.fetch(:removable, true) %>
 <% removing = removable && params.dig(form.object_name, :remove_image) == "1" %>
@@ -11,7 +16,6 @@
 <% size = local_assigns.fetch(:size, "avatar-md") %>
 <% fit = local_assigns.fetch(:fit, "object-cover") %>
 <% ratio = local_assigns.fetch(:ratio, "ratio-4x3") %>
-<% content_for :head do %><%= javascript_include_tag "admins/single_image_field", defer: true %><% end %>
 <% field_label = capture do %>
   <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
     <%= form.label :image, label, class: class_names("form-label mb-0", required: required) %>
@@ -19,10 +23,9 @@
       text: "支持 JPG、PNG 和 WebP，单张最多 #{limit} MB。#{local_assigns[:size_hint]}" %>
   </div>
 <% end %>
-<div class="<%= "d-flex flex-column h-100" if panel && image %>" data-single-image-field>
+<div data-single-image-field>
   <%= field_label %>
-  <div class="<%= class_names("row g-3 align-items-center" => inline,
-    "form-fieldset mb-0 d-flex flex-column flex-fill justify-content-between" => panel) %>">
+  <div class="<%= class_names("row g-3 align-items-center" => inline, "form-fieldset mb-0" => panel) %>">
     <% preview_class = inline ? (tile ? "col-12 col-lg-4" : "col-auto") : "mb-3" %>
     <div class="<%= class_names(preview_class, "d-none" => !image, "opacity-50" => removing) %>" data-image-preview>
       <div class="<%= class_names("d-flex", "justify-content-center" => stacked_avatar) %>">
@@ -38,25 +41,28 @@
       </div>
     </div>
     <div class="<%= "col" if inline %>">
-      <div class="<%= class_names("d-flex align-items-start gap-2", "flex-wrap" => inline) %>">
+      <div class="<%= class_names("d-flex align-items-start gap-2", "flex-wrap" => inline || compact_picker) %>">
         <div class="<%= (inline ? "flex-fill" : "w-0 flex-grow-1") unless compact_picker %>">
           <%= form.file_field :image, accept: "image/jpeg,image/png,image/webp", required: required,
             class: admin_field_class(record, :image, compact_picker ? "btn-check" : "form-control"),
-            aria: { describedby: ("image-error" if record.errors[:image].any?) } %>
+            aria: { invalid: (true if invalid), describedby: ("image-error" if invalid) } %>
           <% if compact_picker %>
-            <%= form.label :image, (image ? "更换图片" : "选择图片"), class: "btn" %>
+            <%= form.label :image, class: class_names("btn text-nowrap", "border-danger" => invalid), data: { image_trigger: true } do %>
+              <span data-image-picker-label data-choose-label="选择图片" data-replace-label="更换图片"><%= (image && !removing) ? "更换图片" : "选择图片" %></span>
+            <% end %>
           <% end %>
-          <%= admin_field_errors(record, :image) %>
+          <%= admin_field_errors(record, :image) unless compact_picker %>
         </div>
         <% if removable %>
           <%= form.hidden_field :remove_image, value: removing ? "1" : "0", data: { image_remove_value: true } %>
         <% end %>
-        <button type="button" class="<%= class_names("btn text-nowrap", "btn-outline-danger" => !removing && !compact_picker, "d-none" => !removable) %>" data-image-remove <%= tag.attributes(data: { image_clear_label: (image ? "撤销更换" : "清除选择") }) if compact_picker %>>
+        <button type="button" class="<%= class_names("btn text-nowrap", "btn-outline-danger" => !removing, "d-none" => !removable) %>" data-image-remove <%= tag.attributes(data: { image_clear_label: (image ? "撤销更换" : "清除选择") }) if compact_picker && !removable %>>
           <span class="<%= "d-none" if removing %>" data-image-trash><%= render "layouts/admins/icon", name: :trash %></span>
           <span class="<%= "d-none" unless removing %>" data-image-undo><%= render "layouts/admins/icon", name: :rotate %></span>
           <span data-image-action-label><%= removing ? "撤销移除" : "移除" %></span>
         </button>
       </div>
+      <%= admin_field_errors(record, :image) if compact_picker %>
     </div>
   </div>
 </div>

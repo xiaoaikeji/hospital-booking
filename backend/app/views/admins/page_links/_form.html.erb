@@ -66,8 +66,8 @@
               size_hint: "建议使用 1412 × 448 像素的横图。" %>
           </div></div>
         <% else %>
-          <%= render "admins/shared/single_image_field", form: f, image: image, label: "菜单图标",
-            limit: 10, modal_id: dom_id(@link, :image), inline: true, size: "avatar-xl", fit: "object-contain" %>
+          <%= render "admins/shared/avatar_upload", form: f, image: image, label: "菜单图标",
+            limit: 10, stacked: true, shape: :square, padded: true %>
         <% end %>
       </div>
     </div>
@@ -77,4 +77,4 @@
     <%= render "admins/shared/submit_button", label: "保存", icon: :save %>
   </div>
 <% end %>
-<%= render "admins/shared/image_modal", image: image, modal_id: dom_id(@link, :image) if image %>
+<%= render "admins/shared/image_modal", image: image, modal_id: dom_id(@link, :image) if image && banner %>
