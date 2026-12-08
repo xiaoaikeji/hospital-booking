@@ -64,13 +64,13 @@ class MiniProgramLoginSettings
 
   def load_settings(lock: false)
     # App deletion and login also take the app lock first. Keep membership stable through commit.
-    @apps = App.wechat_mini_programs.select(:id, :appid, :nickname).order(:id).lock(lock).to_a
+    @apps = App.wechat_accounts.select(:id, :app_type, :appid, :nickname, :open_platform_account_id).order(:id).lock(lock).to_a
     @record = Setting.lock(lock).find_by(key: "wechat")
   end
 
   def parse_groups(input)
     unless input.is_a?(Hash) && input.keys.sort == apps.map(&:appid).sort
-      raise Invalid, "请为列表中的每个微信小程序选择共享组或独立登录"
+      raise Invalid, "请为列表中的每个微信应用选择共享组或独立使用"
     end
     allowed = group_slots.map(&:to_s)
     slots = []
@@ -79,7 +79,12 @@ class MiniProgramLoginSettings
       raise Invalid, "共享组无效，请重新选择" unless allowed.include?(number)
       (slots[number.to_i - 1] ||= []) << appid
     end
-    slots.map { |members| Array(members).sort }
+    groups = slots.map { |members| Array(members).sort }
+    apps_by_appid = apps.index_by(&:appid)
+    if groups.any? { |members| members.filter_map { |appid| apps_by_appid[appid]&.open_platform_account_id }.uniq.size > 1 }
+      raise Invalid, "同一共享组内不能包含不同微信开放平台的应用"
+    end
+    groups
   end
 
   def reset_changed_unionids(updated)

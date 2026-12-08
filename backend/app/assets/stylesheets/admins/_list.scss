@@ -101,25 +101,30 @@
   .user-region { width: 10%; }
   .user-logins { width: 4.75rem; }
   .user-login { width: max(9.25rem, 12%); }
+  .user-follow-status { width: 5.5rem; }
+  .user-channel { width: 13%; }
+  .user-mini-program { width: 5.75rem; }
+  .user-followed-at { width: max(8.75rem, 12%); }
+  .user-unfollowed-at { width: max(8.75rem, 12%); }
 }
 
 @container (max-width: 65rem) {
-  .user-region { display: none; }
+  .user-region, .user-unfollowed-at { display: none; }
 }
 @container (max-width: 56rem) {
   .user-logins { display: none; }
 }
 @container (max-width: 49rem) {
-  .user-source { display: none; }
+  .user-source, .user-mini-program { display: none; }
 }
 @container (max-width: 44rem) {
-  .user-login { display: none; }
+  .user-login, .user-followed-at, .user-channel { display: none; }
 }
 @container (max-width: 40rem) {
   .user-apps { display: none; }
 }
 @container (max-width: 32rem) {
-  .user-phone { display: none; }
+  .user-phone, .user-follow-status { display: none; }
   .user-list-card .list-column-id { width: 2.75rem; }
   .user-list-card .list-column-status { width: 3.75rem; }
   .user-list-card .list-column-action { width: 4.75rem; }

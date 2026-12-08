@@ -15,10 +15,13 @@ class OfficialAccountFansTest < ActionDispatch::IntegrationTest
       configure_account(app)
       app
     end
-    @mini = App.create!(provider: "wechat", appid: "wx3333333333333333")
+    @mini = App.create!(provider: "wechat", appid: "wx3333333333333333", status: "active", appsecret: SecureRandom.hex)
     @ids = %w[first second]
     @profiles = {}
     @requests = []
+    @stubs.get("/sns/jscode2session") do |env|
+      response_for(openid: @mp_openid || "mp-#{env.params.fetch('js_code')}", unionid: @mp_unionid, session_key: "unused-test-value")
+    end
     @stubs.get("/cgi-bin/user/get") do |env|
       @requests << [env.params["access_token"], env.params["next_openid"]]
       response_for(@list ? @list.call(env.params["next_openid"]) : { total: @ids.size, count: @ids.size, data: { openid: @ids }, next_openid: "" })
@@ -48,17 +51,17 @@ class OfficialAccountFansTest < ActionDispatch::IntegrationTest
     OfficialAccountFan.for_app(app).find_by!(user_apps: { openid: id })
   end
 
-  test "按公众号同步、确认、防止重排、筛选详情与访问权限" do
+  test "按公众号同步、确认、防止重排、筛选详情、历史链接跳转与访问权限" do
     get admins_app_path(@a)
-    assert_select "a[href=?]", admins_official_account_fans_path(app_id: @a.id), text: "粉丝列表"
-    get admins_official_account_fans_path(app_id: @a.id)
-    assert_select ".empty-title", "还没有粉丝"
+    assert_select "a[href=?]", admins_users_path(app_id: @a.id), text: "粉丝列表"
+    get admins_users_path(app_id: @a.id)
+    assert_select ".empty-title", "没有找到匹配的用户"
     assert_select "#fan-sync", text: /#{@a.appid}/
     Sidekiq.testing!(:fake) do
       assert_difference("WechatPlatform::FanSyncWorker.jobs.size", 1) do
-        2.times { post sync_admins_app_fans_path(@a, q: "张", status: "subscribed", page: 2) }
+        2.times { post sync_admins_app_fans_path(@a, q: "张", follow_status: "subscribed", page: 2) }
       end
-      assert_redirected_to admins_official_account_fans_path(app_id: @a.id, q: "张", status: "subscribed", page: 2)
+      assert_redirected_to admins_users_path(app_id: @a.id, q: "张", follow_status: "subscribed", page: 2)
       WechatPlatform::FanSyncWorker.drain
     end
     assert_equal [[@a.appid, nil]], @requests
@@ -68,17 +71,23 @@ class OfficialAccountFansTest < ActionDispatch::IntegrationTest
     assert_match(/\A[1-9]\d{7}\z/, user.user_no)
     assert_nil user.last_login_at
     assert_equal 0, row.user_app.sign_in_count
-    get admins_official_account_fans_path(app_id: @a.id, q: "张", status: "subscribed")
+    get admins_users_path(app_id: @a.id, q: "张", follow_status: "subscribed")
     assert_select "table tbody tr", count: 1
     assert_select "a", text: "张女士"
-    get admins_app_fan_path(@a, row, q: user.user_no)
+
+    get admins_official_account_fans_path(app_id: @a.id, q: "张", status: "subscribed")
+    assert_redirected_to admins_users_path(app_id: @a.id, q: "张", follow_status: "subscribed")
+    get admins_app_fan_path(@a, row, q: user.user_no, status: "subscribed")
+    assert_redirected_to admins_user_path(user, app_id: @a.id, q: user.user_no, follow_status: "subscribed")
+    follow_redirect!
     assert_select "h2", text: "张女士"
-    assert_select "a[href=?]", admins_official_account_fans_path(app_id: @a.id, q: user.user_no), text: /返回列表/
+    assert_select "a[href=?]", admins_users_path(app_id: @a.id, q: user.user_no, follow_status: "subscribed"), text: /返回列表/
     get admins_app_fan_path(@b, row)
     assert_response :not_found
     @b.update!(appsecret: nil)
-    get admins_official_account_fans_path(app_id: @b.id)
+    get admins_users_path(app_id: @b.id)
     assert_select "#fan-sync", count: 0
+    assert_select ".alert-warning", /AppSecret/
     post sync_admins_app_fans_path(@b)
     assert_match(/AppSecret|凭据/, flash[:alert])
     assert_empty OfficialAccountFanSync.where(app: @b)
@@ -86,10 +95,18 @@ class OfficialAccountFansTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     %w[operator customer_service].each do |role|
       sign_in Admin.create!(username: "fan_#{role}", role: role)
-      get admins_official_account_fans_path
-      assert_response :forbidden
+      get admins_official_account_fans_path(app_id: @a.id)
+      assert_redirected_to admins_users_path(app_id: @a.id)
+      follow_redirect!
+      assert_response :success
+      assert_select "#fan-sync", count: 0
+      assert_select "button[data-bs-target='#fan-sync']", count: 0
       get admins_app_fan_path(@a, row)
-      assert_response :forbidden
+      assert_redirected_to admins_user_path(user, app_id: @a.id)
+      follow_redirect!
+      assert_response :success
+      assert_select "dd", text: "已关注"
+      refute_includes response.body, row.user_app.openid
       post sync_admins_app_fans_path(@a)
       assert_response :forbidden
     end
@@ -212,7 +229,7 @@ class OfficialAccountFansTest < ActionDispatch::IntegrationTest
     @list = ->(_) { {errcode: 48001} }
     rejected = sync
     assert_equal "failed", rejected.state
-    get admins_official_account_fans_path(app_id: @a.id)
+    get admins_users_path(app_id: @a.id)
     assert_select ".alert-warning", /48001/
     assert_select "tbody tr", count: 2
     assert_select "button", text: /同步已有粉丝/
@@ -222,8 +239,124 @@ class OfficialAccountFansTest < ActionDispatch::IntegrationTest
     WechatPlatform::FanSyncWorker.new.perform(queued.id)
     assert_equal before, @requests.size
     assert_equal "failed", queued.reload.state
-    get admins_official_account_fans_path(app_id: @a.id)
+    get admins_users_path(app_id: @a.id)
     assert_select "tbody tr", count: 2
     assert_select "#fan-sync", count: 0
+  end
+
+  test "同一开放平台共享组内先关注后登录与先登录后关注均关联同一用户，不共享或平台冲突保持独立" do
+    Setting.create!(key: "wechat", settings: { "unionid_app_groups" => [ [ @a.appid, @mini.appid ] ] })
+    @ids = %w[oa-first]
+    @profiles["oa-first"] = { "unionid" => "shared-u1" }
+    sync(@a)
+    oa_user = fan(@a, "oa-first").user_app.user
+    assert_nil oa_user.last_login_at
+    assert_equal 0, fan(@a, "oa-first").user_app.sign_in_count
+
+    @mp_openid = "mp-first"
+    @mp_unionid = "shared-u1"
+    post api_mini_program_session_path(@mini.appid), params: { code: "c1" }, as: :json
+    assert_response :created
+    assert_equal oa_user.user_no, response.parsed_body.fetch("user_no")
+    assert_equal 2, oa_user.user_apps.count
+    assert_not_nil oa_user.reload.last_login_at
+
+    # Login first, then follow another openid/unionid via OA
+    @mp_openid = "mp-second"
+    @mp_unionid = "shared-u2"
+    post api_mini_program_session_path(@mini.appid), params: { code: "c2" }, as: :json
+    assert_response :created
+    mp_user_no = response.parsed_body.fetch("user_no")
+    @profiles["oa-second"] = { "unionid" => "shared-u2" }
+    Wechat::OfficialAccountFans.new(@a).event!("oa-second", "subscribe", Time.current.to_i, "qr-1")
+    oa_second = fan(@a, "oa-second")
+    assert_equal mp_user_no, oa_second.user_app.user.user_no
+    assert_equal "qr-1", oa_second.qr_scene
+
+    # Unshared official account @b with same unionid must stay separate
+    @ids = %w[oa-unshared]
+    @profiles["oa-unshared"] = { "unionid" => "shared-u2" }
+    sync(@b)
+    assert_not_equal oa_second.user_app.user_id, fan(@b, "oa-unshared").user_app.user_id
+
+    # Conflicting open_platform_account_id in the same group prevents linking
+    op1 = OpenPlatformAccount.create!(open_appid: "wxopen111111111111", name: "平台1", created_via_app: @a, operator: @admin)
+    op2 = OpenPlatformAccount.create!(open_appid: "wxopen222222222222", name: "平台2", created_via_app: @mini, operator: @admin)
+    @a.update!(open_platform_account: op1)
+    @mini.update!(open_platform_account: op2)
+    @mp_openid = "mp-conflict"
+    @mp_unionid = "shared-u3"
+    post api_mini_program_session_path(@mini.appid), params: { code: "c3" }, as: :json
+    assert_response :created
+    conflict_user_no = response.parsed_body.fetch("user_no")
+    @profiles["oa-conflict"] = { "unionid" => "shared-u3" }
+    Wechat::OfficialAccountFans.new(@a).event!("oa-conflict", "subscribe", Time.current.to_i, nil)
+    assert_not_equal conflict_user_no, fan(@a, "oa-conflict").user_app.user.user_no
+  end
+
+  test "暂缺 UnionID 后补齐时归并纯粉丝并保留业务与渠道记录，同步期间变更共享设置立即中止" do
+    group = Setting.create!(key: "wechat", settings: { "unionid_app_groups" => [ [ @a.appid, @mini.appid ] ] })
+
+    # Case 1: OA follows without unionid, MP logs in with unionid, then OA syncs with unionid -> merges pure fan into MP user
+    @ids = %w[oa-missing-u]
+    @profiles["oa-missing-u"] = {}
+    sync(@a)
+    pure_fan_user = fan(@a, "oa-missing-u").user_app.user
+    oa_identity_id = fan(@a, "oa-missing-u").user_app_id
+
+    @mp_openid = "mp-has-u"
+    @mp_unionid = "backfill-u1"
+    post api_mini_program_session_path(@mini.appid), params: { code: "c4" }, as: :json
+    assert_response :created
+    mp_user = UserApp.for_app(@mini).find_by!(openid: "mp-has-u").user
+    assert_not_equal pure_fan_user.id, mp_user.id
+    patient = mp_user.patients.create!(name: "张就诊", gender: 1, age: 30)
+
+    @profiles["oa-missing-u"] = { "unionid" => "backfill-u1", "qr_scene_str" => "poster_a" }
+    assert_equal "success", sync(@a).state
+    assert_nil User.find_by(id: pure_fan_user.id)
+    reattached = UserApp.find(oa_identity_id)
+    assert_equal mp_user.id, reattached.user_id
+    assert_equal "poster_a", reattached.official_account_fan.qr_scene
+    assert_equal [ patient.id ], mp_user.patients.pluck(:id)
+
+    # Case 2: MP logs in without unionid, OA follows with unionid, then MP logs in with unionid -> merges pure fan into MP user
+    @mp_openid = "mp-no-u"
+    @mp_unionid = nil
+    post api_mini_program_session_path(@mini.appid), params: { code: "c5" }, as: :json
+    assert_response :created
+    mp2_user = UserApp.for_app(@mini).find_by!(openid: "mp-no-u").user
+
+    @ids = %w[oa-has-u]
+    @profiles["oa-has-u"] = { "unionid" => "backfill-u2", "qr_scene_str" => "poster_b" }
+    sync(@a)
+    pure_fan2_id = fan(@a, "oa-has-u").user_app.user_id
+    assert_not_equal mp2_user.id, pure_fan2_id
+
+    @mp_openid = "mp-no-u"
+    @mp_unionid = "backfill-u2"
+    post api_mini_program_session_path(@mini.appid), params: { code: "c6" }, as: :json
+    assert_response :created
+    assert_equal mp2_user.user_no, response.parsed_body.fetch("user_no")
+    assert_nil User.find_by(id: pure_fan2_id)
+    assert_equal mp2_user.id, fan(@a, "oa-has-u").user_app.user_id
+
+    # Case 3: Sharing settings change mid-sync rejects stale unionid
+    @ids = %w[oa-mid-change]
+    @profiles["oa-mid-change"] = { "unionid" => "mid-u" }
+    @list = ->(_cursor) do
+      { total: 1, count: 1, data: { openid: @ids }, next_openid: "" }
+    end
+    original_post = @stubs
+    # Mutate sharing group when batchget runs
+    @stubs.post("/cgi-bin/user/info/batchget") do |env|
+      group.update!(settings: { "unionid_app_groups" => [] })
+      ids = JSON.parse(env.body).fetch("user_list").pluck("openid")
+      response_for(user_info_list: ids.map { |id| profile(id) })
+    end
+    failed_sync = sync(@a)
+    assert_equal "failed", failed_sync.state
+    assert_match(/共享设置已变更/, failed_sync.error)
+    assert_nil UserApp.for_app(@a).find_by(openid: "oa-mid-change")
   end
 end

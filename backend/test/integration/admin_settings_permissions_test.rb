@@ -22,7 +22,7 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
       assert_equal [ admins_reservations_path, admins_reservation_statistics_path, admins_users_path,
         admins_payment_records_path, admins_refund_records_path ], navigation.fetch("预约管理")
       assert_equal [ admins_doctors_path, admins_departments_path, hospital.first ], navigation.fetch("医院管理")
-      assert_equal [ admins_apps_path, edit_admins_user_sharing_path, admins_official_account_fans_path,
+      assert_equal [ admins_apps_path, edit_admins_user_sharing_path,
         admins_official_account_menus_path, admins_reply_contents_path ], navigation.fetch("应用管理")
       assert_equal [ admins_page_links_path, admins_channel_qrcodes_path, admins_posters_path,
         admins_hospital_notices_path, admins_notifications_path ], navigation.fetch("运营管理")

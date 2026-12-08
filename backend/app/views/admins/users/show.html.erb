@@ -68,6 +68,15 @@
              if identity.app_type == "mini_program"
                fields.merge!("登录次数" => identity.sign_in_count, "最近登录" => admin_list_time(identity.last_sign_in_at),
                              "首次入口场景" => user_entry_scene(identity, with_code: true), "首次渠道参数" => identity.first_entry["channel_scene"])
+             elsif identity.app_type == "official_account"
+               fan = identity.official_account_fan
+               fields.merge!(
+                 "关注状态" => (fan ? official_account_follow_badge(fan) : nil),
+                 "关注渠道" => fan&.channel(@fan_channels_by_app.fetch(identity.app_id, {})),
+                 "登录小程序" => (@logged_in_mini_program ? "是" : "否"),
+                 "关注时间" => admin_list_time(fan&.subscribed_at),
+                 "取关时间" => admin_list_time(fan&.unsubscribed_at)
+               )
              end
              fields.merge!("OpenID" => identity.openid, "UnionID" => identity.unionid) if current_admin.super_admin? %>
           <%= render "admins/shared/field_rows", columns: 3, fields: fields %>

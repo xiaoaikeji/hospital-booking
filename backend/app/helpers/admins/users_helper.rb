@@ -57,6 +57,12 @@ module Admins::UsersHelper
     tag.span(Admins::UsersController::STATUSES.fetch(status), class: "badge bg-#{color}-lt")
   end
 
+  def official_account_follow_badge(fan)
+    color = fan.subscribed? ? "success" : "secondary"
+    label = Admins::UsersController::FOLLOW_STATUSES.fetch(fan.subscribed? ? "subscribed" : "unsubscribed")
+    tag.span(label, class: "badge bg-#{color}-lt")
+  end
+
   def user_patient_gender_label(gender)
     PATIENT_GENDER_LABELS.fetch(gender, "未知")
   end

@@ -74,7 +74,6 @@ module AdminsHelper
       groups << [ "应用管理", :device_mobile, [
         [ "应用列表", admins_apps_path, %w[admins/apps admins/plugins admins/app_plugins admins/wechat_qrcodes admins/template_messages] ],
         [ "用户共享", edit_admins_user_sharing_path, "admins/user_sharing" ],
-        [ "公众号粉丝", admins_official_account_fans_path, "admins/official_account_fans" ],
         [ "公众号菜单", admins_official_account_menus_path, "admins/official_account_menus" ],
         [ "公众号回复", admins_reply_contents_path, %w[admins/reply_contents admins/reply_rules] ]
       ] ]

@@ -1,33 +1,22 @@
 module Admins
   class OfficialAccountFansController < BaseController
-    before_action :require_super_admin!
+    before_action :require_super_admin!, only: :sync
 
     def index
-      @accounts = App.wechat_official_accounts.order(:id)
-      @app = params[:app_id].present? ? @accounts.find(params[:app_id]) : @accounts.first
-      return unless @app
-      @query = params[:q].to_s.strip
-      @status = params[:status].presence_in(%w[subscribed unsubscribed])
-      rows = OfficialAccountFan.for_app(@app).joins(user_app: :user).preload(user_app: :user)
-      rows = rows.where(subscribed: @status == "subscribed") if @status
-      rows = rows.merge(User.matching_identity(@query)) if @query.present?
-      @pagy, @fans = pagy(rows.order(id: :desc))
-      @channels = channel_names(@fans.map(&:qr_scene))
-      users = @fans.map { |fan| fan.user_app.user_id }
-      @joined = UserApp.where(user_id: users, provider: "wechat", appid: App.wechat_mini_programs.select(:appid))
-        .where("sign_in_count > 0").distinct.pluck(:user_id).to_set
-      @sync = OfficialAccountFanSync.where(app: @app).order(id: :desc).first
+      accounts = App.wechat_official_accounts.order(:id)
+      app = params[:app_id].present? ? accounts.find(params[:app_id]) : accounts.first
+      redirect_to admins_users_path(user_list_params(app))
     end
 
     def show
-      @app = App.wechat_official_accounts.find(params[:app_id])
-      @fan = OfficialAccountFan.for_app(@app).preload(user_app: :user).find(params[:id])
-      @channels = channel_names([@fan.qr_scene])
+      app = App.wechat_official_accounts.find(params[:app_id])
+      fan = OfficialAccountFan.for_app(app).preload(:user_app).find(params[:id])
+      redirect_to admins_user_path(fan.user_app.user_id, user_list_params(app))
     end
 
     def sync
       app = App.wechat_official_accounts.find(params[:app_id])
-      path = admins_official_account_fans_path(params.permit(:q, :status, :page).merge(app_id: app.id))
+      path = admins_users_path(user_list_params(app))
       started = Wechat::OfficialAccountFans.new(app).request_sync!(current_admin, request: request)
       redirect_to path, notice: started ? "已开始同步，稍后刷新本页查看结果" : "该公众号正在同步", status: :see_other
     rescue Wechat::Error => error
@@ -36,8 +25,13 @@ module Admins
 
     private
 
-    def channel_names(scenes)
-      OfficialAccountQrcode.where(app: @app, scene: scenes.compact).pluck(:scene, :name).to_h
+    def user_list_params(app)
+      permitted = params.permit(:q, :status, :follow_status, :page).to_h.symbolize_keys.compact_blank
+      if permitted[:status].in?(UsersController::FOLLOW_STATUSES.keys)
+        permitted[:follow_status] ||= permitted.delete(:status)
+      end
+      permitted[:app_id] = app.id if app
+      permitted
     end
   end
 end

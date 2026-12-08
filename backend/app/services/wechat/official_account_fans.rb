@@ -51,6 +51,7 @@ module Wechat
       at = Time.zone.at(seconds)
       existing = UserApp.for_app(@app).find_by(openid: openid)&.official_account_fan
       return if existing&.supersedes?(at, event: event, subscribed: event == "subscribe")
+      original_group = Wechat::UserIdentity.sharing_group(@app)
       info = { "openid" => openid, "subscribe" => 0 }
       if event == "subscribe"
         begin
@@ -63,7 +64,7 @@ module Wechat
       end
       @app.with_lock do
         require_direct_access!
-        save_profile!(info, at, event: event, qr_scene: qr_scene)
+        save_profile!(info, at, event: event, qr_scene: qr_scene, original_group: original_group)
       end
     end
 
@@ -83,11 +84,18 @@ module Wechat
         ids, following, total = AccessToken.with_token(@app) { |token| @client.page(token, cursor) }
         raise Error, "微信名单出现重复记录，请重新同步" unless ids.all? { |id| seen.add?(id) }
         ids.each_slice(100) do |batch|
+          original_group = Wechat::UserIdentity.sharing_group(@app)
           profiles = AccessToken.with_token(@app) { |token| @client.profiles(token, batch) }
           @app.with_lock do
             return unless run.reload.state == "running"
             require_direct_access!
-            profiles.each { |row| save_profile!(row, started) }
+            peers = Wechat::UserIdentity.sharing_group(@app, lock: "FOR SHARE")
+            if profiles.any? { |row| row["unionid"].to_s.strip.present? } && original_group != peers
+              raise Error, "应用的用户共享设置已变更，请重新同步"
+            end
+            profiles.sort_by { |row| [ row["unionid"].to_s.strip, row["openid"].to_s ] }.each do |row|
+              save_profile!(row, started, peers: peers, peers_loaded: true)
+            end
             run.touch
           end
         end
@@ -116,31 +124,79 @@ module Wechat
       end
     end
 
-    def save_profile!(info, at, event: nil, qr_scene: nil)
+    def save_profile!(info, at, event: nil, qr_scene: nil, original_group: nil, peers: nil, peers_loaded: false)
+      openid = info.fetch("openid")
+      unionid = info["unionid"].to_s.strip.presence
       subscribed = info["subscribe"] == 1
-      identity = UserApp.for_app(@app).find_by(openid: info["openid"])
-      return if !identity && !subscribed && !event
-      fan = identity&.official_account_fan
-      return if fan&.supersedes?(at, event: event, subscribed: subscribed)
+      attempts = 0
+      begin
+        attempts += 1
+        UserApp.transaction(requires_new: true) do
+          unless peers_loaded
+            peers = Wechat::UserIdentity.sharing_group(@app, lock: "FOR SHARE")
+            if unionid && original_group != peers
+              raise Error, "应用的用户共享设置已变更，请重试"
+            end
+          end
+          Wechat::UserIdentity.lock_unionid!(unionid) if unionid && peers
+          bindings = UserApp.for_app(@app)
+          identity = bindings.lock.find_by(openid: openid)
+          return if !identity && !subscribed && !event
 
-      # Existing identities keep their user; new followers belong to this official account.
-      identity ||= UserApp.create!(app: @app, user: User.create!(platform: "wechat"), openid: info.fetch("openid"))
-      fan ||= identity.build_official_account_fan
-      fan.assign_attributes(observed_at: at, subscribed: subscribed)
-      fan.event_at = at if event
-      if subscribed
-        followed = info["subscribe_time"].to_i
-        fan.subscribed_at = event ? at : Time.zone.at(followed) if event || followed.positive?
-        fan.unsubscribed_at = nil
-        scene = info["subscribe_scene"].presence
-        scene_key = qr_scene.presence || info["qr_scene_str"].presence
-        fan.scene = scene if event || scene
-        # 微信没有返回新的扫码渠道时保留最近一次扫码关注来源，供渠道人数统计。
-        fan.qr_scene = scene_key if scene_key
-      elsif event == "unsubscribe"
-        fan.unsubscribed_at = at
+          fan = identity&.official_account_fan
+          return if fan&.supersedes?(at, event: event, subscribed: subscribed)
+
+          if !identity
+            candidates = (unionid && peers) ? Wechat::UserIdentity.find_shared_users(@app, peers, unionid) : []
+            if candidates.size == 1 && !bindings.exists?(user_id: candidates.first.id)
+              user = candidates.first
+            else
+              if candidates.any?
+                Rails.logger.warn("公众号粉丝匹配存在冲突，保留独立用户 app_id=#{@app.id} candidates=#{candidates.map(&:id).inspect}")
+              end
+              user = User.create!(platform: "wechat")
+            end
+            identity = bindings.create!(app: @app, user: user, openid: openid, unionid: unionid)
+          else
+            identity.update!(unionid: unionid) if unionid && identity.unionid != unionid
+            if unionid && peers
+              current_user = identity.user.lock!
+              other_users = Wechat::UserIdentity.find_shared_users(@app, peers, unionid, exclude_user_id: current_user.id)
+              peer_appids = Wechat::UserIdentity.allowed_peer_appids(@app, peers)
+              if other_users.size == 1
+                peer_user = other_users.first
+                if Wechat::FanUserMerger.merge_pure_fan!(current_user, into: peer_user, allowed_appids: peer_appids,
+                    unionid: unionid, reason: "official_account_backfill")
+                  identity.reload
+                else
+                  Wechat::FanUserMerger.merge_pure_fan!(peer_user, into: current_user, allowed_appids: peer_appids,
+                    unionid: unionid, reason: "official_account_backfill")
+                end
+              end
+            end
+          end
+
+          fan ||= identity.build_official_account_fan
+          fan.assign_attributes(observed_at: at, subscribed: subscribed)
+          fan.event_at = at if event
+          if subscribed
+            followed = info["subscribe_time"].to_i
+            fan.subscribed_at = event ? at : Time.zone.at(followed) if event || followed.positive?
+            fan.unsubscribed_at = nil
+            scene = info["subscribe_scene"].presence
+            scene_key = qr_scene.presence || info["qr_scene_str"].presence
+            fan.scene = scene if event || scene
+            # 微信没有返回新的扫码渠道时保留最近一次扫码关注来源，供渠道人数统计。
+            fan.qr_scene = scene_key if scene_key
+          elsif event == "unsubscribe"
+            fan.unsubscribed_at = at
+          end
+          fan.save!
+        end
+      rescue ActiveRecord::RecordNotUnique
+        retry if attempts < 3
+        raise
       end
-      fan.save!
     end
   end
 end

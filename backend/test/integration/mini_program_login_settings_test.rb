@@ -228,41 +228,51 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
       row.reload.settings.values_at("booking_by_time_slot", "max_bookings_per_slot", "booking_morning_end_at", "booking_afternoon_begin_at")
   end
 
-  test "only registered WeChat mini programs can be assigned and departures refresh UnionIDs without changing user ownership" do
+  test "registered WeChat apps can be assigned across mini programs and official accounts, while Douyin and conflicting Open Platforms are rejected" do
     a, b, c = %w[share_a share_b share_c].map { |appid| App.create!(provider: "wechat", appid: appid) }
     official = App.create!(provider: "wechat", app_type: "official_account", appid: "official_only")
     other = App.create!(provider: "douyin", appid: "douyin_only")
-    base = { a.appid => "1", b.appid => "1", c.appid => "0" }
+    base = { a.appid => "1", b.appid => "1", c.appid => "0", official.appid => "1" }
     revision = edit_revision(edit_admins_user_sharing_path)
     assert_select "#sidebar-menu a[href=?]", edit_admins_user_sharing_path
-    assert_select "form select", count: 3
-    [ official, other ].each do |app|
-      assert_select "form select[name=?]", "sharing[memberships][#{app.appid}]", count: 0
-      save_groups(revision, base.merge(app.appid => "1"))
-      assert_response :unprocessable_content
-      assert_nil Setting.find_by(key: "wechat")
-    end
+    assert_select "form select", count: 4
+    assert_select "form select[name=?]", "sharing[memberships][#{official.appid}]", count: 1
+    assert_select "form select[name=?]", "sharing[memberships][#{other.appid}]", count: 0
+    save_groups(revision, base.merge(other.appid => "1"))
+    assert_response :unprocessable_content
+    assert_nil Setting.find_by(key: "wechat")
+
     save_groups(revision, base)
     assert_redirected_to edit_admins_user_sharing_path
     row = Setting.find_by!(key: "wechat")
-    assert_equal [ [ a.appid, b.appid ] ], row.settings.fetch("unionid_app_groups")
+    assert_equal [ [ official.appid, a.appid, b.appid ] ], row.settings.fetch("unionid_app_groups")
     assert_audit "app.user_sharing", "success", row, "unionid_app_groups"
     save_groups(revision, base.transform_values { "0" })
     assert_response :unprocessable_content
     assert_audit "app.user_sharing", "failed", row, "unionid_app_groups"
     refute b.destroy
-    a_binding, b_binding = [ a, b ].map do |app|
+    refute official.destroy
+    a_binding, b_binding, official_binding = [ a, b, official ].map do |app|
       UserApp.create!(app: app, user: User.create!(platform: "wechat"), openid: "known", unionid: "from-first-platform")
     end
     session = MiniProgramSession.issue!(b_binding)[:token]
     c_binding = UserApp.create!(app: c, user: User.create!(platform: "wechat"), openid: "independent", unionid: "from-unverified-platform")
-    save_groups(edit_revision(edit_admins_user_sharing_path), base.merge(b.appid => "2", c.appid => "2"))
+    save_groups(edit_revision(edit_admins_user_sharing_path), base.merge(b.appid => "2", c.appid => "2", official.appid => "0"))
     assert_redirected_to edit_admins_user_sharing_path
     assert_equal "from-first-platform", a_binding.reload.unionid
     assert_nil b_binding.reload.unionid
     assert_nil c_binding.reload.unionid
+    assert_nil official_binding.reload.unionid
     assert_equal b_binding, MiniProgramSession.new(b, session).identity
     assert_equal [ [ a.appid ], [ b.appid, c.appid ] ], row.reload.settings.fetch("unionid_app_groups")
+
+    op1 = OpenPlatformAccount.create!(open_appid: "wxopen111111111111", name: "开放平台一", created_via_app: a, operator: @root)
+    op2 = OpenPlatformAccount.create!(open_appid: "wxopen222222222222", name: "开放平台二", created_via_app: b, operator: @root)
+    a.update!(open_platform_account: op1)
+    official.update!(open_platform_account: op2)
+    save_groups(edit_revision(edit_admins_user_sharing_path), { a.appid => "1", b.appid => "0", c.appid => "0", official.appid => "1" })
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /不同微信开放平台/
   end
 
   test "the map key is encrypted, replaceable and clearable with a field-only audit" do

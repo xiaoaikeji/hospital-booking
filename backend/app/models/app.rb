@@ -14,7 +14,7 @@ class App < ApplicationRecord
   STATUSES = { "active" => "正常", "auditing" => "审核中", "disabled" => "已停用" }.freeze
   DELETION_REASONS = {
     authorization: "已有微信授权记录，只能停用", users: "已有用户身份记录，只能停用",
-    sharing: "请先在小程序用户共享中移除此应用", open_platform: "已有开放平台绑定历史，只能停用",
+    sharing: "请先在用户共享中移除此应用", open_platform: "已有开放平台绑定历史，只能停用",
     links: "该应用还有专属页面配置，请先删除专属配置", notifications: "已有公众号通知配置，只能停用",
     mini_program_releases: "已有代码发布记录，只能停用", mini_program_audits: "已有代码审核记录，只能停用",
     location_interface_applications: "已有地理位置申请记录，只能停用", wechat_violations: "已有微信违规记录，只能停用",
@@ -58,7 +58,7 @@ class App < ApplicationRecord
   def deletion_blocker
     return DELETION_REASONS[:authorization] if app_authorization&.recorded?
     return DELETION_REASONS[:users] if UserApp.for_app(self).exists?
-    return DELETION_REASONS[:sharing] if code_capable? && MiniProgramLoginSettings.trusted_group(appid)
+    return DELETION_REASONS[:sharing] if provider == "wechat" && MiniProgramLoginSettings.trusted_group(appid)
     return DELETION_REASONS[:open_platform] if open_platform_account_id?
     return DELETION_REASONS[:links] if links.exists?
     if app_type == "official_account" && Setting.find_by(key: "notification")&.settings&.dig("accounts", appid).present?

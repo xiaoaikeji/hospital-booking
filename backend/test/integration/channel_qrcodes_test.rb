@@ -172,8 +172,12 @@ class ChannelQrcodesTest < ActionDispatch::IntegrationTest
     assert_select "td.d-none.d-sm-table-cell", text: "1"
     fan = OfficialAccountFan.for_app(@a).sole
     get admins_app_fan_path(@a, fan)
+    assert_redirected_to admins_user_path(fan.user_app.user_id, app_id: @a.id)
+    follow_redirect!
     assert_select "dd", text: code.name
     get admins_official_account_fans_path(app_id: @a.id)
+    assert_redirected_to admins_users_path(app_id: @a.id)
+    follow_redirect!
     assert_select "td", text: code.name
     get admins_channel_qrcodes_path(app_id: @b.id)
     assert_select "td [data-list-text]", text: other.name

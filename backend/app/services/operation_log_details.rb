@@ -106,6 +106,7 @@ class OperationLogDetails
       ]
     },
     "wechat.fan_sync" => { "sync_id" => ID },
+    "wechat.fan_user_merge" => { "merged_user_id" => ID, "reattached_user_app_ids" => :ids, "reason" => %w[historical_duplicate mini_program_login_backfill official_account_backfill] },
     "wechat.channel_qrcode_create" => { "channel_id" => ID },
     "wechat.menu_publish" => { "count" => COUNT, "code" => INTEGER },
     "wechat.menu_pull" => { "count" => COUNT, "code" => INTEGER, "result" => %w[mismatch] },
@@ -141,7 +142,7 @@ class OperationLogDetails
     "doctor_status" => "医生状态", "display_on_homepage" => "首页推荐", "row_count" => "导出班次数",
     "refund_no" => "退款单号", "refund_record_id" => "退款记录编号", "amount_cents" => "退款金额",
     "automatic" => "直接办理", "decision" => "审核决定",
-    "sync_id" => "同步任务编号", "channel_id" => "渠道编号", "count" => "菜单项数量", "code" => "微信错误码",
+    "sync_id" => "同步任务编号", "merged_user_id" => "已归并粉丝用户编号", "reattached_user_app_ids" => "保留应用身份编号", "channel_id" => "渠道编号", "count" => "菜单项数量", "code" => "微信错误码",
     "result" => "核对结果", "kind" => "素材类型", "plugin_appid" => "插件 AppID", "version" => "插件版本",
     "mini_appid" => "小程序 AppID", "notify_users" => "通知用户", "show_profile" => "展示在公众号资料页",
     "outcome" => "核实结果", "remote_status" => "微信状态", "operation_id" => "操作编号",

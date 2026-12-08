@@ -1,6 +1,6 @@
 <% groups = {
   "粉丝与渠道" => [
-    ["粉丝列表", admins_official_account_fans_path(app_id: app.id), :users],
+    ["粉丝列表", admins_users_path(app_id: app.id), :users],
     ["渠道二维码", admins_channel_qrcodes_path(app_id: app.id), :qrcode]
   ],
   "菜单与回复" => [

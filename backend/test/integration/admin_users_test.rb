@@ -199,4 +199,41 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
       assert_response :not_found
     end
   end
+
+  test "combined mini program and official account user shows once in all, matches both filters, and separates follow status from account status" do
+    qrcode = OfficialAccountQrcode.create!(app: @official, name: "门诊大厅海报", scene: "qd_HallPoster01", url: "https://example.invalid/qr", ticket: "t1")
+    oa_identity = UserApp.create!(user: @user, app: @official, openid: "fixture-user-oa-openid", unionid: "fixture-union")
+    OfficialAccountFan.create!(user_app: oa_identity, subscribed: true, subscribed_at: 2.days.ago, observed_at: Time.current, qr_scene: qrcode.scene)
+    @follower.user_apps.first.official_account_fan.update!(subscribed: false, subscribed_at: 5.days.ago, unsubscribed_at: 1.day.ago, qr_scene: qrcode.scene)
+
+    get admins_users_path
+    assert_response :success
+    assert_select "[data-user-list] tbody tr", count: 2
+    assert_select "tr", text: /小王.*门诊小程序、分院小程序、医院公众号/m, count: 1
+
+    get admins_users_path(app_id: @a.id)
+    assert_select "[data-user-list] tbody tr", count: 1
+    assert_select "td a", text: "小王"
+    assert_select "nav[aria-label='关注状态']", count: 0
+
+    get admins_users_path(app_id: @official.id)
+    assert_response :success
+    assert_select "[data-user-list] tbody tr", count: 2
+    assert_select "nav[aria-label='关注状态']"
+    assert_select "tr", text: /小王.*已关注.*门诊大厅海报.*是.*正常/m, count: 1
+    assert_select "tr", text: /仅关注用户.*已取消关注.*门诊大厅海报.*否.*已停用/m, count: 1
+
+    get admins_users_path(app_id: @official.id, follow_status: "subscribed", status: "active")
+    assert_select "[data-user-list] tbody tr", count: 1
+    assert_select "td a", text: "小王"
+
+    get admins_users_path(app_id: @official.id, follow_status: "unsubscribed", status: "disabled")
+    assert_select "[data-user-list] tbody tr", count: 1
+    assert_select "td a", text: "仅关注用户"
+
+    get admins_user_path(@user, app_id: @official.id, follow_status: "subscribed")
+    assert_response :success
+    assert_select "div.list-group-item", text: /医院公众号.*已关注.*门诊大厅海报.*是/m, count: 1
+    refute_includes response.body, oa_identity.openid
+  end
 end
