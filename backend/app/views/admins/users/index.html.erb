@@ -36,9 +36,7 @@
   <% end %>
   <% if @fan_sync&.busy? %>
     <div class="alert alert-info mb-3">正在同步。<%= link_to "刷新结果", admins_users_path(@list_context) %></div>
-  <% elsif @fan_sync&.state == "success" %>
-    <p class="text-secondary mb-3">上次同步 <%= admin_list_time(@fan_sync.updated_at) %> · 已关注 <%= number_with_delimiter(@fan_sync.fan_count) %> 人</p>
-  <% elsif @fan_sync %>
+  <% elsif @fan_sync && @fan_sync.state != "success" %>
     <div class="alert alert-warning mb-3">上次同步未完成。<%= @fan_sync.error.presence || "请重新同步。" %></div>
   <% end %>
 <% end %>
@@ -53,6 +51,9 @@
       <%= form.button type: "submit", class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>
       <% if @filters.any? %>
         <%= link_to admins_users_path, class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
+      <% end %>
+      <% if current_admin.super_admin? && @official_account_selected && @fan_sync&.state == "success" %>
+        <span class="text-secondary align-self-center">上次同步 <%= admin_list_time(@fan_sync.updated_at) %> · 已关注 <%= number_with_delimiter(@fan_sync.fan_count) %> 人</span>
       <% end %>
     <% end %>
   </div>
