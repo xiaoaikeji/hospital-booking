@@ -1,29 +1,23 @@
-<% content_for :title, "企微通知设置 · Booking 管理后台" %>
-<%= render "admins/system_settings/navigation", title: "企微通知设置" %>
+<% content_for :title, "企业微信 · Booking 管理后台" %>
+<%= render "admins/system_settings/navigation", title: "企业微信" %>
 <% can_clear = @settings.stored_key?; revision = @settings.revision; webhook = @settings.webhook_field %>
 <% history_link = capture do %>
   <%= link_to admins_notifications_path, class: "btn" do %><%= render "layouts/admins/icon", name: :history %>通知记录<% end %>
 <% end %>
-<%= form_with scope: :notification_settings, url: admins_system_settings_wecom_notifications_path, method: :patch, class: "card", data: { admin_form: true } do |f| %>
+<%= form_with scope: :notification_settings, url: admins_system_settings_wecom_notifications_path, method: :patch, class: "card settings-sheet", data: { admin_form: true } do |f| %>
   <%= f.hidden_field :revision, value: revision %>
-  <%= render layout: "admins/shared/configuration_card", locals: { title: "企业微信群机器人", record: @settings, header_actions: history_link,
+  <%= render layout: "admins/shared/configuration_card", locals: { title: "企业微信群机器人", record: @settings, settings: true, header_actions: history_link,
         clear_target: "#clear-notification-configuration", clear_disabled: !can_clear } do %>
-    <div class="row g-4">
-      <div class="col-lg-8">
-        <%= render "admins/shared/configuration_field", form: f, record: @settings, field: :webhook_key, label: "企业微信群机器人 Key",
-              field_data: webhook,
-              placeholder: "请输入 Key 或完整 Webhook 地址",
-              help: "可填写机器人 Key 或完整 Webhook 地址。" %>
-      </div>
-      <% if webhook.configured %>
-        <div class="col-12 d-flex align-items-center gap-1">
-          <label class="form-check mb-0"><%= f.check_box :same_robot, checked: @rotate_same_robot == true, class: "form-check-input" %>
-            <span class="form-check-label">为原群机器人轮换 Key</span>
-          </label>
-          <%= render "admins/shared/field_help", label: "查看机器人 Key 轮换说明", text: "勾选后，原群的待发和补发任务使用新 Key。更换通知群时请保留未勾选。" %>
+    <%= render "admins/shared/configuration_field", form: f, record: @settings, field: :webhook_key, label: "企业微信群机器人 Key",
+          field_data: webhook, placeholder: "请输入 Key 或完整 Webhook 地址", settings: true %>
+    <% if webhook.configured %>
+      <%= render layout: "admins/shared/settings_row", locals: { form: f, field: :same_robot, label: "为原群机器人轮换 Key",
+            help: "勾选后，原群的待发和补发任务使用新 Key。更换通知群时请保留未勾选。" } do %>
+        <div class="form-check mb-0">
+          <%= f.check_box :same_robot, checked: @rotate_same_robot == true, class: "form-check-input" %>
         </div>
       <% end %>
-    </div>
+    <% end %>
   <% end %>
 <% end %>
 <% if can_clear %>

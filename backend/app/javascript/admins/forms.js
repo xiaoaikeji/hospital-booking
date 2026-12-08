@@ -62,6 +62,6 @@ window.addEventListener("pageshow", (event) => {
     window.adminForms.setBusy(form, false);
   });
   if (event.persisted) {
-    document.querySelectorAll("input[data-write-only]").forEach((input) => { input.value = ""; });
+    document.querySelectorAll("input[data-write-only], textarea[data-write-only]").forEach((input) => { input.value = ""; });
   }
 });

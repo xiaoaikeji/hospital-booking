@@ -33,6 +33,14 @@ class AppointmentSettings
   TIME_DEFAULTS = {}.merge(*SHIFT_TIME_DEFAULTS.values).freeze
   CONSULT_FIELDS = %w[consult_corp_id consult_url].freeze
   FIELDS = [ "patient_label", "return_hint", "visit_reminder_text", *CONSULT_FIELDS, *SWITCH_DEFAULTS.keys, NOTICE_FIELD, CAPACITY_FIELD, SLOT_CAPACITY_FIELD, *TIME_DEFAULTS.keys ].freeze
+  TAB_FIELDS = {
+    "booking" => [ PHONE_FIELD, "show_unscheduled_doctors", "require_booking_remark", "display_free_fee_when_fee_is_zero",
+                   "display_hospital_address", "patient_label", NOTICE_FIELD ].freeze,
+    "schedule" => [ TIME_SLOT_FIELD, Schedule::NIGHT_SETTING, CAPACITY_FIELD, SLOT_CAPACITY_FIELD, *TIME_DEFAULTS.keys ].freeze,
+    "reminder" => %w[visit_reminder_enabled visit_reminder_text].freeze,
+    "consultation" => [ "consult_requires_login", *CONSULT_FIELDS ].freeze,
+    "refunds" => [ "patient_returns_enabled", REFUND_REVIEW_FIELD, "return_hint" ].freeze
+  }.freeze
   STALE = "配置已变化，请核对当前设置后再保存"
   INVALID = "预约规则开关无效，请核对后再保存"
   INVALID_CAPACITY = "默认放号数必须为 1 到 2147483647 的整数"
@@ -95,14 +103,18 @@ class AppointmentSettings
     Digest::SHA256.hexdigest(FIELDS.map { |field| value(field) }.to_json)
   end
 
-  def save(input, actor:, request:)
+  def save(input, actor:, request:, tab: nil)
+    fields = tab ? TAB_FIELDS.fetch(tab) : FIELDS
+    input = input.slice("revision", *fields)
     audit = { category: "settings", action: "appointment.update", actor: actor, request: request }
     Setting.transaction(requires_new: true) do
       Setting.insert_all([ { key: "appointment" } ], unique_by: :key)
       @record = Setting.lock.find_by!(key: "appointment")
       raise Invalid, STALE unless input["revision"] == revision
 
-      switches = SWITCH_DEFAULTS.keys.select { |field| field.in?([ PHONE_FIELD, Schedule::NIGHT_SETTING ]) || input.key?(field) }
+      switches = (SWITCH_DEFAULTS.keys & fields).select do |field|
+        field.in?([ PHONE_FIELD, Schedule::NIGHT_SETTING ]) || input.key?(field)
+      end
       changes = switches.index_with do |field|
         submitted = input[field]
         raise Invalid, INVALID unless %w[0 1].include?(submitted)
@@ -142,7 +154,7 @@ class AppointmentSettings
         capacity = parse_capacity(input[SLOT_CAPACITY_FIELD]) || raise(Invalid, INVALID_SLOT_CAPACITY)
         changes[SLOT_CAPACITY_FIELD] = capacity if capacity != max_bookings_per_slot
       end
-      changes.merge!(time_changes(input))
+      changes.merge!(time_changes(input)) if tab.nil? || tab == "schedule"
 
       if changes.any?
         changes.each { |field, value| @record.write_value(field, value) }

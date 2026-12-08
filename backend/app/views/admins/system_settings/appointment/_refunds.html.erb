@@ -1,0 +1,7 @@
+<%= render "rule_switch", form: f, field: "patient_returns_enabled", label: "允许患者自行退号", help: "关闭后，已提交的申请继续办理。" %>
+<%= render "rule_switch", form: f, field: AppointmentSettings::REFUND_REVIEW_FIELD, label: "退款需要审核",
+      help: "开启后，患者在小程序申请退号需审核同意后办理。关闭后，符合条件的患者退号直接办理。医院退号和退差价均由经办人确认后直接办理。" %>
+<%= render layout: "admins/shared/settings_row", locals: { form: f, field: :return_hint, label: "退号提示语", multiline: true,
+      help: "患者在确认申请退号时可见。" } do %>
+  <%= f.text_area :return_hint, value: @settings.return_hint, class: "form-control", rows: 2, placeholder: "留空使用默认提示语" %>
+<% end %>

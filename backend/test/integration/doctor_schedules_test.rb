@@ -222,7 +222,7 @@ class DoctorSchedulesTest < ActionDispatch::IntegrationTest
     assert_select "#adjustment-night-capacity:not([placeholder])"
 
     sign_in @super_admin
-    get edit_admins_system_settings_appointment_path
+    get edit_admins_system_settings_appointment_path(tab: "schedule")
     assert_select "#appointment_default_capacity[value='20']"
     revision = AppointmentSettings.new.revision
     patch admins_system_settings_appointment_path, params: {

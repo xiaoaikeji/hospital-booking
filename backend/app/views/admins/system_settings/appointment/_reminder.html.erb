@@ -1,0 +1,9 @@
+<%= render "rule_switch", form: f, field: "visit_reminder_enabled", label: "启用提醒", help: "患者首页展示该账号最早一笔未结束的待就诊预约。" %>
+<%= render layout: "admins/shared/settings_row", locals: { form: f, field: :visit_reminder_text, label: "提醒文案", multiline: true, required: true } do %>
+  <%= f.text_area :visit_reminder_text, value: @settings.reminder_text, class: "form-control", rows: 2, maxlength: 1000, required: true %>
+  <button type="button" class="btn btn-sm mt-2" data-bs-toggle="offcanvas" data-bs-target="#reminder-variables" aria-controls="reminder-variables"><%= render "layouts/admins/icon", name: :code %>插入变量</button>
+  <div class="form-label mt-3">示例预览</div>
+  <div id="reminder-preview" class="rounded border bg-surface-secondary p-3 text-break"
+    data-fields="<%= @settings.patient_fields(Appointments::VisitReminder::FIELDS).to_json %>"></div>
+<% end %>
+<%= render "admins/shared/notification_variables", fields: @settings.patient_fields(Appointments::VisitReminder::FIELDS), drawer_id: "reminder-variables", show_examples: true %>

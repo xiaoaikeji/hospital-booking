@@ -12,7 +12,8 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
   test "super admin sees the settings menus and can edit global settings and clear storage" do
     admin = sign_in_role("super_admin")
     assert_select "header nav a[href^='/admins/system_settings']", count: 0
-    hospital = [ edit_admins_system_settings_hospital_path, edit_admins_system_settings_appointment_path ]
+    hospital = [ edit_admins_system_settings_hospital_path,
+      *%w[booking schedule reminder consultation refunds].map { |tab| edit_admins_system_settings_appointment_path(tab: tab) } ]
     access = [ edit_admins_system_settings_wechat_pay_path, edit_admins_system_settings_map_path,
       edit_admins_system_settings_wecom_notifications_path, edit_admins_system_settings_storage_path ]
     assert_select "#sidebar-menu li.dropdown" do |groups|
@@ -36,8 +37,13 @@ class AdminSettingsPermissionsTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "#sidebar-menu .dropdown.active .dropdown-toggle[aria-expanded=true] .nav-link-title", text: tabs == hospital ? "医院管理" : "系统管理"
         assert_select "#sidebar-menu .dropdown-item[aria-current=page][href=?]", tabs.first, count: 1
-        assert_equal tabs, css_select("nav[aria-label='系统设置'] a").map { |link| link["href"] }
-        assert_select "nav[aria-label='系统设置'] a.active[href=?]", path
+        nav_links = css_select("nav[aria-label='系统设置'] a")
+        assert_equal tabs, nav_links.map { |link| link["href"] }
+        expected_labels = tabs == hospital ? %w[医院资料 预约规则 号源班次 就诊提醒 在线咨询 退款规则] : %w[微信支付 地图服务 企业微信 存储设置]
+        assert_equal expected_labels, nav_links.map { |link| link.text.strip }
+        assert_select "nav[aria-label='系统设置'] a.active[aria-current=page]", count: 1 do |links|
+          assert_equal path, links.first["href"]
+        end
       end
     end
     get edit_admins_system_settings_path

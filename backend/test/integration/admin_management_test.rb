@@ -404,7 +404,7 @@ class AdminManagementTest < ActionDispatch::IntegrationTest
     }.each do |field, (expected, source)|
       input = css_select("[data-storage-provider=tencent_cos]:not([hidden]) input[type=text][name='storage_settings[#{field}]']").first
       assert_equal expected, input["value"]
-      assert_equal source, input.parent.at_css(".badge").text
+      assert_select "label[for=storage_settings_#{field}] ~ [data-configuration-source]", text: source, count: 1
       values[field] = input["value"]
     end
     assert_select "#storage_settings_endpoint[data-write-only]:not([value])"

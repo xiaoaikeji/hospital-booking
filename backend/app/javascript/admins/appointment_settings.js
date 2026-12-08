@@ -1,32 +1,36 @@
 const slotSwitch = document.getElementById("appointment_booking_by_time_slot");
-const defaultCapacity = document.getElementById("appointment-default-capacity");
-const slotCapacity = document.getElementById("appointment-slot-capacity");
+if (slotSwitch) {
+  const defaultCapacity = document.getElementById("appointment-default-capacity");
+  const slotCapacity = document.getElementById("appointment-slot-capacity");
 
-function setCapacityActive(group, active) {
-  group.classList.toggle("d-none", !active);
-  group.querySelector("input").disabled = !active;
+  function setCapacityActive(group, active) {
+    group.hidden = !active;
+    group.querySelector("input").disabled = !active;
+  }
+
+  function updateCapacityFields() {
+    setCapacityActive(defaultCapacity, !slotSwitch.checked);
+    setCapacityActive(slotCapacity, slotSwitch.checked);
+  }
+
+  slotSwitch.addEventListener("change", updateCapacityFields);
+  window.addEventListener("pageshow", updateCapacityFields);
 }
-
-function updateCapacityFields() {
-  setCapacityActive(defaultCapacity, !slotSwitch.checked);
-  setCapacityActive(slotCapacity, slotSwitch.checked);
-}
-
-slotSwitch.addEventListener("change", updateCapacityFields);
-window.addEventListener("pageshow", updateCapacityFields);
 
 const reminder = document.querySelector("#appointment_visit_reminder_text");
-const preview = document.querySelector("#reminder-preview");
-const fields = JSON.parse(preview.dataset.fields);
-const examples = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.example]));
-function renderReminder() {
-  preview.textContent = window.NotificationVariables.render(reminder.value, fields, examples);
+if (reminder) {
+  const preview = document.querySelector("#reminder-preview");
+  const fields = JSON.parse(preview.dataset.fields);
+  const examples = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.example]));
+  function renderReminder() {
+    preview.textContent = window.NotificationVariables.render(reminder.value, fields, examples);
+  }
+  document.querySelector("#reminder-variables").addEventListener("click", event => {
+    const button = event.target.closest("[data-insert-variable]");
+    if (!button) return;
+    reminder.setRangeText("{" + button.dataset.insertVariable + "}", reminder.selectionStart, reminder.selectionEnd, "end");
+    renderReminder();
+  });
+  reminder.addEventListener("input", renderReminder);
+  window.addEventListener("DOMContentLoaded", renderReminder);
 }
-document.querySelector("#reminder-variables").addEventListener("click", event => {
-  const button = event.target.closest("[data-insert-variable]");
-  if (!button) return;
-  reminder.setRangeText("{" + button.dataset.insertVariable + "}", reminder.selectionStart, reminder.selectionEnd, "end");
-  renderReminder();
-});
-reminder.addEventListener("input", renderReminder);
-window.addEventListener("DOMContentLoaded", renderReminder);

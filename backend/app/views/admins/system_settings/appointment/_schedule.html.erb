@@ -1,0 +1,39 @@
+<%= render "rule_switch", form: f, field: AppointmentSettings::TIME_SLOT_FIELD, label: "启用分时预约",
+      help: "患者可选择一个 30 分钟时段。各时段共用所属班次的号源。",
+      controls: "appointment-default-capacity appointment-slot-capacity" %>
+<div id="appointment-default-capacity" <%= tag.attributes(hidden: @settings.time_slot_booking?) %>>
+  <%= render layout: "admins/shared/settings_row", locals: { form: f, field: :default_capacity, label: "默认放号数",
+        required: true, help: "整班预约时，号数留空的班次使用此值。" } do %>
+    <%= f.number_field :default_capacity, value: @settings.default_capacity, class: "form-control", min: 1,
+          max: 2_147_483_647, step: 1, required: true, disabled: @settings.time_slot_booking? %>
+  <% end %>
+</div>
+<div id="appointment-slot-capacity" <%= tag.attributes(hidden: !@settings.time_slot_booking?) %>>
+  <%= render layout: "admins/shared/settings_row", locals: { form: f, field: AppointmentSettings::SLOT_CAPACITY_FIELD,
+        label: "每 30 分钟最多可约人数", required: true } do %>
+    <%= f.number_field AppointmentSettings::SLOT_CAPACITY_FIELD, value: @settings.max_bookings_per_slot,
+          class: "form-control", min: 1, max: 2_147_483_647, step: 1, required: true, disabled: !@settings.time_slot_booking? %>
+  <% end %>
+</div>
+<%= render "rule_switch", form: f, field: Schedule::NIGHT_SETTING, label: "启用晚班",
+      help: "关闭后，排班日历和小程序会隐藏晚班。已有晚班会保留，重新启用后可见。" %>
+<fieldset class="mt-2">
+  <legend class="visually-hidden">班次时间</legend>
+  <% AppointmentSettings::SHIFT_TIME_DEFAULTS.each do |shift, fields| %>
+    <% name = ScheduleCalendar::SHIFT_LABELS.fetch(shift) %>
+    <%= render layout: "admins/shared/settings_row", locals: { label: name } do %>
+      <fieldset class="row g-2" aria-label="<%= name %>时间">
+        <% fields.keys.zip(%w[开始 结束]).each do |field, boundary| %>
+          <div class="col-6">
+            <%= f.label field, class: "form-label mb-1 small" do %>
+              <span class="visually-hidden"><%= name %></span><%= boundary %>
+            <% end %>
+            <% choices = boundary == "开始" ? AppointmentSettings::SLOT_TIMES[0...-1] : AppointmentSettings::SLOT_TIMES.drop(1) %>
+            <%= f.select field, choices, { selected: @settings.shift_time(field) },
+                  class: "form-select", data: { enhanced_select: "single" } %>
+          </div>
+        <% end %>
+      </fieldset>
+    <% end %>
+  <% end %>
+</fieldset>

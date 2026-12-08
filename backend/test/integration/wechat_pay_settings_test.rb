@@ -206,7 +206,10 @@ class WechatPaySettingsTest < ActionDispatch::IntegrationTest
   private
 
   def assert_private_field(field, status)
-    assert_select "#wechat_pay_#{field}[type=text][data-write-only][autocomplete=off]:not([value])"
+    control = WechatPaySettings::PEM_FIELDS.include?(field) ? "textarea" : "input[type=text]"
+    assert_select "#{control}#wechat_pay_#{field}[data-write-only][autocomplete=off]:not([value])", count: 1 do |fields|
+      assert_empty fields.first.text.strip
+    end
     assert_select "label[for=wechat_pay_#{field}] ~ [data-credential-status]", text: status
   end
 

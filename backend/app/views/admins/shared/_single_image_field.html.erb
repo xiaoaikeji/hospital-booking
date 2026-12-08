@@ -16,15 +16,15 @@
 <% size = local_assigns.fetch(:size, "avatar-md") %>
 <% fit = local_assigns.fetch(:fit, "object-cover") %>
 <% ratio = local_assigns.fetch(:ratio, "ratio-4x3") %>
+<% settings_row = local_assigns[:settings_row] %>
 <% field_label = capture do %>
-  <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+  <div class="<%= class_names("d-flex flex-wrap align-items-center gap-1", ("mb-2" unless settings_row)) %>">
     <%= form.label :image, label, class: class_names("form-label mb-0", required: required) %>
     <%= render "admins/shared/field_help", label: "查看#{label}要求",
       text: "支持 JPG、PNG 和 WebP，单张最多 #{limit} MB。#{local_assigns[:size_hint]}" %>
   </div>
 <% end %>
-<div data-single-image-field>
-  <%= field_label %>
+<% picker = capture do %>
   <div class="<%= class_names("row g-3 align-items-center" => inline, "form-fieldset mb-0" => panel) %>">
     <% preview_class = inline ? (tile ? "col-12 col-lg-4" : "col-auto") : "mb-3" %>
     <div class="<%= class_names(preview_class, "d-none" => !image, "opacity-50" => removing) %>" data-image-preview>
@@ -66,4 +66,14 @@
       <%= admin_field_errors(record, :image) if compact_picker %>
     </div>
   </div>
-</div>
+<% end %>
+<% if settings_row %>
+  <%= render layout: "admins/shared/settings_row", locals: { caption: field_label } do %>
+    <div data-single-image-field><%= picker %></div>
+  <% end %>
+<% else %>
+  <div data-single-image-field>
+    <%= field_label %>
+    <%= picker %>
+  </div>
+<% end %>

@@ -49,11 +49,13 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     defaults = { "show_unscheduled_doctors" => true, "require_booking_remark" => false,
       "display_free_fee_when_fee_is_zero" => true, "consult_requires_login" => false, "display_hospital_address" => false }
     revision = edit_revision(edit_admins_system_settings_appointment_path)
-    defaults.each do |field, enabled|
+    defaults.except("consult_requires_login").each do |field, enabled|
       assert_select "input[type=checkbox][name='appointment[#{field}]']", count: 1 do |inputs|
         assert_equal enabled, inputs.first.key?("checked")
       end
     end
+    get edit_admins_system_settings_appointment_path(tab: "consultation")
+    assert_select "#appointment_consult_requires_login:not([checked])", count: 1
     get config_path
     assert_equal defaults.merge("booking_notice" => notice, "patient_label" => "就诊人"), response.parsed_body.fetch("appointment")
 
@@ -80,11 +82,13 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
 
   test "patient consultation saves the public customer service pair independently of the group robot" do
     app = App.create!(provider: "wechat", appid: "fixture-consult", status: "active")
+    reminder = AppointmentSettings.new.reminder_text
     values = { consult_corp_id: "fixtureHospital", consult_url: "https://work.weixin.qq.com/kfid/fixtureHospital",
-      consult_requires_login: "1", require_mobile_auth: "0", booking_enable_evening: "0",
-      revision: edit_revision(edit_admins_system_settings_appointment_path) }
-    patch admins_system_settings_appointment_path, params: { appointment: values }
-    assert_redirected_to edit_admins_system_settings_appointment_path
+      consult_requires_login: "1", visit_reminder_text: "本页不提交提醒文案",
+      revision: edit_revision(edit_admins_system_settings_appointment_path(tab: "consultation")) }
+    patch admins_system_settings_appointment_path(tab: "consultation"), params: { appointment: values }
+    assert_redirected_to edit_admins_system_settings_appointment_path(tab: "consultation")
+    assert_equal reminder, AppointmentSettings.new.reminder_text
     get api_app_configuration_path(app.provider, app.appid)
     assert_equal [true, values[:consult_corp_id], values[:consult_url]],
       response.parsed_body.fetch("appointment").values_at("consult_requires_login", "consult_corp_id", "consult_url")
@@ -94,12 +98,6 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     row = Setting.create!(key: "appointment", settings: { "other" => 1 })
     revision = edit_revision(edit_admins_system_settings_appointment_path)
     assert_select "#sidebar-menu a.active[href=?]", edit_admins_system_settings_hospital_path
-    assert_select "form.card[action=?]", admins_system_settings_appointment_path, count: 1 do
-      assert_select "input[type=checkbox][name='appointment[require_mobile_auth]']"
-      assert_select "input[type=checkbox][name='appointment[booking_enable_evening]']"
-      assert_select "button[type=submit]", text: /保存设置/, count: 1
-    end
-
     save_appointment(revision, phone: "1", night: "1")
     assert_redirected_to edit_admins_system_settings_appointment_path
     assert_equal({ "other" => 1, "require_mobile_auth" => true, "booking_enable_evening" => true }, row.reload.settings)
@@ -130,8 +128,52 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     assert_audit "appointment.update", "success", row, "require_mobile_auth"
   end
 
+  test "each appointment tab renders and saves only its own fields" do
+    row = Setting.create!(key: "appointment", settings: { "booking_enable_evening" => true, "return_hint" => "原退号提示" })
+    assert_equal AppointmentSettings::FIELDS.sort, AppointmentSettings::TAB_FIELDS.values.flatten.sort
+
+    AppointmentSettings::TAB_FIELDS.each do |tab, fields|
+      edit_path = edit_admins_system_settings_appointment_path(tab: tab)
+      get edit_path
+      assert_response :success
+      assert_select "nav[aria-label='系统设置'] a[aria-current=page][href=?]", edit_path, count: 1
+      assert_select "form.card[action=?]", admins_system_settings_appointment_path(tab: tab), count: 1 do
+        assert_select "nav", count: 0
+        assert_select "button[type=submit]", text: /保存设置/, count: 1
+        assert_select "[name^='appointment[']" do |controls|
+          assert_equal (fields + [ "revision" ]).sort, controls.map { |control| control["name"].delete_prefix("appointment[").delete_suffix("]") }.uniq.sort
+        end
+      end
+    end
+
+    booking_path = admins_system_settings_appointment_path(tab: "booking")
+    patch booking_path, params: { appointment: {
+      revision: AppointmentSettings.new.revision, require_mobile_auth: "1", patient_label: "预约人",
+      booking_enable_evening: "0", return_hint: "越过页签的修改"
+    } }
+    assert_redirected_to edit_admins_system_settings_appointment_path(tab: "booking")
+    assert_equal [ true, "预约人", true, "原退号提示" ], row.reload.settings.values_at("require_mobile_auth", "patient_label", "booking_enable_evening", "return_hint")
+    assert_audit "appointment.update", "success", row, "require_mobile_auth", "patient_label"
+
+    schedule_path = admins_system_settings_appointment_path(tab: "schedule")
+    revision = AppointmentSettings.new.revision
+    patch schedule_path, params: { appointment: { revision:, booking_enable_evening: "0", booking_morning_end_at: "07:30" } }
+    assert_response :unprocessable_content
+    assert_select "form.card[action=?] [role=alert]", schedule_path, text: /开始时间/
+    assert_equal true, row.reload.settings.fetch("booking_enable_evening")
+
+    patch schedule_path, params: { appointment: { revision:, booking_enable_evening: "0", default_capacity: "25" } }
+    assert_redirected_to edit_admins_system_settings_appointment_path(tab: "schedule")
+    assert_equal [ true, false, 25, "原退号提示" ], row.reload.settings.values_at("require_mobile_auth", "booking_enable_evening", "default_capacity", "return_hint")
+
+    patch admins_system_settings_appointment_path(tab: "unknown"), params: { appointment: { revision:, return_hint: "忽略" } }
+    assert_response :bad_request
+    assert_equal "原退号提示", row.reload.settings.fetch("return_hint")
+  end
+
   test "time-slot settings validate all windows and preserve the per-slot limit when switched off" do
-    path = edit_admins_system_settings_appointment_path
+    path = edit_admins_system_settings_appointment_path(tab: "schedule")
+    update_path = admins_system_settings_appointment_path(tab: "schedule")
     revision = edit_revision(path)
     assert_select "#appointment_booking_by_time_slot:not([checked])"
     assert_select "#appointment_max_bookings_per_slot[value='5'][disabled]"
@@ -145,7 +187,7 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
       [ { booking_morning_end_at: "11:15" }, AppointmentSettings::INVALID_TIME ],
       [ { booking_morning_begin_at: "11:30" }, AppointmentSettings::INVALID_WINDOW ],
       [ { booking_afternoon_end_at: "17:30" }, AppointmentSettings::OVERLAPPING_WINDOWS ] ].each do |invalid, reason|
-      patch admins_system_settings_appointment_path, params: { appointment: input.merge(invalid) }
+      patch update_path, params: { appointment: input.merge(invalid) }
       assert_response :unprocessable_content
       refute AppointmentSettings.new.time_slot_booking?
       assert_equal "12:00", AppointmentSettings.new.shift_time("booking_morning_end_at")
@@ -162,7 +204,7 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "unrecognized-text-fixture"
     assert_not_includes response.body, "hidden-value-fixture"
 
-    patch admins_system_settings_appointment_path, params: { appointment: input }
+    patch update_path, params: { appointment: input }
     assert_redirected_to path
     row = Setting.find_by!(key: "appointment")
     assert_audit "appointment.update", "success", row, "booking_by_time_slot", "max_bookings_per_slot",
@@ -178,7 +220,7 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /配置已变化/
     assert_equal [ 6, nil ], row.reload.settings.values_at("max_bookings_per_slot", "booking_notice")
 
-    patch admins_system_settings_appointment_path, params: {
+    patch update_path, params: {
       appointment: input.except(:max_bookings_per_slot).merge(revision: AppointmentSettings.new.revision, booking_by_time_slot: "0")
     }
     assert_redirected_to path

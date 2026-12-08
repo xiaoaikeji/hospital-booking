@@ -1,5 +1,8 @@
 module AdminsHelper
   LOG_ACTIONS = Log::OPERATION_EVENTS.to_h { |(_category, action), label| [ action, label ] }.freeze
+  APPOINTMENT_SETTING_TABS = {
+    "booking" => "预约规则", "schedule" => "号源班次", "reminder" => "就诊提醒", "consultation" => "在线咨询", "refunds" => "退款规则"
+  }.freeze
 
   def patient_label = @patient_label ||= AppointmentSettings.new.patient_label
 
@@ -34,7 +37,9 @@ module AdminsHelper
     {
       "医院设置" => [
         [ "医院资料", edit_admins_system_settings_hospital_path, "admins/system_settings/hospital" ],
-        [ "预约设置", edit_admins_system_settings_appointment_path, "admins/system_settings/appointment" ]
+        *APPOINTMENT_SETTING_TABS.map do |tab, label|
+          [ label, edit_admins_system_settings_appointment_path(tab: tab), "admins/system_settings/appointment", tab ]
+        end
       ],
       "接入设置" => [
         [ "微信支付", edit_admins_system_settings_wechat_pay_path, "admins/system_settings/wechat_pay" ],
@@ -82,7 +87,8 @@ module AdminsHelper
       ] ]
       settings_navigation.each do |label, tabs|
         pages = label == "医院设置" ? hospital_pages : system_pages
-        pages << [ label, tabs.first.second, tabs.map(&:last) ]
+        controllers = tabs.map { |_, _, controller| controller }.uniq
+        pages << [ label, tabs.first.second, controllers ]
       end
       system_pages << [ "管理员列表", admins_administrators_path, "admins/administrators" ]
     end

@@ -1,0 +1,9 @@
+<%= render "rule_switch", form: f, field: "consult_requires_login", label: "咨询前登录", help: "启用后，游客咨询前先登录。" %>
+<%= render layout: "admins/shared/settings_row", locals: { form: f, field: :consult_corp_id, label: "企业 ID",
+      help: "企业 ID 与微信客服链接需同时填写，或同时留空。" } do %>
+  <%= f.text_field :consult_corp_id, value: @settings.consultation["consult_corp_id"], class: "form-control" %>
+<% end %>
+<%= render layout: "admins/shared/settings_row", locals: { form: f, field: :consult_url, label: "微信客服链接" } do %>
+  <%= f.text_field :consult_url, value: @settings.consultation["consult_url"], class: "form-control",
+        placeholder: "https://work.weixin.qq.com/kfid/…" %>
+<% end %>

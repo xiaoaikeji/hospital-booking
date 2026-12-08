@@ -11,34 +11,29 @@
   <% choices.unshift(["存储方式无效，请重新选择", "", { disabled: true, selected: true }]) %>
 <% end %>
 <%= render "admins/system_settings/navigation", title: "存储设置" %>
-<%= form_with url: admins_system_settings_storage_path, scope: :storage_settings, method: :patch, class: "card", data: { admin_form: true, storage_settings: true } do |form| %>
+<%= form_with url: admins_system_settings_storage_path, scope: :storage_settings, method: :patch, class: "card settings-sheet", data: { admin_form: true, storage_settings: true } do |form| %>
   <%= form.hidden_field :revision, value: revision %>
-  <%= render layout: "admins/shared/configuration_card", locals: { title: "文件存储", record: @settings, clear_target: "#clear-storage-settings-confirmation", clear_disabled: !can_clear } do %>
-    <div class="row g-3">
-      <div class="col-md-6" data-storage-service>
-        <%= render "admins/shared/configuration_field", form: form, record: @settings, field: "service", label: "存储方式", field_data: fields.fetch("service"), choices: choices, enhanced_select: "single" %>
-      </div>
+  <%= render layout: "admins/shared/configuration_card", locals: { title: "文件存储", record: @settings, settings: true, clear_target: "#clear-storage-settings-confirmation", clear_disabled: !can_clear } do %>
+    <div data-storage-service>
+      <%= render "admins/shared/configuration_field", form: form, record: @settings, field: "service", label: "存储方式",
+            field_data: fields.fetch("service"), choices: choices, enhanced_select: "single", settings: true %>
     </div>
     <% provider_fields.each do |provider, placeholders| %>
       <% enabled = fields.fetch("service").value == provider %>
-      <%= tag.fieldset class: "mt-3", data: { storage_provider: provider }, hidden: !enabled, disabled: !enabled do %>
-        <div class="row g-3">
-          <% placeholders.each do |field, placeholder| %>
-            <div class="col-md-6">
-              <%= render "admins/shared/configuration_field", form: form, record: @settings, field: field, label: StorageSettings::LABELS.fetch(field), field_data: fields.fetch(field), placeholder: placeholder %>
-            </div>
-          <% end %>
-        </div>
+      <%= tag.fieldset data: { storage_provider: provider }, hidden: !enabled, disabled: !enabled do %>
+        <% placeholders.each do |field, placeholder| %>
+          <% field_data = fields.fetch(field) %>
+          <%= render "admins/shared/configuration_field", form: form, record: @settings, field: field,
+                label: StorageSettings::LABELS.fetch(field), field_data: field_data, placeholder: placeholder,
+                settings: true %>
+        <% end %>
         <% if provider == "tencent_cos" %>
-          <%= tag.details class: "mt-3 border-top pt-3", open: @settings.errors[:endpoint].any? do %>
-            <summary class="fw-medium">高级设置</summary>
-            <div class="row mt-2">
-              <div class="col-md-6">
-                <%= render "admins/shared/configuration_field", form: form, record: @settings, field: "endpoint",
-                  label: StorageSettings::LABELS.fetch("endpoint"), field_data: fields.fetch("endpoint"),
+          <% endpoint = fields.fetch("endpoint") %>
+          <%= tag.details open: @settings.errors[:endpoint].any? || endpoint.source == IntegrationSettings::DAMAGED_SOURCE do %>
+            <summary class="py-2">自定义 API 地址</summary>
+            <%= render "admins/shared/configuration_field", form: form, record: @settings, field: "endpoint",
+                  label: StorageSettings::LABELS.fetch("endpoint"), field_data: endpoint, settings: true,
                   placeholder: "未自定义时按地域生成", help: "仅在使用自定义 COS 网关或专用网络入口时填写 HTTPS 地址。" %>
-              </div>
-            </div>
           <% end %>
         <% end %>
       <% end %>

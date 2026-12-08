@@ -3,9 +3,12 @@
 <% end %>
 <% pages = settings_navigation.values.find { |tabs| tabs.any? { |_, _, controller| controller == controller_path } } %>
 <% if pages && pages.size > 1 %>
-  <nav class="nav nav-tabs mb-3" aria-label="系统设置">
-    <% pages.each do |label, path, controller| %>
-      <%= link_to label, path, class: class_names("nav-link", active: controller == controller_path), aria: { current: ("page" if controller == controller_path) } %>
+  <% appointment_tabs = pages.any? { |_, _, _, tab| tab } %>
+  <nav class="<%= class_names("nav nav-tabs mb-3", ("row row-cols-3 row-cols-sm-auto mx-0" if appointment_tabs)) %>" aria-label="系统设置">
+    <% pages.each do |label, path, controller, tab| %>
+      <% active = controller == controller_path && (tab.nil? || tab == @tab) %>
+      <%= link_to label, path, class: class_names("nav-link text-center", active: active),
+            aria: { current: ("page" if active) } %>
     <% end %>
   </nav>
 <% end %>
