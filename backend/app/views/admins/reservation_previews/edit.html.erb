@@ -79,12 +79,15 @@
   </div>
 
   <div class="card-footer bg-transparent">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-      <span class="text-secondary small">当前为静态预览，修改不会保存。</span>
-      <div class="btn-list ms-auto">
-        <%= link_to detail_path, class: "btn" do %><%= render "layouts/admins/icon", name: :close %>取消<% end %>
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#reservation-save-preview"><%= render "layouts/admins/icon", name: :save %>保存修改</button>
+    <div class="row align-items-center g-3">
+      <div class="col-12 col-md"><span class="text-secondary small">当前为静态预览，修改不会保存。</span></div>
+      <div class="col-12 col-md-auto">
+        <div class="btn-list justify-content-center column-gap-4 row-gap-3">
+          <%= link_to detail_path, class: "btn" do %><%= render "layouts/admins/icon", name: :close %>取消<% end %>
+          <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#reservation-save-preview"><%= render "layouts/admins/icon", name: :save %>保存修改</button>
+        </div>
       </div>
+      <div class="d-none d-md-block col-md" aria-hidden="true"></div>
     </div>
   </div>
 </section>

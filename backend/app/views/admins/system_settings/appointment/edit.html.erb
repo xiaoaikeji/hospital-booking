@@ -4,8 +4,7 @@
 <%= render "admins/system_settings/navigation", title: "预约设置" %>
 <%= form_with scope: :appointment, url: admins_system_settings_appointment_path, method: :patch, class: "card", data: { admin_form: true } do |f| %>
   <%= f.hidden_field :revision, value: @settings.revision %>
-  <%= render layout: "admins/shared/configuration_card", locals: { title: "预约规则", record: @settings,
-    footer_actions_class: "pe-6 pe-md-5" } do %>
+  <%= render layout: "admins/shared/configuration_card", locals: { title: "预约规则", record: @settings } do %>
     <section aria-labelledby="appointment-display-title">
       <h3 class="h3 mb-3" id="appointment-display-title">预约与展示</h3>
       <% display_rules = [

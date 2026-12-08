@@ -12,7 +12,7 @@
       <div class="col-md-6 col-xl-4"><label class="form-label" for="sample-password">密码显示切换</label><div class="input-group input-group-flat"><input class="form-control" id="sample-password" type="password" autocomplete="new-password" placeholder="仅演示，不会保存"><span class="input-group-text"><%= render "admins/shared/password_toggle", input_id: "sample-password" %></span></div></div>
       <div class="col-12"><label class="form-label" for="sample-description">服务说明</label><textarea class="form-control" id="sample-description" rows="3" data-bs-toggle="autosize" placeholder="填写服务内容"></textarea></div>
     </div></div>
-    <div class="card-footer bg-transparent"><div class="btn-list justify-content-end"><button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#component-notice"><%= render "layouts/admins/icon", name: :close %>取消</button><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#component-notice"><%= render "layouts/admins/icon", name: :save %>保存</button></div></div>
+    <div class="card-footer bg-transparent"><div class="btn-list justify-content-center column-gap-4 row-gap-3"><button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#component-notice"><%= render "layouts/admins/icon", name: :close %>取消</button><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#component-notice"><%= render "layouts/admins/icon", name: :save %>保存</button></div></div>
   </section></div>
   <div class="col-12"><section class="card" aria-labelledby="form-units-title">
     <div class="card-header"><h2 class="card-title" id="form-units-title">金额、单位与数量</h2></div>
