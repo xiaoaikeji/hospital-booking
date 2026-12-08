@@ -30,7 +30,7 @@
     </div>
     <% fields = WechatPaySettings::COMMON + WechatPaySettings::MATERIAL.values.flatten - WechatPaySettings::BACKUP %>
     <% fields.each do |field| %>
-      <% label = WechatPaySettings::LABELS.fetch(field) %>
+      <% label = field == "verification_id" ? "公钥 ID 或平台证书序列号" : WechatPaySettings::LABELS.fetch(field) %>
       <% group = WechatPaySettings::MATERIAL.find { |_version, fields| fields.include?(field) }&.first
          inactive = group && group != version
          pem = WechatPaySettings::PEM_FIELDS.include?(field)

@@ -7,7 +7,7 @@
 <% required = local_assigns[:required] %>
 <% source_color = "secondary" if settings && field_data.source == "未配置" %>
 <% caption = capture do %>
-  <div class="<%= class_names("d-flex flex-wrap align-items-center gap-2", ("mb-2" unless settings)) %>">
+  <div class="<%= class_names("d-flex flex-wrap align-items-center", settings ? "gap-1" : "gap-2 mb-2") %>">
     <%= form.label field, label, class: class_names("form-label mb-0", required: required) %>
     <% if local_assigns[:help] %><%= render "admins/shared/field_help", text: help, label: "查看#{label}说明" %><% end %>
     <% if field_data.write_only %>
