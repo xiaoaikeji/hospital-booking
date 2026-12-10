@@ -1,4 +1,4 @@
-<% content_for :title, '微信模板消息 · Booking 管理后台' %>
+<% content_for :title, '微信模板消息' %>
 <% bindings = @config&.data&.fetch('template_bindings', {}) || {} %>
 <% available = @app && (@templates.present? || bindings.any?) %>
 <% content_for :fill_content, "true" unless available %>

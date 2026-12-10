@@ -1,4 +1,4 @@
-<% content_for :title, "#{title} · Booking 管理后台" %>
+<% content_for :title, title %>
 <% content_for :head do %><%= javascript_include_tag "admins/page_links", defer: true %><% end %>
 <%= render "admins/shared/enhanced_select_assets" %>
 <% context = { app_id: @app&.id, position: @position, **list_page_params } %>

@@ -3,10 +3,10 @@
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="展开侧边导航">
       <span class="navbar-toggler-icon"></span>
     </button>
-    <div class="navbar-brand navbar-brand-autodark justify-content-center">
-      <a href="<%= admins_root_path %>" class="d-flex align-items-center text-reset text-decoration-none">
+    <div class="navbar-brand navbar-brand-autodark fs-2">
+      <a href="<%= admins_root_path %>" class="d-flex align-items-center mx-auto text-reset text-decoration-none" aria-label="<%= t("admin_ui.system_name") %>首页">
         <%= render "layouts/admins/brand_mark" %>
-        <span class="nav-link-title"><span class="ms-2">Booking</span></span>
+        <span class="nav-link-title"><span class="ms-2"><%= t("admin_ui.system_name") %></span></span>
       </a>
     </div>
     <div class="navbar-footer admin-sidebar-account">

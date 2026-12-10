@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # Build static fallback pages without booting Rails or connecting to services.
 require "erb"
+require "yaml"
 
 ROOT = File.expand_path("..", __dir__)
 HOME_ACTION = { label: "返回后台首页", href: "/admins", icon: :arrow }.freeze
@@ -70,9 +71,12 @@ illustration_markup = %w[booking-calendar.svg booking-calendar-dark.svg].map do 
   File.read(File.join(ROOT, "public/error-assets", file))
 end.join("\n")
 brand_markup = File.read(File.join(ROOT, "app/views/layouts/admins/_brand_mark.html.erb")).rstrip
+admin_locale = YAML.safe_load_file(File.join(ROOT, "config/locales/admins.zh-CN.yml"))
+system_name = admin_locale.fetch("zh-CN").fetch("admin_ui").fetch("system_name")
 template = File.read(File.join(ROOT, "app/views/admins/shared/_error_page.html.erb"))
 pages = ERROR_PAGES.map do |definition|
   page = definition.merge(
+    system_name: system_name,
     file: definition.fetch(:file, "#{definition.fetch(:status)}.html"),
     badge: definition.fetch(:badge, "#{definition.fetch(:status)} · #{definition.fetch(:label)}"),
     actions: definition.fetch(:actions, [ HOME_ACTION, LIST_ACTION ])
@@ -93,7 +97,7 @@ File.write(File.join(ROOT, "public/error-pages.html"), <<~HTML)
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <meta name="robots" content="noindex, nofollow">
-      <title>错误页预览 · Booking</title>
+      <title>错误页预览 · #{ERB::Util.h(system_name)}</title>
       <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
       <link rel="stylesheet" href="/error-assets/tabler.min.css">
       <link rel="stylesheet" href="/error-assets/tabler-themes.min.css">

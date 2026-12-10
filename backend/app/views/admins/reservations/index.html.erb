@@ -1,4 +1,4 @@
-<% content_for :title, "预约列表 · Booking 管理后台" %>
+<% content_for :title, "预约列表" %>
 <% empty = @reservations.empty? %>
 <% content_for :fill_content, "true" if empty %>
 <% filter_url = method(:reservation_filter_path) %>

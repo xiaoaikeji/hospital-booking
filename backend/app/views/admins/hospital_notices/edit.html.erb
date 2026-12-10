@@ -1,7 +1,7 @@
 <% title = @template.persisted? ? "编辑模板" : (@source ? "复制模板" : "新增模板") %>
 <% back = admins_hospital_notices_path(event: params[:event].presence_in(Appointments::GroupNotice::EVENTS.keys), **list_page_params) %>
 <% choose_event = @template.new_record? && !@source %>
-<% content_for :title, "#{title} · Booking 管理后台" %>
+<% content_for :title, title %>
 <% content_for :head do %><%= javascript_include_tag "admins/reply_composer", defer: true %><% end %>
 <%= render "admins/shared/enhanced_select_assets" %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: title, icon: :bell } do %>

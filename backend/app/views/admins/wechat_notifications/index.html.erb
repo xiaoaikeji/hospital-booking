@@ -1,4 +1,4 @@
-<% content_for :title, "微信通知记录 · Booking 管理后台" %>
+<% content_for :title, "微信通知记录" %>
 <% empty = @events.empty? %>
 <% content_for :fill_content, "true" if empty %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "微信通知记录", icon: :bell } do %>

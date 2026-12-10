@@ -1,4 +1,4 @@
-<% content_for :title, "日志详情 · Booking 管理后台" %>
+<% content_for :title, "日志详情" %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "日志 ##{@log.id}", icon: :chart } do %>
   <%= link_to admins_operation_logs_path(@list_context), class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :arrow_left %>返回列表<% end %>
 <% end %>

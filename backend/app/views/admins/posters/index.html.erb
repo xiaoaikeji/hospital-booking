@@ -1,4 +1,4 @@
-<% content_for :title, "通用海报 · Booking 管理后台" %>
+<% content_for :title, "通用海报" %>
 <% content_for :fill_content, "true" if @posters.empty? %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "通用海报", icon: :templates } do %>
   <%= link_to new_admins_poster_path, class: "btn btn-primary" do %><%= render "layouts/admins/icon", name: :plus %>新增海报<% end %>

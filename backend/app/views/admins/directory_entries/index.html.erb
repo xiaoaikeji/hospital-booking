@@ -1,4 +1,4 @@
-<% content_for :title, "#{entry_title} · Booking 管理后台" %>
+<% content_for :title, entry_title %>
 <% content_for :fill_content, "true" if @entries.empty? %>
 <% editable = current_admin.maintain_booking_directory? %>
 <% doctor = entry_model == Doctor %>

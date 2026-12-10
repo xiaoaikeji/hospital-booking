@@ -1,4 +1,4 @@
-<% content_for :title, "应用管理 · Booking 管理后台" %>
+<% content_for :title, "应用管理" %>
 <% empty = @apps.empty? %>
 <% content_for :head do %><%= javascript_include_tag "admins/app_qrcode", defer: true %><% end %>
 <% content_for :fill_content, "true" if empty %>

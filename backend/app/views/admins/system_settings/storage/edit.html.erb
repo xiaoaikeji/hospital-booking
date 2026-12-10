@@ -1,4 +1,4 @@
-<% content_for :title, "存储设置 · Booking 管理后台" %>
+<% content_for :title, "存储设置" %>
 <%= render "admins/shared/enhanced_select_assets" %>
 <% fields = StorageSettings::FIELDS.keys.index_with { |field| @settings.form_field(field) } %>
 <% revision = @settings.revision; can_clear = @settings.stored? %>

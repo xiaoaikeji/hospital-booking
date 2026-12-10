@@ -1,6 +1,6 @@
 <% reservation = @reservation %>
 <% can_cancel_payment = @editable && reservation.pending_payment? && !reservation.payment_cancel_requested_at? %>
-<% content_for :title, "#{reservation.order_no} · 预约详情 · Booking 管理后台" %>
+<% content_for :title, "#{reservation.order_no} · 预约详情" %>
 <% content_for :head do %>
   <%= javascript_include_tag "admins/reservation_refunds", defer: true %>
 <% end %>

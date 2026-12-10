@@ -1,4 +1,4 @@
-<% content_for :title, "自定义菜单 · Booking 管理后台" %>
+<% content_for :title, "自定义菜单" %>
 <% content_for :fill_content, "true" unless @app %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "自定义菜单", icon: :templates } do %>
   <% if @app && @app != @accounts.first %>

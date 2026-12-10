@@ -1,4 +1,4 @@
-<% content_for :title, "系统记录 · Booking 管理后台" %>
+<% content_for :title, "系统记录" %>
 <% empty = @logs.empty? %>
 <% content_for :fill_content, "true" if empty %>
 <% url = ->(changes) { admins_system_logs_path(@filters.merge(changes).compact) } %>

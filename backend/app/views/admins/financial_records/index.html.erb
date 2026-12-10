@@ -3,7 +3,7 @@
 <% date_label = @refunds ? "发起日期" : "付款日期" %>
 <% search_placeholder = @refunds ? "预约号 / 支付单号 / 退款单号" : "预约号 / 支付单号 / 微信交易号" %>
 <% empty = @records.empty? %>
-<% content_for :title, "#{title} · Booking 管理后台" %>
+<% content_for :title, title %>
 <% content_for :fill_content, "true" if empty %>
 <%= render "admins/shared/list_page_header", title: title, icon: :wallet %>
 

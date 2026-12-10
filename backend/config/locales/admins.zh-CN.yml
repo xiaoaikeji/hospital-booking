@@ -1,4 +1,6 @@
 zh-CN:
+  admin_ui:
+    system_name: 小艾预约挂号系统
   activerecord:
     models:
       admin: 管理员

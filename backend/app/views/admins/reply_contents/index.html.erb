@@ -1,4 +1,4 @@
-<% content_for :title, "回复内容 · Booking 管理后台" %>
+<% content_for :title, "回复内容" %>
 <% empty = @replies.empty? %>
 <% content_for :fill_content, "true" if empty %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "回复内容", icon: :templates } do %>

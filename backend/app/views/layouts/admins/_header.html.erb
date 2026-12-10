@@ -1,8 +1,8 @@
 <header class="navbar navbar-expand d-print-none" aria-label="顶部导航">
   <div class="container-xl flex-nowrap gap-2">
-    <a href="<%= admins_root_path %>" class="navbar-brand d-none gap-2 flex-shrink-0" data-admin-horizontal-brand aria-label="Booking 首页">
+    <a href="<%= admins_root_path %>" class="navbar-brand d-none gap-2 flex-shrink-0 fs-2" data-admin-horizontal-brand aria-label="<%= t("admin_ui.system_name") %>首页">
       <%= render "layouts/admins/brand_mark" %>
-      <span class="d-none d-xl-inline">Booking</span>
+      <span class="d-none d-xl-inline"><%= t("admin_ui.system_name") %></span>
     </a>
     <div class="navbar-nav flex-row flex-shrink-0 order-last">
       <div class="nav-item">

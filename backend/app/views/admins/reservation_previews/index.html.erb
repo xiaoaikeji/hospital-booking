@@ -1,4 +1,4 @@
-<% content_for :title, "预约演示 · Booking 管理后台" %>
+<% content_for :title, "预约演示" %>
 <% content_for :fill_content, "true" if @reservations.empty? %>
 <% filter_url = ->(changes = {}) { admins_reservation_previews_path(@filters.merge(q: @query.presence).merge(changes).compact) } %>
 <% list_context = @filters.merge(q: @query.presence, page: @page).compact %>

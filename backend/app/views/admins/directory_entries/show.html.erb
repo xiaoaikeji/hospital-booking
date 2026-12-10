@@ -1,4 +1,4 @@
-<% content_for :title, "#{@entry.name} · #{entry_title} · Booking 管理后台" %>
+<% content_for :title, "#{@entry.name} · #{entry_title}" %>
 <% doctor = entry_model == Doctor %>
 <% image = { asset: polymorphic_path([:image, :admins, @entry]), title: @entry.name } if @entry.image.attached? %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: @entry.name, icon: (doctor ? :users : :package) } do %>

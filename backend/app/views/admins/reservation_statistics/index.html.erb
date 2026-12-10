@@ -1,4 +1,4 @@
-<% content_for :title, "预约统计 · Booking 管理后台" %>
+<% content_for :title, "预约统计" %>
 <% filters = params.permit(:period, :unit, :app, :doctor_id, :channel, *(@finance ? [:exclude_merchant] : [])).to_h.symbolize_keys.compact_blank %>
 <% empty = @rows.empty? %>
 <% content_for :fill_content, "true" if empty %>

@@ -1,4 +1,4 @@
-<% content_for :title, "#{title} · Booking 管理后台" %>
+<% content_for :title, title %>
 <% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
 <%= render "admins/shared/enhanced_select_assets" %>
 <% content_for :head do %><%= javascript_include_tag "admins/app_type", defer: true unless @app.persisted? %><% end %>

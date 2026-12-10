@@ -1,4 +1,4 @@
-<% content_for :title, "渠道二维码 · Booking 管理后台" %>
+<% content_for :title, "渠道二维码" %>
 <% empty = @codes.blank? %>
 <% content_for :fill_content, "true" if empty %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "渠道二维码", icon: :qrcode } do %>
