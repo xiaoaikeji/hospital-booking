@@ -5,30 +5,31 @@
   <section class="card mb-3" aria-label="选择小程序">
     <div class="list-group list-group-flush">
       <%= render "admins/shared/list_filter_row", label: "小程序", key: :app_id, options: mini_program_scope_options(@apps),
-        selected: @app.id, include_all: false, filter_url: ->(changes) { admins_mini_program_appearance_path(changes) } %>
+        selected: @app.id, include_all: false,
+        after_options: (@app.accessible? ? nil : tag.span("小程序已停用", class: "badge bg-warning-lt align-self-center ms-2")),
+        filter_url: ->(changes) { admins_mini_program_appearance_path(changes) } %>
     </div>
   </section>
   <%= form_with url: admins_app_page_presentation_path(@app), method: :patch, class: "card" do %>
-    <div class="card-header">
-      <h2 class="card-title text-break"><%= @app.display_name %></h2>
-      <% unless @app.accessible? %><span class="badge bg-warning-lt ms-2">小程序已停用</span><% end %>
-    </div>
     <div class="card-body">
       <%= hidden_field_tag "presentation[lock_version]", @presentation_version || @app.lock_version %>
       <%= render "admins/shared/form_errors", record: @presentation %>
       <div class="row g-4">
-        <fieldset class="col-12 col-lg-3">
+        <fieldset class="col-12 col-lg-5 col-xl-4">
           <legend class="form-label mb-3">当前外观</legend>
-          <div class="form-selectgroup">
+          <div class="mini-program-appearance-previews d-grid gap-3">
             <% MiniProgramPresentation::APPEARANCES.each do |value| %>
-              <label class="form-selectgroup-item">
-                <%= radio_button_tag "presentation[appearance]", value, @presentation.appearance == value, class: "form-selectgroup-input" %>
-                <span class="form-selectgroup-label">外观 <%= value %></span>
+              <label class="form-imagecheck">
+                <%= radio_button_tag "presentation[appearance]", value, @presentation.appearance == value, class: "form-imagecheck-input" %>
+                <span class="form-imagecheck-figure overflow-hidden">
+                  <span class="d-block text-center fw-medium px-4 py-2">外观 <%= value %></span>
+                  <%= image_tag "admins/mini_program_appearances/home-#{value.downcase}.webp", class: "d-block w-100 h-auto border-top", width: 500, height: 1082, alt: "" %>
+                </span>
               </label>
             <% end %>
           </div>
         </fieldset>
-        <fieldset class="col-12 col-lg-9">
+        <fieldset class="col-12 col-lg-7 col-xl-8">
           <legend class="form-label mb-3">底部导航</legend>
           <div class="row gx-3 small text-secondary d-none d-sm-flex pb-2" aria-hidden="true">
             <span class="col-3">入口</span><span class="col-5">显示名称</span><span class="col-2">排序</span><span class="col-2 text-end">显示</span>

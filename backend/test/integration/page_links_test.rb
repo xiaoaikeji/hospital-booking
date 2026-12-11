@@ -196,7 +196,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "nav[aria-label=小程序] a", count: 1
     assert_select "nav[aria-label=小程序] a.active[aria-current=page][href=?]", admins_mini_program_appearance_path(app_id: app.id), text: app.display_name
-    assert_select "h2", text: app.display_name
+    assert_select ".card-header", text: app.display_name, count: 0
     assert_select "form[action=?]", admins_app_page_presentation_path(app)
   end
 
