@@ -83,6 +83,83 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     assert_equal({ "home_banner" => [], "profile_menu" => [] }, config(douyin).fetch("links"))
   end
 
+  test "appearance and navigation belong to the selected WeChat app across both appearances" do
+    first = App.create!(provider: "wechat", appid: "wx-first-appearance", status: "active")
+    second = App.create!(provider: "wechat", appid: "wx-second-appearance", status: "active")
+    menu = Link.create!(position: "profile_menu", name: "通用菜单")
+    sign_in_as("super_admin")
+    get admins_page_links_path
+    assert_select "form input[name='presentation[appearance]']", count: 0
+    get admins_page_links_path(app_id: first.id, position: "profile_menu")
+    assert_select "form[action=?]", admins_app_page_presentation_path(first, position: "profile_menu") do
+      assert_select "input[type=radio][value=A][checked]"
+      assert_select "input[type=checkbox][checked]", count: 3
+    end
+
+    defaults = config(first)
+    assert_equal "A", defaults["appearance"]
+    assert_equal %w[home booking profile], defaults.fetch("tab_bar").pluck("icon")
+    input = MiniProgramPresentation.for(first).settings
+    input["tabs"].each_value { |row| row["enabled"] = "1" }
+    input["tabs"]["profile"].merge!("label" => "个人中心", "sort_order" => "0")
+    input["tabs"]["home"]["sort_order"] = "2"
+    input["tabs"]["booking"]["enabled"] = "0"
+    input.merge!("appearance" => "B", "lock_version" => first.lock_version)
+    path = admins_app_page_presentation_path(first, position: "profile_menu")
+    patch path, params: { presentation: input }
+    assert_redirected_to admins_page_links_path(app_id: first.id, position: "profile_menu")
+    follow_redirect!
+    assert_select "input[type=radio][value=B][checked]"
+    assert_select "input#profile-label[value='个人中心']"
+    assert_select "input[type=checkbox][name='presentation[tabs][booking][enabled]'][checked]", count: 0
+    result = config(first)
+    assert_equal "B", result["appearance"]
+    assert_equal [
+      { "label" => "个人中心", "url" => "/pages/ucenter/index", "link_type" => "tab", "icon" => "profile" },
+      defaults.fetch("tab_bar").first
+    ], result["tab_bar"]
+    assert_equal [menu.id], ids(result, "profile_menu")
+    assert_equal defaults.values_at("appearance", "tab_bar", "links"), config(second).values_at("appearance", "tab_bar", "links")
+
+    patch path, params: { presentation: input.merge("appearance" => "A") }
+    assert_match(/已变更/, flash[:alert])
+    assert_equal "B", config(first)["appearance"]
+    input.merge!("appearance" => "A", "lock_version" => first.reload.lock_version)
+    patch path, params: { presentation: input }
+    assert_response :see_other
+    assert_equal ["A", result["tab_bar"], result["links"]], config(first).values_at("appearance", "tab_bar", "links")
+
+    input["lock_version"] = first.reload.lock_version
+    input["tabs"].each_value { |row| row["enabled"] = "0" }
+    patch path, params: { presentation: input }
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /至少显示一个/
+    assert_equal result["tab_bar"], config(first)["tab_bar"]
+    assert_equal 2, Log.where(action: "app.page_presentation", target_type: "App", target_id: first.id).count
+  end
+
+  test "only super admins may save presentation and only for a WeChat mini program" do
+    app = App.create!(provider: "wechat", appid: "wx-test-scope", status: "active")
+    sign_in_as("operator")
+    patch admins_app_page_presentation_path(app)
+    assert_response :forbidden
+    delete destroy_admin_session_path
+    sign_in_as("super_admin")
+    douyin = App.create!(provider: "douyin", appid: "tt-test-scope", status: "active")
+    official = App.create!(provider: "wechat", app_type: "official_account", appid: "wx-oa-scope")
+    [douyin, official].each do |other|
+      patch admins_app_page_presentation_path(other)
+      assert_response :not_found
+    end
+    refute config(douyin).key?("appearance")
+    input = MiniProgramPresentation.for(app).settings.merge("lock_version" => app.lock_version)
+    input["tabs"].delete("booking")
+    patch admins_app_page_presentation_path(app), params: { presentation: input.merge("appearance" => "C") }
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /有效的外观/
+    assert_equal({}, app.reload.page_presentation)
+  end
+
   test "page configuration reads and writes require a super administrator" do
     link = Link.create!(position: "profile_menu", name: "通用菜单")
     %w[operator customer_service].each do |role|

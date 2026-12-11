@@ -79,6 +79,7 @@ class Log < ApplicationRecord
     [ "app", "app.user_sharing" ] => "修改用户共享",
     [ "app", "app.update" ] => "修改应用资料、密钥或状态",
     [ "app", "app.destroy" ] => "删除应用",
+    [ "app", "app.page_presentation" ] => "修改小程序外观和底部导航",
     [ "app", "link.create" ] => "新增小程序页面配置",
     [ "app", "link.update" ] => "修改小程序页面配置",
     [ "app", "link.reorder" ] => "调整小程序页面配置顺序",

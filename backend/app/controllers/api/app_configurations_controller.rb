@@ -14,6 +14,7 @@ module Api
       config = @app.slice(:provider, :appid, :nickname, :status)
       return render json: config, status: :forbidden unless @app.accessible?
 
+      config.merge!(MiniProgramPresentation.for(@app).public_values) if @app.code_capable?
       config[:links] = link_groups.transform_values do |group|
         group.effective.map do |link|
           link.slice(:id, :name, :link_type, :url, :params).merge(

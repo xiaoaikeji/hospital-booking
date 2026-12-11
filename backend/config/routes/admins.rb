@@ -44,6 +44,7 @@ namespace :admins do
     end
   end
   resources :apps do
+    patch "page_presentation", to: "page_links#update_presentation", as: :page_presentation
     patch :disable, on: :member
     resource :template_message, only: %i[update destroy], controller: "template_messages"
     resources :reply_contents, only: %i[new create edit update] do

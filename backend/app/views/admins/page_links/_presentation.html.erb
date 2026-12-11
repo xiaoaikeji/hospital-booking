@@ -1,0 +1,49 @@
+<%= form_with url: admins_app_page_presentation_path(app, position: @position), method: :patch, class: "list-group-item" do %>
+  <%= hidden_field_tag "presentation[lock_version]", @presentation_version || app.lock_version %>
+  <%= render "admins/shared/form_errors", record: presentation %>
+  <div class="row g-2 align-items-center">
+    <div id="app-appearance-label" class="col-12 col-md-2 col-xl-1 text-secondary">当前外观</div>
+    <div class="col-auto">
+      <div class="form-selectgroup" role="radiogroup" aria-labelledby="app-appearance-label">
+        <% MiniProgramPresentation::APPEARANCES.each do |value| %>
+          <label class="form-selectgroup-item">
+            <%= radio_button_tag "presentation[appearance]", value, presentation.appearance == value, class: "form-selectgroup-input" %>
+            <span class="form-selectgroup-label">外观 <%= value %></span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+    <div class="col-auto">
+      <%= render "admins/shared/submit_button", label: "保存", icon: :save, button_class: "btn btn-primary" %>
+    </div>
+  </div>
+  <details class="mt-2" <%= "open" if presentation.errors.any? %>>
+    <summary class="text-secondary">底部导航</summary>
+    <div class="row g-3 my-1">
+      <% MiniProgramPresentation::TAB_PATHS.each do |key, path| %>
+        <% row = presentation.tabs&.fetch(key, {}) || {} %>
+        <% name = "presentation[tabs][#{key}]" %>
+        <fieldset class="col-12 col-md-4">
+          <legend class="form-label"><%= Link::TAB_DESTINATIONS.fetch(path) %></legend>
+          <div class="row g-2 align-items-end">
+            <div class="col-7">
+              <%= label_tag "#{key}-label", "显示名称", class: "form-label" %>
+              <%= text_field_tag "#{name}[label]", row["label"], id: "#{key}-label", class: "form-control", maxlength: MiniProgramPresentation::MAX_LABEL %>
+            </div>
+            <div class="col-5">
+              <%= label_tag "#{key}-order", "排序", class: "form-label" %>
+              <%= number_field_tag "#{name}[sort_order]", row["sort_order"], id: "#{key}-order", class: "form-control", min: 0, max: 999 %>
+            </div>
+            <label class="col-12">
+              <span class="form-check form-switch mb-0">
+                <%= hidden_field_tag "#{name}[enabled]", "0", id: nil %>
+                <%= check_box_tag "#{name}[enabled]", "1", presentation.enabled?(key), class: "form-check-input" %>
+                <span class="form-check-label">显示</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+      <% end %>
+    </div>
+  </details>
+<% end %>

@@ -5,22 +5,35 @@ module Admins
     skip_before_action :refresh_storage_configuration
     before_action :require_super_admin!
     before_action :refresh_storage_configuration
-    before_action :load_scope, only: %i[index new create]
+    before_action :load_scope, only: %i[index new create update_presentation]
     before_action :load_link, only: %i[edit update status destroy image]
 
     def index
-      @group = PageLinkConfiguration.new(app: @app).groups.fetch(@position)
-      @managed = @app.nil? || @group.source == :app
-      rows = @managed ? @group.records : @group.effective
-      @pagy = Pagy::Offset.new(count: rows.size, page: [ params[:page].to_s.to_i, 1 ].max, limit: 20)
-      @links = rows.slice(@pagy.offset, @pagy.limit)
-      apps = App.wechat_mini_programs.order(:nickname, :appid).to_a
-      names = ([ "通用配置" ] + apps.map(&:display_name)).tally
-      @scope_options = { nil => "通用配置" }
-      apps.each do |app|
-        name = app.display_name
-        @scope_options[app.id] = names.fetch(name) > 1 ? "#{name} · #{app.appid}" : name
+      prepare_index
+    end
+
+    def update_presentation
+      tab_keys = MiniProgramPresentation::TAB_PATHS.keys.index_with { %i[label sort_order enabled] }
+      input = params.expect(presentation: [:appearance, :lock_version, { tabs: tab_keys }])
+      @presentation = MiniProgramPresentation.new(input.except(:lock_version).to_h)
+      @presentation_version = input[:lock_version]
+      unless @presentation.valid?
+        prepare_index
+        return render :index, status: :unprocessable_content
       end
+
+      @app.with_lock do
+        raise ActiveRecord::StaleObjectError.new(@app, "update") if @app.lock_version.to_s != @presentation_version.to_s
+
+        settings = @presentation.settings
+        if MiniProgramPresentation.for(@app).settings != settings
+          @app.update!(page_presentation: settings)
+          Log.record!(category: "app", action: "app.page_presentation", actor: current_admin, target: @app, request: request)
+        end
+      end
+      redirect_to list_path, notice: "小程序外观和底部导航已保存", status: :see_other
+    rescue ActiveRecord::StaleObjectError
+      redirect_to list_path, alert: "应用配置已变更，请核对后重新保存", status: :see_other
     end
 
     def new
@@ -82,6 +95,23 @@ module Admins
     end
 
     private
+
+    def prepare_index
+      @presentation ||= MiniProgramPresentation.for(@app) if @app
+      @group = PageLinkConfiguration.new(app: @app).groups.fetch(@position)
+      @managed = @app.nil? || @group.source == :app
+      rows = @managed ? @group.records : @group.effective
+      @pagy = Pagy::Offset.new(count: rows.size, page: [ params[:page].to_s.to_i, 1 ].max, limit: 20)
+      @links = rows.slice(@pagy.offset, @pagy.limit)
+      apps = App.wechat_mini_programs.order(:nickname, :appid).to_a
+      names = ([ "通用配置" ] + apps.map(&:display_name)).tally
+      @scope_options = { nil => "通用配置" }
+      apps.each do |app|
+        name = app.display_name
+        @scope_options[app.id] = names.fetch(name) > 1 ? "#{name} · #{app.appid}" : name
+      end
+    end
+
 
     def load_scope
       @app = App.wechat_mini_programs.find(params[:app_id]) if params[:app_id].present?
