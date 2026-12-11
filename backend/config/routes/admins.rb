@@ -24,6 +24,7 @@ namespace :admins do
   resources :official_account_menus, only: :index
   resources :official_account_fans, only: :index
   resources :channel_qrcodes, only: :index
+  resource :mini_program_appearance, only: :show
   resources :page_links, only: %i[index new create edit update destroy] do
     patch :status, on: :member
     get :image, on: :member
@@ -44,7 +45,7 @@ namespace :admins do
     end
   end
   resources :apps do
-    patch "page_presentation", to: "page_links#update_presentation", as: :page_presentation
+    patch "page_presentation", to: "mini_program_appearances#update", as: :page_presentation
     patch :disable, on: :member
     resource :template_message, only: %i[update destroy], controller: "template_messages"
     resources :reply_contents, only: %i[new create edit update] do

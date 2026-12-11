@@ -79,6 +79,7 @@ module AdminsHelper
       ] ]
       groups << [ "运营管理", :templates, [
         [ "小程序页面", admins_page_links_path, "admins/page_links" ],
+        [ "小程序外观", admins_mini_program_appearance_path, "admins/mini_program_appearances" ],
         [ "渠道二维码", admins_channel_qrcodes_path, "admins/channel_qrcodes" ],
         [ "通用海报", admins_posters_path, %w[admins/posters admins/poster_codes] ],
         [ "通知列表", admins_hospital_notices_path, "admins/hospital_notices" ],
@@ -97,6 +98,16 @@ module AdminsHelper
       system_pages << [ "后台任务", admins_background_jobs_path, "admins/background_jobs" ]
     end
     groups << [ "系统管理", :settings, system_pages ]
+  end
+
+  def mini_program_scope_options(apps, shared: false)
+    options = shared ? { nil => "通用配置" } : {}
+    names = (options.values + apps.map(&:display_name)).tally
+    apps.each do |app|
+      name = app.display_name
+      options[app.id] = names.fetch(name) > 1 ? "#{name} · #{app.appid}" : name
+    end
+    options
   end
 
   def admin_appearance

@@ -91,7 +91,11 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     get admins_page_links_path
     assert_select "form input[name='presentation[appearance]']", count: 0
     get admins_page_links_path(app_id: first.id, position: "profile_menu")
-    assert_select "form[action=?]", admins_app_page_presentation_path(first, position: "profile_menu") do
+    assert_select "a[href=?]", admins_mini_program_appearance_path(app_id: first.id), text: "小程序外观"
+    get admins_mini_program_appearance_path(app_id: first.id)
+    assert_select "#sidebar-menu a[aria-current=page]", text: "小程序外观"
+    assert_select "nav[aria-label=小程序] a[href=?]", admins_mini_program_appearance_path(app_id: second.id)
+    assert_select "form[action=?]", admins_app_page_presentation_path(first) do
       assert_select "input[type=radio][value=A][checked]"
       assert_select "input[type=checkbox][checked]", count: 3
     end
@@ -107,7 +111,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     input.merge!("appearance" => "B", "lock_version" => first.lock_version)
     path = admins_app_page_presentation_path(first, position: "profile_menu")
     patch path, params: { presentation: input }
-    assert_redirected_to admins_page_links_path(app_id: first.id, position: "profile_menu")
+    assert_redirected_to admins_mini_program_appearance_path(app_id: first.id)
     follow_redirect!
     assert_select "input[type=radio][value=B][checked]"
     assert_select "input#profile-label[value='个人中心']"
@@ -138,9 +142,25 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     assert_equal 2, Log.where(action: "app.page_presentation", target_type: "App", target_id: first.id).count
   end
 
+  test "the appearance sidebar opens directly with zero or one WeChat mini program" do
+    sign_in_as("super_admin")
+    get admins_mini_program_appearance_path
+    assert_response :success
+    assert_select "h2", text: "暂无微信小程序"
+    assert_select "form input[name='presentation[appearance]']", count: 0
+    app = App.create!(provider: "wechat", appid: "wx-appearance-only", nickname: "唯一小程序", status: "active")
+    get admins_mini_program_appearance_path
+    assert_response :success
+    assert_select "nav[aria-label=小程序]", count: 0
+    assert_select "h2", text: app.display_name
+    assert_select "form[action=?]", admins_app_page_presentation_path(app)
+  end
+
   test "only super admins may save presentation and only for a WeChat mini program" do
     app = App.create!(provider: "wechat", appid: "wx-test-scope", status: "active")
     sign_in_as("operator")
+    get admins_mini_program_appearance_path
+    assert_response :forbidden
     patch admins_app_page_presentation_path(app)
     assert_response :forbidden
     delete destroy_admin_session_path
@@ -148,6 +168,8 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     douyin = App.create!(provider: "douyin", appid: "tt-test-scope", status: "active")
     official = App.create!(provider: "wechat", app_type: "official_account", appid: "wx-oa-scope")
     [douyin, official].each do |other|
+      get admins_mini_program_appearance_path(app_id: other.id)
+      assert_response :not_found
       patch admins_app_page_presentation_path(other)
       assert_response :not_found
     end
