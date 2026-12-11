@@ -189,11 +189,13 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     get admins_mini_program_appearance_path
     assert_response :success
     assert_select "h2", text: "暂无微信小程序"
+    assert_select "nav[aria-label=小程序]", count: 0
     assert_select "form input[name='presentation[appearance]']", count: 0
     app = App.create!(provider: "wechat", appid: "wx-appearance-only", nickname: "唯一小程序", status: "active")
     get admins_mini_program_appearance_path
     assert_response :success
-    assert_select "nav[aria-label=小程序]", count: 0
+    assert_select "nav[aria-label=小程序] a", count: 1
+    assert_select "nav[aria-label=小程序] a.active[aria-current=page][href=?]", admins_mini_program_appearance_path(app_id: app.id), text: app.display_name
     assert_select "h2", text: app.display_name
     assert_select "form[action=?]", admins_app_page_presentation_path(app)
   end

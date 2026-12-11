@@ -2,14 +2,12 @@
 <%= render "admins/shared/list_page_header", title: "小程序外观", icon: :brush %>
 
 <% if @app %>
-  <% if @apps.many? %>
-    <section class="card mb-3" aria-label="选择小程序">
-      <div class="list-group list-group-flush">
-        <%= render "admins/shared/list_filter_row", label: "小程序", key: :app_id, options: mini_program_scope_options(@apps),
-          selected: @app.id, include_all: false, filter_url: ->(changes) { admins_mini_program_appearance_path(changes) } %>
-      </div>
-    </section>
-  <% end %>
+  <section class="card mb-3" aria-label="选择小程序">
+    <div class="list-group list-group-flush">
+      <%= render "admins/shared/list_filter_row", label: "小程序", key: :app_id, options: mini_program_scope_options(@apps),
+        selected: @app.id, include_all: false, filter_url: ->(changes) { admins_mini_program_appearance_path(changes) } %>
+    </div>
+  </section>
   <%= form_with url: admins_app_page_presentation_path(@app), method: :patch, class: "card" do %>
     <div class="card-header">
       <h2 class="card-title text-break"><%= @app.display_name %></h2>
