@@ -78,7 +78,7 @@
               <div class="text-secondary small"><%= reservation[:staff] %> · <%= reservation[:duration] %> 分钟</div>
             </td>
             <td class="d-none d-xxl-table-cell px-2"><%= reservation[:source] %></td>
-            <td class="d-none d-xl-table-cell px-2"><div>¥<%= reservation[:amount] %></div><div class="text-<%= reservation[:payment_color] %> small"><%= reservation[:payment_label] %></div></td>
+            <td class="d-none d-xl-table-cell px-2"><div><%= reservation[:amount] %> 元</div><div class="text-<%= reservation[:payment_color] %> small"><%= reservation[:payment_label] %></div></td>
             <td class="d-none d-sm-table-cell px-2"><%= status %></td>
             <td class="d-none d-md-table-cell px-2"><div class="text-nowrap"><%= date %></div><div class="text-secondary small text-nowrap"><%= time %></div></td>
             <td class="px-2">

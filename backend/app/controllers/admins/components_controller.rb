@@ -6,13 +6,21 @@ module Admins
         "forms" => "输入与校验",
         "selection" => "选择与开关",
         "records" => "状态与分页",
+        "filters_export" => "筛选与导出",
+        "messages" => "消息编排",
         "feedback" => "反馈与加载",
         "containers" => "导航与容器",
         "actions" => "操作与确认"
       },
-      "页面示例" => { "page_actions" => "页面操作", "list_examples" => "列表规范" },
+      "页面示例" => { "page_actions" => "页面操作", "list_examples" => "列表规范", "workspaces" => "业务工作区" },
       "组件草稿" => { "drafts" => "通知与任务监控" }
     }.freeze
+
+    SampleAccount = Data.define(:id, :display_name)
+    SampleReplies = Data.define(:revision, :replies)
+    SampleMenu = Data.define(:buttons, :pending_buttons, :observed_buttons, :revision)
+    WORKSPACES = { "charts" => "趋势图表", "schedule" => "排班月历", "wechat" => "公众号菜单",
+                   "location" => "位置与跳转", "poster" => "海报画布", "refund" => "退款核对", "sharing" => "应用分组" }.freeze
 
     USER_EXAMPLE_FILTERS = {
       status: { "active" => "正常", "disabled" => "已停用" },
@@ -43,9 +51,64 @@ module Admins
         { id: 3, name: "张女士", mobile: "13800006364", service: "深度体验", amount: "580.00", status: "已完成", status_key: "completed", color: "success" }
       ]
       prepare_list_example if @tab == "list_examples"
+      if @tab == "filters_export"
+        prepare_export_example
+      elsif @tab == "messages"
+        @sample_replies = SampleReplies.new("sample", { "welcome" => { "name" => "欢迎语" }, "directions" => { "name" => "来院路线" } })
+      elsif @tab == "workspaces"
+        @workspace = params[:example].presence_in(WORKSPACES.keys) || "charts"
+        prepare_workspace
+      end
     end
 
     private
+
+    def prepare_export_example
+      @sample_accounts = [ SampleAccount.new("east", "东院"), SampleAccount.new("west", "西院") ]
+      @selected_account = @sample_accounts.find { |account| account.id == params[:account] } || @sample_accounts.first
+      @selected_app = @sample_accounts.find { |app| app.id == params[:mini] }
+      @windows = ReservationTimeFilter::WINDOWS.select { |window| %w[08:00 08:30 09:00].include?(window.first(5)) }
+      @selected_window = params[:booking_time].presence_in(@windows)
+      @fee_sort = params[:sort].presence_in(%w[fee_asc fee_desc])
+      rows = @records.zip(@windows, [1000, 1001, 1050], %w[east west east]).map do |record, window, cents, mini|
+        record.merge(window: window, cents: cents, mini: mini)
+      end
+      @export_records = rows.select do |row|
+        (@selected_account.id == "east" || row[:id] == 2) &&
+          (!@selected_app || @selected_app.id == row[:mini]) && (!@selected_window || @selected_window == row[:window])
+      end
+      @export_records.sort_by! { |row| @fee_sort == "fee_desc" ? -row[:cents] : row[:cents] } if @fee_sort
+    end
+
+    def prepare_workspace
+      case @workspace
+      when "schedule"
+        @entry = Doctor.new
+        @editable = @night_enabled = true
+        @weekly_fields = { "1" => { time_slot: "AM", capacity: 10 } }
+        @default_capacity_hint = "沿用医院设置"
+        @month = @preview_date.beginning_of_month
+        requested = params[:month].to_s
+        if requested.match?(/\A[1-9]\d{3}-(?:0[1-9]|1[0-2])\z/)
+          @month = Date.iso8601("#{requested}-01")
+        end
+        @days = @month.all_month.to_h do |date|
+          shift = { time_slot: "AM", label: "上午", total: 10, remaining: date.day.even? ? 3 : 0,
+                    cutoff_at: date.in_time_zone.change(hour: 12).to_i * 1000 }
+          [ date.iso8601, { adjusted: date.day == 10, off: date.sunday?, shifts: date.wday.in?(1..5) ? [ shift ] : [] } ]
+        end
+      when "wechat"
+        @app = App.new(id: -1, nickname: "示例医院", appid: "sample_official")
+        @replies = {}
+        @targets = []
+        submitted = [{ "name" => "门诊服务", "sub_button" => [{ "name" => "医院介绍", "type" => "text", "value" => "欢迎来院", "legacy" => true }] }]
+        observed = submitted.deep_dup
+        observed.first["name"] = "就医服务"
+        @menu = SampleMenu.new(observed, submitted, observed, "sample")
+      when "location"
+        @link = Link.new(link_type: "page", params: {})
+      end
+    end
 
     def prepare_list_example
       @list_examples = { "toolbars" => "完整列表", "empty" => "空列表", "single" => "单条记录", "logs" => "操作日志筛选" }

@@ -1,0 +1,18 @@
+<% content_for :head do %><%= javascript_include_tag "admins/poster_layout", "admins/component_poster", "admins/app_qrcode", defer: true %><% end %>
+<section class="card" id="sample-poster" data-background="<%= image_path("admins/components/room.jpg") %>" data-code="<%= image_path("admins/components/sample-code.png") %>">
+  <div class="card-header"><h2 class="card-title">海报画布</h2></div>
+  <div class="card-body row g-3 align-items-start">
+    <div class="col-12 col-lg-5"><div class="row g-2">
+      <% { "x" => ["距左（像素）", 12], "y" => ["距上（像素）", 12], "size" => ["边长（像素）", 72] }.each do |key, (label, value)| %>
+        <div class="col-4"><%= label_tag "sample-#{key}", label, class: "form-label" %>
+          <%= number_field_tag key, value, id: "sample-#{key}", class: "form-control", min: (key == "size" ? 1 : 0), step: 1, data: { layout_input: true } %></div>
+      <% end %>
+    </div>
+      <p class="form-hint mt-2" role="status" data-status>拖动码框或用原图像素调整位置。</p>
+      <button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#app-qrcode" data-qrcode-url="<%= image_path("admins/components/sample-code.png") %>"
+              data-qrcode-title="示例二维码" data-app-name="示例应用" data-appid="sample"><%= render "layouts/admins/icon", name: :qrcode %>查看示例码</button>
+    </div>
+    <div class="col-12 col-lg-7"><%= render "admins/shared/poster_canvas" %></div>
+  </div>
+</section>
+<%= render "admins/apps/qrcode_modal" %>

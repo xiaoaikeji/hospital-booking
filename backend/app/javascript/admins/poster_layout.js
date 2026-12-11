@@ -17,6 +17,40 @@ window.BookingPosterLayout = {
       ctx.drawImage(code, box.x, box.y, box.size, box.size);
     }
   },
+  placeMarker(canvas, marker, box, hasCode) {
+    marker.hidden = false;
+    Object.assign(marker.style, { left: `${box.x / canvas.width * 100}%`, top: `${box.y / canvas.height * 100}%`, width: `${box.size / canvas.width * 100}%`, height: `${box.size / canvas.height * 100}%` });
+    marker.classList.toggle("has-code", hasCode);
+    marker.querySelector("[data-poster-placeholder]").hidden = hasCode;
+  },
+  bindMarker(canvas, marker, fields, canPreview, render) {
+    let drag;
+    const point = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
+    };
+    marker.addEventListener("pointerdown", (event) => {
+      if (!canPreview()) return;
+      const box = this.box(canvas, fields.map((input) => input.value));
+      drag = { point: point(event), box, resize: event.target.classList.contains("poster-code-handle") };
+      marker.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    marker.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const next = point(event), { point: start, box, resize } = drag;
+      const clamp = (n, max) => Math.round(Math.min(max, Math.max(0, n)));
+      if (resize) {
+        fields[2].value = Math.max(1, clamp(box.size + Math.max(next.x - start.x, next.y - start.y), Math.min(canvas.width - box.x, canvas.height - box.y)));
+      } else {
+        fields[0].value = clamp(box.x + next.x - start.x, canvas.width - box.size);
+        fields[1].value = clamp(box.y + next.y - start.y, canvas.height - box.size);
+      }
+      render();
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => marker.addEventListener(type, () => { drag = null; }));
+    return () => { drag = null; };
+  },
   image(src) {
     return new Promise((resolve, reject) => {
       const image = new Image();

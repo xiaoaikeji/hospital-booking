@@ -6,7 +6,7 @@
       <div class="col-md-6 col-xl-4"><label class="form-label required" for="sample-service-name">服务名称</label><input class="form-control" id="sample-service-name" type="text" aria-required="true" placeholder="例如 初次咨询"></div>
       <div class="col-md-6 col-xl-4"><label class="form-label" for="sample-phone">联系电话</label><input class="form-control" id="sample-phone" type="tel" value="13800006218" autocomplete="tel"></div>
       <div class="col-md-6 col-xl-4"><label class="form-label" for="sample-email">通知邮箱</label><input class="form-control" id="sample-email" type="email" placeholder="例如 booking@example.com" autocomplete="email"></div>
-      <div class="col-md-6 col-xl-4"><label class="form-label" for="sample-readonly">预约编号（只读）</label><input class="form-control" id="sample-readonly" value="BK202611160001" readonly></div>
+      <div class="col-md-6 col-xl-4"><label class="form-label" for="sample-readonly">预约编号（只读）</label><input class="form-control" id="sample-readonly" value="261116000001" readonly></div>
       <div class="col-md-6 col-xl-4"><label class="form-label" for="sample-disabled">所属门店（禁用）</label><input class="form-control" id="sample-disabled" value="<%= t("admin_ui.system_name") %>旗舰店" disabled></div>
       <div class="col-md-6 col-xl-4"><label class="form-label" for="sample-url">预约链接</label><input class="form-control" id="sample-url" type="url" placeholder="https://example.com/booking"></div>
       <div class="col-md-6 col-xl-4"><label class="form-label" for="sample-password">密码显示切换</label><div class="input-group input-group-flat"><input class="form-control" id="sample-password" type="password" autocomplete="new-password" placeholder="仅演示，不会保存"><span class="input-group-text"><%= render "admins/shared/password_toggle", input_id: "sample-password" %></span></div></div>
@@ -17,12 +17,12 @@
   <div class="col-12"><section class="card" aria-labelledby="form-units-title">
     <div class="card-header"><h2 class="card-title" id="form-units-title">金额、单位与数量</h2></div>
     <div class="card-body"><div class="row g-3">
-      <div class="col-md-6 col-xl-3"><label class="form-label" for="sample-price">服务价格</label><div class="input-group"><span class="input-group-text">¥</span><input class="form-control" id="sample-price" type="number" min="0" step="0.01" placeholder="默认：0"></div></div>
+      <div class="col-md-6 col-xl-3"><label class="form-label" for="sample-price">服务价格</label><div class="input-group"><input class="form-control" id="sample-price" type="number" min="0" step="0.01" placeholder="默认：0"><span class="input-group-text">元</span></div></div>
       <div class="col-md-6 col-xl-3"><label class="form-label" for="sample-duration">服务时长</label><div class="input-group"><input class="form-control" id="sample-duration" type="number" min="0" step="15" value="30"><span class="input-group-text">分钟</span></div></div>
       <div class="col-md-6 col-xl-3"><label class="form-label" for="sample-percentage">定金比例</label><div class="input-group"><input class="form-control" id="sample-percentage" type="number" min="0" max="100" step="1" placeholder="默认：0"><span class="input-group-text">%</span></div></div>
       <div class="col-md-6 col-xl-3"><label class="form-label" for="sample-quantity">可预约人数</label><input class="form-control" id="sample-quantity" type="number" data-bs-toggle="number-input" data-bs-increment-label="增加人数" data-bs-decrement-label="减少人数" min="1" max="99" value="1"></div>
       <div class="col-md-6"><%= render "admins/shared/notification_send_interval", value: nil, hint: "同一粉丝在间隔内只收到一次这组回复。留空或填 0 表示不限。" %></div>
-      <div class="col-md-6"><div class="d-flex align-items-center gap-1 mb-2"><label class="form-label mb-0" for="sample-copy">预约编号与复制</label><% unless @clipboard_available %><%= render "admins/shared/field_help", text: "复制功能需在 HTTPS 或本机地址下使用。", label: "查看复制功能使用条件" %><% end %></div><div class="input-group"><input class="form-control" id="sample-copy" value="BK202611160001" readonly><button type="button" class="btn" data-bs-toggle="clipboard" data-bs-target="#sample-copy" <%= "disabled" unless @clipboard_available %>><span class="clipboard-label"><%= render "layouts/admins/icon", name: :copy %>复制</span><span class="clipboard-feedback" hidden><%= render "layouts/admins/icon", name: :check %>已复制</span></button></div></div>
+      <div class="col-md-6"><div class="d-flex align-items-center gap-1 mb-2"><label class="form-label mb-0" for="sample-copy">预约编号与复制</label><% unless @clipboard_available %><%= render "admins/shared/field_help", text: "复制功能需在 HTTPS 或本机地址下使用。", label: "查看复制功能使用条件" %><% end %></div><div class="input-group"><input class="form-control" id="sample-copy" value="261116000001" readonly><button type="button" class="btn" data-bs-toggle="clipboard" data-bs-target="#sample-copy" <%= "disabled" unless @clipboard_available %>><span class="clipboard-label"><%= render "layouts/admins/icon", name: :copy %>复制</span><span class="clipboard-feedback" hidden><%= render "layouts/admins/icon", name: :check %>已复制</span></button></div></div>
       <div class="col-md-6"><label class="form-label" for="sample-sort">排序</label><input class="form-control" id="sample-sort" type="number" step="1" placeholder="默认：0"></div>
     </div></div>
   </section></div>
@@ -42,31 +42,39 @@
     <div class="card-body"><div class="row g-3">
       <div class="col-md-6"><label class="form-label required" for="sample-invalid">服务名称</label><input class="form-control is-invalid" id="sample-invalid" aria-invalid="true" aria-describedby="sample-invalid-error" aria-required="true"><div class="invalid-feedback" id="sample-invalid-error">请填写服务名称。</div></div>
       <div class="col-md-6"><label class="form-label" for="sample-valid">联系电话</label><input class="form-control is-valid" id="sample-valid" type="tel" value="13800006218"></div>
-      <div class="col-md-6"><label class="form-label" for="sample-invalid-price">服务价格</label><div class="input-group"><span class="input-group-text">¥</span><input class="form-control is-invalid" id="sample-invalid-price" type="number" value="-1" min="0" aria-invalid="true" aria-describedby="sample-invalid-price-error"></div><div class="invalid-feedback d-block" id="sample-invalid-price-error">价格不能小于 0。</div></div>
+      <div class="col-md-6"><label class="form-label" for="sample-invalid-price">服务价格</label><div class="input-group"><input class="form-control is-invalid" id="sample-invalid-price" type="number" value="-1" min="0" aria-invalid="true" aria-describedby="sample-invalid-price-error"><span class="input-group-text">元</span></div><div class="invalid-feedback d-block" id="sample-invalid-price-error">价格不能小于 0。</div></div>
     </div></div>
   </section></div>
 </div>
-<section class="card mt-3" aria-label="通用配置表单">
+<% storage_tab = params[:settings_section] == "storage" %>
+<div class="mt-3" id="settings-rows">
+  <%= render "admins/shared/settings_tabs", tabs: [
+        ["配置字段", admins_components_path(tab: "forms", anchor: "settings-rows"), !storage_tab],
+        ["存储设置", admins_components_path(tab: "forms", settings_section: "storage", anchor: "settings-rows"), storage_tab]
+      ] %>
+</div>
+<section class="card settings-sheet" <%= tag.attributes(hidden: storage_tab) %> aria-label="通用配置表单">
   <%= render layout: "admins/shared/configuration_card", locals: { title: "配置字段与状态", preview: true, clear_target: "#configuration-preview-clear" } do %>
     <%= fields_for :configuration_preview do |form| %>
-      <div class="row g-3">
-        <% { missing_key: IntegrationSettings.form_field, configured_key: IntegrationSettings.form_field("demo-preview-only"),
-             damaged_key: IntegrationSettings.form_field(nil, IntegrationSettings::DAMAGED_SOURCE) }.each do |field, field_data| %>
-          <div class="col-md-6 col-xl-4"><%= render "admins/shared/configuration_field", form: form, field: field, label: "密钥", field_data: field_data, placeholder: "请输入密钥" %></div>
-        <% end %>
-        <div class="col-md-6 col-xl-4"><%= render "admins/shared/configuration_field", form: form, field: "storage", label: "存储方式", field_data: IntegrationSettings.form_field("local", "默认本地", public: true), choices: [["本地存储", "local"], ["腾讯云 COS", "tencent_cos"]], enhanced_select: "single" %></div>
-      </div>
+      <% { missing_key: IntegrationSettings.form_field, configured_key: IntegrationSettings.form_field("demo-preview-only"),
+           damaged_key: IntegrationSettings.form_field(nil, IntegrationSettings::DAMAGED_SOURCE) }.each do |field, field_data| %>
+        <%= render "admins/shared/configuration_field", form: form, field: field, label: "密钥",
+              settings: true, field_data: field_data, placeholder: "请输入密钥" %>
+      <% end %>
+      <%= render "admins/shared/configuration_field", form: form, field: "storage", label: "存储方式", settings: true,
+            field_data: IntegrationSettings.form_field("local", "默认本地", public: true),
+            choices: [["本地存储", "local"], ["腾讯云 COS", "tencent_cos"]], enhanced_select: "single" %>
     <% end %>
   <% end %>
 </section>
 <%= render "admins/shared/confirmation_modal", modal_id: "configuration-preview-clear", title: "确认清除系统配置", context: "配置示例", description: "清除当前页面的系统配置后，将按 ENV、credentials 读取。", confirm_label: "确认清除", confirm_icon: :trash, color: "warning" %>
-<section class="card mt-3" data-storage-settings aria-label="存储方式联动">
+<section class="card settings-sheet" <%= tag.attributes(hidden: !storage_tab) %> data-storage-settings aria-label="存储方式联动">
   <%= render layout: "admins/shared/configuration_card", locals: { title: "存储方式联动", preview: true } do %>
     <%= fields_for :storage_mode_preview do |form| %>
-      <div class="row g-3">
-        <div class="col-md-6 col-xl-4" data-storage-service><%= render "admins/shared/configuration_field", form: form, field: "service", label: "存储方式", field_data: IntegrationSettings.form_field("local", "默认本地", public: true), choices: [["本地存储", "local"], ["腾讯云 COS", "tencent_cos"]], enhanced_select: "single" %></div>
+      <div>
+        <div data-storage-service><%= render "admins/shared/configuration_field", form: form, field: "service", label: "存储方式", settings: true, field_data: IntegrationSettings.form_field("local", "默认本地", public: true), choices: [["本地存储", "local"], ["腾讯云 COS", "tencent_cos"]], enhanced_select: "single" %></div>
         <% [["secret_id", "SecretId"], ["secret_key", "SecretKey"]].each do |field, label| %>
-          <fieldset class="col-md-6 col-xl-4" data-storage-provider="tencent_cos" hidden disabled><%= render "admins/shared/configuration_field", form: form, field: field, label: label, field_data: IntegrationSettings.form_field, placeholder: "仅演示，不会保存" %></fieldset>
+          <fieldset data-storage-provider="tencent_cos" hidden disabled><%= render "admins/shared/configuration_field", form: form, field: field, label: label, settings: true, field_data: IntegrationSettings.form_field, placeholder: "仅演示，不会保存" %></fieldset>
         <% end %>
       </div>
     <% end %>

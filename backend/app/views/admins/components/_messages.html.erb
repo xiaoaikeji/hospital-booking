@@ -1,0 +1,31 @@
+<% content_for :head do %><%= javascript_include_tag "admins/reply_composer", defer: true %><% end %>
+<section class="card mb-3" id="reply-picker" aria-labelledby="sample-reply-picker-title">
+  <div class="card-header"><h2 class="card-title" id="sample-reply-picker-title">渠道码回复选择</h2></div>
+  <div class="card-body">
+    <%= form_with url: admins_components_path, method: :get do %>
+      <%= hidden_field_tag :tab, "messages" %>
+      <%= label_tag "scan-mode", "扫码时发送", class: "form-label" %>
+      <%= select_tag :mode, options_for_select(Notifications::AccountConfiguration::MODES.invert, "reply"),
+            class: "form-select", id: "scan-mode", data: { enhanced_select: "single" } %>
+      <%= render "admins/shared/reply_picker", config: @sample_replies, binding: { "mode" => "reply", "reply_id" => "directions" }, preview_editor: "sample-message-title" %>
+    <% end %>
+  </div>
+</section>
+
+<% fields = Notifications::ReplyVariables::FIELDS.slice("name", "app_name", "qrcode_name") %>
+<% messages = [{ id: "welcome", type: "text", content: { text: "{name}，您好！" } }, { id: "route", type: "text", content: { text: "门诊入口位于一楼。" } }] %>
+<%= tag.div class: "row g-3 align-items-start", data: { reply_editor: true, reply: { messages: messages }, input: {},
+      variables: fields, examples: fields.transform_values { |entry| entry.fetch("example") } } do %>
+  <div class="col-12 col-lg-8"><section class="card">
+    <div class="card-header"><h2 class="card-title" tabindex="-1" id="sample-message-title">通知文案编辑</h2></div>
+    <div class="card-body">
+      <%= render "admins/shared/notification_message_items" %>
+      <button type="button" class="btn" data-reply-add="text"><%= render "layouts/admins/icon", name: :plus %>新增文字</button>
+    </div>
+  </section></div>
+  <div class="col-12 col-lg-4"><section class="card">
+    <div class="card-header"><h2 class="card-title">消息预览</h2></div>
+    <div class="card-body bg-body-tertiary" aria-live="polite" data-reply-preview></div>
+  </section></div>
+  <%= render "admins/shared/notification_variables", fields: fields, drawer_id: "component-variables" %>
+<% end %>

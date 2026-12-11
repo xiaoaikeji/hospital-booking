@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const backgroundInput = field("background");
   const appOptions = Array.from(app.options).map((option) => option.cloneNode(true));
   const codeOptions = Array.from(channel.options).map((option) => option.cloneNode(true));
-  let background, code, generation = 0, drag;
+  let background, code, generation = 0;
   const needsSave = () => backgroundInput.files.length > 0;
   const canPreview = () => Boolean(background) && !needsSave();
   const message = (text, failed = false) => {
@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   function invalidatePreview(text) {
     generation += 1;
     code = null;
-    drag = null;
+    stopDrag();
     preview.disabled = !canPreview();
     previewLabel.textContent = "预览海报";
     message(needsSave() ? "已选择新底图，请先保存，完成图片方向校正后再预览。" : text);
@@ -60,10 +60,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
     layout.draw(canvas, background, code, box);
-    marker.hidden = false;
-    Object.assign(marker.style, { left: `${box.x / canvas.width * 100}%`, top: `${box.y / canvas.height * 100}%`, width: `${box.size / canvas.width * 100}%`, height: `${box.size / canvas.height * 100}%` });
-    marker.classList.toggle("has-code", Boolean(code));
-    marker.querySelector("[data-poster-placeholder]").hidden = Boolean(code);
+    layout.placeMarker(canvas, marker, box, Boolean(code));
     download.disabled = !code;
   }
   form.querySelectorAll("[data-code-input]").forEach((input) => input.addEventListener(input.tagName === "SELECT" ? "change" : "input", () => targetsChanged(input)));
@@ -74,30 +71,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       queueMicrotask(() => invalidatePreview("请预览海报。"));
     });
   });
-  const point = (event) => {
-    const rect = canvas.getBoundingClientRect();
-    return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
-  };
-  marker.addEventListener("pointerdown", (event) => {
-    if (!canPreview()) return;
-    const box = layout.box(canvas, fields.map((input) => input.value));
-    drag = { point: point(event), box, resize: event.target.classList.contains("poster-code-handle") };
-    marker.setPointerCapture(event.pointerId);
-    event.preventDefault();
-  });
-  marker.addEventListener("pointermove", (event) => {
-    if (!drag) return;
-    const next = point(event), { point: start, box, resize } = drag;
-    const clamp = (n, max) => Math.round(Math.min(max, Math.max(0, n)));
-    if (resize) {
-      fields[2].value = Math.max(1, clamp(box.size + Math.max(next.x - start.x, next.y - start.y), Math.min(canvas.width - box.x, canvas.height - box.y)));
-    } else {
-      fields[0].value = clamp(box.x + next.x - start.x, canvas.width - box.size);
-      fields[1].value = clamp(box.y + next.y - start.y, canvas.height - box.size);
-    }
-    render();
-  });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => marker.addEventListener(type, () => { drag = null; }));
+  const stopDrag = layout.bindMarker(canvas, marker, fields, canPreview, render);
   preview.addEventListener("click", async () => {
     if (!canPreview()) return;
     const current = ++generation;

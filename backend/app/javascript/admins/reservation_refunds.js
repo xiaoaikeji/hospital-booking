@@ -105,6 +105,10 @@
       return;
     }
 
+    if (draft.dataset.previewUrl) {
+      window.location.assign(draft.dataset.previewUrl);
+      return;
+    }
     if (window.showBookingDemoFeedback) {
       window.showBookingDemoFeedback(dialog.querySelector(".modal-body"));
       return;

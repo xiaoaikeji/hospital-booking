@@ -1,0 +1,41 @@
+<% filters = { tab: "filters_export", account: @selected_account.id, mini: @selected_app&.id,
+               booking_time: @selected_window, sort: @fee_sort }.compact %>
+<% path = ->(**changes) { admins_components_path(filters.merge(changes).compact) } %>
+<%= render "admins/shared/official_account_filter", accounts: @sample_accounts, selected: @selected_account,
+      path: ->(id) { path.call(account: id) } %>
+<%= render "admins/shared/wechat_app_filter", apps: @sample_accounts, selected: @selected_app,
+      filter_url: ->(changes) { path.call(mini: changes[:app_id]) } %>
+
+<section class="card mb-3" aria-label="预约时段">
+  <div class="list-group list-group-flush">
+    <%= render "admins/shared/list_filter_row", label: "预约时段", key: :booking_time, options: {}, selected: @selected_window,
+          filter_url: path, after_options: render("admins/reservations/time_windows", windows: @windows, selected: @selected_window, filter_url: path) %>
+  </div>
+</section>
+
+<% form_id = "sample-export-form" %>
+<section class="card" id="export-selection" aria-label="勾选与导出" data-bs-toggle="select-all" data-export-selection="<%= form_id %>">
+  <div class="card-header flex-wrap gap-2">
+    <h2 class="card-title">勾选与导出</h2>
+    <div class="ms-auto"><button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#sample-export"><%= render "layouts/admins/icon", name: :export %>导出</button></div>
+  </div>
+  <%= form_with url: admins_components_path, method: :get, id: "doctor-fee-sort" do %>
+    <% filters.except(:sort).each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
+  <% end %>
+  <div class="table-responsive">
+    <table class="table table-vcenter table-selectable card-table">
+      <thead><tr><th scope="col"><%= render "admins/shared/export_checkbox", label: "全选本页示例" %></th><th scope="col">客户</th><th scope="col">时段</th><th scope="col"><%= render "admins/doctors/fee_sort", sort: @fee_sort %></th></tr></thead>
+      <tbody><% @export_records.each do |record| %>
+        <tr><td><%= render "admins/shared/export_checkbox", form_id: form_id, record_id: record[:id], label: "选中#{record[:name]}" %></td><td><%= record[:name] %></td><td><%= record[:window] %></td><td><%= Appointment.cents_in_yuan(record[:cents]) %> 元</td></tr>
+      <% end %>
+      <% if @export_records.empty? %><tr><td colspan="4" class="text-center text-secondary">没有匹配记录</td></tr><% end %></tbody>
+    </table>
+  </div>
+  <div class="card-footer"><%= render "admins/shared/export_selection_count", unit: "条" %></div>
+</section>
+<%= render "admins/shared/export_selection_modal", modal_id: "sample-export", form_id: form_id, title: "导出示例记录",
+      url: admins_components_path, method: :get, filters: filters, count: @export_records.size, unit: "条" %>
+<% if params[:export_scope].in?(%w[all selected]) %>
+  <% count = params[:export_scope] == "all" ? @export_records.size : (@export_records.pluck(:id).map(&:to_s) & Array(params[:selected_ids])).size %>
+  <p class="mt-3 text-secondary" role="status">本次预览选中 <%= count %> 条示例记录。</p>
+<% end %>

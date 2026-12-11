@@ -55,12 +55,7 @@
         <p class="text-secondary mt-2 mb-0" data-poster-status role="status" aria-live="polite">选择扫码目标后预览。</p>
       </div>
       <div class="col-lg-7">
-        <div class="poster-stage bg-secondary-lt p-3 rounded">
-          <div class="poster-surface" data-poster-surface>
-            <canvas aria-label="海报原图预览" data-poster-canvas hidden></canvas>
-            <div class="poster-code-box" data-poster-box role="img" aria-label="拖动调整二维码位置" hidden><span data-poster-placeholder>码的位置</span><span class="poster-code-handle"></span></div>
-          </div>
-        </div>
+        <%= render "admins/shared/poster_canvas" %>
         <div class="text-secondary small mt-2">原图 <%= @poster.image_width %> × <%= @poster.image_height %> 像素</div>
       </div>
     </div>

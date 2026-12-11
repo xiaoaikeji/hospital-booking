@@ -3,7 +3,7 @@
 <% end %>
 <div class="modal modal-blur fade" id="<%= modal_id %>" tabindex="-1" aria-labelledby="<%= modal_id %>-title" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <%= form_with url: url, id: form_id, method: :post, class: "modal-content", data: { turbo: false, demo_read: true } do |form| %>
+    <%= form_with url: url, id: form_id, method: local_assigns.fetch(:method, :post), class: "modal-content", data: { turbo: false, demo_read: true } do |form| %>
       <div class="modal-header">
         <h2 class="modal-title" id="<%= modal_id %>-title"><%= title %></h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>

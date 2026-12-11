@@ -1,0 +1,24 @@
+<%= render "admins/shared/enhanced_select_assets" %>
+<% content_for :head do %>
+  <%= stylesheet_link_tag "leaflet/leaflet" %>
+  <%= javascript_include_tag "leaflet/leaflet", "gcoord/gcoord.global.prod", "admins/hospital_map", "admins/page_links", defer: true %>
+<% end %>
+<section class="card mb-3"><div class="card-header"><h2 class="card-title">地图选点</h2></div>
+  <div class="card-body d-flex flex-wrap align-items-center gap-2">
+    <button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#hospital-map-picker">地图选点</button>
+    <output id="hospital-map-position">未选点</output>
+    <input type="hidden" id="hospital_address_longitude"><input type="hidden" id="hospital_address_latitude">
+  </div>
+</section>
+<%= render "admins/system_settings/hospital/map_picker" %>
+<section class="card"><div class="card-header"><h2 class="card-title">小程序页面目的地</h2></div>
+  <div class="card-body" data-page-link-form>
+    <%= fields_for :link, @link do |form| %>
+      <div class="row g-3">
+        <div class="col-md-6"><%= form.label :link_type, "点击动作", class: "form-label" %>
+          <%= form.select :link_type, Link::TYPES.invert, {}, class: "form-select", data: { page_link_type: true } %></div>
+        <%= render "admins/page_links/destinations", form: form %>
+      </div>
+    <% end %>
+  </div>
+</section>

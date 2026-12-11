@@ -89,7 +89,7 @@ const calendar = new FullCalendar.Calendar(calendarElement, {
     adjustmentUrl.searchParams.set("date", date);
     link.href = adjustmentUrl.href;
     link.dataset.scheduleDate = date;
-    link.setAttribute("aria-haspopup", "dialog");
+    if (document.getElementById("schedule-adjustment")) link.setAttribute("aria-haspopup", "dialog");
     link.classList.add("stretched-link");
     updateDayLabel(link, date);
     if (isToday) link.setAttribute("aria-current", "date");
@@ -132,6 +132,7 @@ async function syncClock() {
   const request = ++clockRequest;
   const serverTimeAtRequest = hospitalNow();
   refreshShiftStatuses();
+  if (!calendarElement.dataset.clockUrl) return;
   try {
     const response = await fetch(calendarElement.dataset.clockUrl, { headers: { Accept: "application/json" }, cache: "no-store" });
     if (!response.ok) return;

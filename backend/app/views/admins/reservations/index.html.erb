@@ -42,12 +42,8 @@
           aria: { label: "预约号 / #{patient_label} / 电话 / 单日号" } %>
       </div>
       <% { date_range: "就诊日期", created_date_range: "下单日期" }.each do |key, label| %>
-        <% error_id = "reservation-#{key}-error" if @date_errors[key] %>
-        <div class="list-date">
-          <%= render "admins/shared/date_field", id: "reservation-#{key}", name: key, prefix: label, value: @filters[key],
-            selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false, error_id: error_id %>
-          <%= admin_field_error(@date_errors[key], id: error_id) %>
-        </div>
+        <%= render "admins/shared/list_date_range", id: "reservation-#{key}", name: key, label: label,
+              value: @filters[key], error: @date_errors[key] %>
       <% end %>
       <div class="list-search-actions">
         <%= form.button type: "submit", class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>

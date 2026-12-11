@@ -1,0 +1,7 @@
+<nav class="nav nav-pills flex-wrap gap-1 mb-3" aria-label="业务工作区示例">
+  <% Admins::ComponentsController::WORKSPACES.each do |key, label| %>
+    <%= link_to label, admins_components_path(tab: "workspaces", example: key),
+          class: class_names("nav-link", active: @workspace == key), aria: { current: ("page" if @workspace == key) } %>
+  <% end %>
+</nav>
+<%= render "admins/components/workspaces/#{@workspace}" %>

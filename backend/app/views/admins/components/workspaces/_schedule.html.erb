@@ -1,0 +1,12 @@
+<% month_url = ->(date) { admins_components_path(tab: "workspaces", example: "schedule", month: date.strftime("%Y-%m")) } %>
+<section class="card" aria-label="排班月历">
+  <%= render "admins/doctor_schedules/calendar", month: @month, today: @preview_date, now: Time.current, days: @days,
+        month_url: month_url, adjustment_url: month_url.call(@month) %>
+</section>
+<% if (day = @days[params[:date]]) %>
+  <section class="card mt-3" aria-label="当日排班"><div class="card-body">
+    <%= render "admins/shared/field_rows", fields: { "排班日期" => params[:date], "班次" => (day[:shifts].pluck(:label).presence&.join("、") || (day[:off] ? "休诊" : "无排班")) } %>
+  </div></section>
+<% end %>
+<%= render "admins/shared/enhanced_select_assets" %>
+<section class="card mt-3"><div class="card-body"><%= render "admins/doctors/weekly_schedule" %></div></section>

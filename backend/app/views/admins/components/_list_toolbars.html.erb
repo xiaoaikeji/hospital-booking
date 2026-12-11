@@ -9,9 +9,8 @@
   <button type="button" class="btn btn-primary flex-shrink-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#component-notice">
     <%= render "layouts/admins/icon", name: :plus %>新增预约
   </button>
-  <% [[:import, "导入"], [:export, "导出"]].each do |icon, label| %>
-    <button type="button" class="btn btn-outline-secondary flex-shrink-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#component-notice"><%= render "layouts/admins/icon", name: icon %><%= label %></button>
-  <% end %>
+  <button type="button" class="btn btn-outline-secondary flex-shrink-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#component-notice"><%= render "layouts/admins/icon", name: :import %>导入</button>
+  <%= link_to admins_components_path(tab: "filters_export", anchor: "export-selection"), class: "btn btn-outline-secondary flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :export %>导出<% end %>
 <% end %>
 
 <section class="card mb-3 flex-shrink-0" aria-label="预约筛选条件">
@@ -28,14 +27,14 @@
         <%= form.search_field :q, value: @toolbar_query, class: "form-control text-truncate", placeholder: "预约号 / #{patient_label} / 电话", aria: { label: "预约号 / #{patient_label} / 电话" } %>
       </div>
       <% { date_range: "就诊日期", created_date_range: "下单日期" }.each do |field, prefix| %>
-        <div class="list-date">
-          <%= render "admins/shared/date_field", id: "toolbar-#{field.to_s.dasherize}", name: field, value: @toolbar_ranges[field], prefix: prefix, selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
-        </div>
+        <%= render "admins/shared/list_date_range", id: "toolbar-#{field.to_s.dasherize}", name: field, label: prefix, value: @toolbar_ranges[field] %>
       <% end %>
-      <button type="submit" class="btn flex-shrink-0 text-nowrap"><%= render "layouts/admins/icon", name: :search %>搜索</button>
-      <% if active_filters.any? %>
-        <%= link_to admins_components_path(preview_params), class: "btn flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
-      <% end %>
+      <div class="list-search-actions">
+        <button type="submit" class="btn flex-shrink-0 text-nowrap"><%= render "layouts/admins/icon", name: :search %>搜索</button>
+        <% if active_filters.any? %>
+          <%= link_to admins_components_path(preview_params), class: "btn flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
+        <% end %>
+      </div>
     <% end %>
   </div>
 

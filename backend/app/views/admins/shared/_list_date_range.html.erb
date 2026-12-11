@@ -1,0 +1,7 @@
+<%# locals: (id:, name:, label:, value: nil, error: nil) %>
+<% error_id = "#{id}-error" if error.present? %>
+<div class="list-date">
+  <%= render "admins/shared/date_field", id: id, name: name, prefix: label, value: value,
+        selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false, error_id: error_id %>
+  <%= admin_field_error(error, id: error_id) if error_id %>
+</div>

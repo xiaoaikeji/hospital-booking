@@ -1,0 +1,11 @@
+<%= render "admins/shared/enhanced_select_assets" %>
+<% apps = [
+     App.new(id: 1, appid: "sample_hospital", nickname: "医院服务", app_type: "mini_program"),
+     App.new(id: 2, appid: "sample_clinic", nickname: "门诊服务号", app_type: "official_account"),
+     App.new(id: 3, appid: "sample_north", nickname: "北院服务", app_type: "mini_program")
+   ] %>
+<section class="card">
+  <%= render layout: "admins/shared/configuration_card", locals: { title: "微信开放平台分组", preview: true } do %>
+    <%= render "admins/shared/app_group_fields", apps: apps, slots: 1..2, group_number: { "sample_hospital" => 1, "sample_clinic" => 1 }.method(:[]) %>
+  <% end %>
+</section>

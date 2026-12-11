@@ -1,0 +1,10 @@
+<%= render "admins/shared/chart_assets" %>
+<div class="row g-3">
+  <div class="col-12 col-lg-8"><%= render "admins/shared/chart_card", title: "队列与重试", subtitle: "每小时任务数", type: "line",
+        categories: %w[08:00 09:00 10:00 11:00 12:00], series: [
+          { name: "等待", color: "primary", data: [3, 5, nil, 2, 0] },
+          { name: "重试", color: "orange", data: [0, 1, nil, 1, 0] }
+        ], empty_message: "暂无采样" %></div>
+  <div class="col-12 col-lg-4"><%= render "admins/shared/chart_card", title: "历史采样", subtitle: "无数据时", type: "line",
+        categories: [], series: [], empty_message: "暂无采样" %></div>
+</div>

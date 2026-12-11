@@ -27,6 +27,12 @@ document.addEventListener("DOMContentLoaded", () => {
     mode.addEventListener("change", updatePicker);
     select.addEventListener("change", updatePicker);
     updatePicker();
+    if (picker.dataset.previewEditor) {
+      for (const button of picker.querySelectorAll("[data-reply-new], [data-reply-edit]")) {
+        button.onclick = () => document.getElementById(picker.dataset.previewEditor)?.focus();
+      }
+      return;
+    }
     picker.querySelector("[data-reply-new]").onclick = () => {
       popup = window.open(picker.dataset.new, "booking-reply-" + picker.dataset.appId, "width=1100,height=850");
     };

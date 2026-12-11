@@ -123,7 +123,7 @@ module Admins
 
         {
           id: index + 1,
-          number: "BK#{date.strftime('%Y%m%d')}#{format('%04d', index + 1)}",
+          number: "#{date.yesterday.strftime('%y%m%d')}#{format('%06d', index + 1)}",
           customer: customer,
           mobile: "1380000#{6218 + index * 73}",
           service: SERVICES[service_index],
@@ -131,7 +131,7 @@ module Admins
           staff: STAFF[service_index],
           starts_at: starts_at,
           ends_at: starts_at + duration.minutes,
-          amount: [ "180.00", "380.00", "580.00" ][service_index],
+          amount: Appointment.cents_in_yuan([ 18000, 38001, 58050 ][service_index]),
           source: SOURCES[index % SOURCES.size],
           status: status,
           status_label: STATUSES.fetch(status).first,

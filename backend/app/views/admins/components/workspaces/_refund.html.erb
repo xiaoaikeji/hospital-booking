@@ -1,0 +1,15 @@
+<% content_for :head do %><%= javascript_include_tag "admins/reservation_refunds", defer: true %><% end %>
+<% sample = Appointment.new(order_no: "261211000042", payable_amount_cents: 1050, status: "confirmed") %>
+<section class="card">
+  <div class="card-header"><h2 class="card-title">退款核对</h2></div>
+  <div class="card-body">
+    <%= render "admins/shared/field_rows", fields: { "示例预约号" => sample.order_no, "可退金额" => "10.5 元" } %>
+    <div class="btn-list mt-3">
+      <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#refund-return">医院退号</button>
+      <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#refund-difference">退差价</button>
+    </div>
+    <% if params[:reviewed] == "1" %><p class="mt-3 mb-0" role="status">示例核对完成。</p><% end %>
+  </div>
+</section>
+<%= render "admins/reservations/refund_request_modals", reservation: sample, can_return: true, can_refund: true,
+      preview_url: admins_components_path(tab: "workspaces", example: "refund", reviewed: 1) %>

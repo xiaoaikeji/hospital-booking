@@ -6,6 +6,8 @@
 <% end %>
 
 <section class="card">
-  <%= render "calendar" %>
+  <%= render "admins/doctor_schedules/calendar", month: calendar_month, today: @today, days: @calendar_days,
+        now: @calendar_now, month_url: ->(month) { schedule_path(month: month) },
+        adjustment_url: schedule_path, clock_url: clock_admins_doctor_schedule_path(@doctor) %>
 </section>
 <%= render "admins/doctor_schedules/adjustment_modal", doctor: @doctor, month: calendar_month %>

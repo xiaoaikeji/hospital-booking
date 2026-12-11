@@ -1,4 +1,4 @@
-<% sort = @filters[:sort] %>
+<% sort = local_assigns.fetch(:sort) { @filters[:sort] } %>
 <% next_sort = sort == "fee_asc" ? "fee_desc" : "fee_asc" %>
 <% padding = local_assigns[:compact] ? "px-2 py-2" : "p-0" %>
 <% direction = { "fee_asc" => "asc", "fee_desc" => "desc" }[sort] %>

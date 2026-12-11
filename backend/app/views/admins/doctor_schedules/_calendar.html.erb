@@ -46,13 +46,13 @@
 
 <div class="card-body p-0">
   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 p-3 p-md-4">
-    <h2 class="card-title mb-0" id="doctor-schedule-month"><%= calendar_month.strftime("%Y年%-m月") %></h2>
+    <h2 class="card-title mb-0" id="doctor-schedule-month"><%= month.strftime("%Y年%-m月") %></h2>
     <div class="btn-group" role="group" aria-label="切换月份">
-      <%= link_to schedule_path(month: calendar_month.prev_month), class: "btn", aria: { label: "上月" } do %>
+      <%= link_to month_url.call(month.prev_month), class: "btn", aria: { label: "上月" } do %>
         <%= render "layouts/admins/icon", name: :chevron_left %><span class="d-none d-sm-inline">上月</span>
       <% end %>
-      <%= link_to "本月", schedule_path(month: @today), class: "btn" %>
-      <%= link_to schedule_path(month: calendar_month.next_month), class: "btn", aria: { label: "下月" } do %>
+      <%= link_to "本月", month_url.call(today), class: "btn" %>
+      <%= link_to month_url.call(month.next_month), class: "btn", aria: { label: "下月" } do %>
         <span class="d-none d-sm-inline">下月</span><%= render "layouts/admins/icon", name: :chevron_right, icon_class: "icon-end" %>
       <% end %>
     </div>
@@ -60,8 +60,7 @@
   <div class="px-md-4 pb-md-4">
     <%= tag.div id: "doctor-schedule-calendar", class: "doctor-schedule-calendar",
       role: "region", aria: { labelledby: "doctor-schedule-month" },
-      data: { initial_date: calendar_month.iso8601, today: @today.iso8601, days: @calendar_days,
-        server_time: (@calendar_now.to_r * 1000).to_i, clock_url: clock_admins_doctor_schedule_path(@doctor),
-        adjustment_url: schedule_path } %>
+      data: { initial_date: month.iso8601, today: today.iso8601, days: days,
+        server_time: (now.to_r * 1000).to_i, clock_url: local_assigns[:clock_url], adjustment_url: adjustment_url } %>
   </div>
 </div>

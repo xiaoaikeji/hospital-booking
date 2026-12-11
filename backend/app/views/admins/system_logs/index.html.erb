@@ -15,10 +15,7 @@
   <div class="card-header flex-shrink-0">
     <%= form_with url: admins_system_logs_path, method: :get, class: "list-search", html: { role: "search", aria: { label: "搜索系统记录" } } do |form| %>
       <% @filters.slice(:source, :status).each do |key, value| %><%= form.hidden_field key, value: value %><% end %>
-      <div class="list-date">
-        <%= render "admins/shared/date_field", id: "system-range", name: :date_range, value: @filters[:date_range], prefix: "记录日期",
-          selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
-      </div>
+      <%= render "admins/shared/list_date_range", id: "system-range", name: :date_range, label: "记录日期", value: @filters[:date_range] %>
       <div class="list-search-actions">
         <%= form.button type: "submit", class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>
         <% if @filters.any? %>

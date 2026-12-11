@@ -1,7 +1,8 @@
 <% remaining = Appointment.cents_in_yuan(reservation.available_refund_cents) %>
 <% actions = [] %>
-<% actions << ["return", "医院退号", return_booking_admins_reservation_path(reservation.order_no, @list_context)] if can_return %>
-<% actions << ["difference", "退差价", refund_difference_admins_reservation_path(reservation.order_no, @list_context)] if can_refund %>
+<% preview_url = local_assigns[:preview_url] %>
+<% actions << ["return", "医院退号", preview_url || return_booking_admins_reservation_path(reservation.order_no, @list_context)] if can_return %>
+<% actions << ["difference", "退差价", preview_url || refund_difference_admins_reservation_path(reservation.order_no, @list_context)] if can_refund %>
 
 <% actions.each do |kind, title, url| %>
   <% difference = kind == "difference" %>
@@ -15,7 +16,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
         </div>
         <%= form_with scope: :refund, url: url, data: {
-          refund_draft: kind, refund_title: title,
+          refund_draft: kind, refund_title: title, preview_url: preview_url,
           refund_effect: (difference ? "原预约保留" : (reservation.return_failed? ? "原预约已取消" : "将取消预约"))
         } do |form| %>
           <%= form.hidden_field :idempotency_key, value: SecureRandom.uuid, id: nil %>
@@ -53,7 +54,7 @@
   </div>
 <% end %>
 
-<% summary = render "refund_confirmation_summary", order_no: reservation.order_no,
+<% summary = render "admins/reservations/refund_confirmation_summary", order_no: reservation.order_no,
   amount: tag.span(data: { refund_summary_amount: true }), hide_amount: reservation.available_refund_cents.zero?,
   reason: tag.span(data: { refund_summary_reason: true }) %>
 <%= render "admins/shared/confirmation_modal", modal_id: "confirm-hospital-refund", color: "warning",

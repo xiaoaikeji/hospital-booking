@@ -4,11 +4,6 @@
 <% pages = settings_navigation.values.find { |tabs| tabs.any? { |_, _, controller| controller == controller_path } } %>
 <% if pages && pages.size > 1 %>
   <% appointment_tabs = pages.any? { |_, _, _, tab| tab } %>
-  <nav class="<%= class_names("nav nav-tabs mb-3", ("row row-cols-3 row-cols-sm-auto mx-0" if appointment_tabs)) %>" aria-label="系统设置">
-    <% pages.each do |label, path, controller, tab| %>
-      <% active = controller == controller_path && (tab.nil? || tab == @tab) %>
-      <%= link_to label, path, class: class_names("nav-link text-center", active: active),
-            aria: { current: ("page" if active) } %>
-    <% end %>
-  </nav>
+  <% tabs = pages.map { |label, path, controller, tab| [label, path, controller == controller_path && (tab.nil? || tab == @tab)] } %>
+  <%= render "admins/shared/settings_tabs", tabs: tabs, mobile_three: appointment_tabs %>
 <% end %>

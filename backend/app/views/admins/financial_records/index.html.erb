@@ -23,10 +23,7 @@
       <div class="list-keyword">
         <%= form.search_field :q, value: @filters[:q], class: "form-control", placeholder: search_placeholder, aria: { label: "单号" } %>
       </div>
-      <div class="list-date">
-        <%= render "admins/shared/date_field", id: "record-range", name: :date_range, value: @filters[:date_range], prefix: date_label,
-          selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
-      </div>
+      <%= render "admins/shared/list_date_range", id: "record-range", name: :date_range, label: date_label, value: @filters[:date_range] %>
       <div class="list-search-actions">
         <%= form.button type: "submit", class: "btn text-nowrap" do %><%= render "layouts/admins/icon", name: :search %>搜索<% end %>
         <% if @filters.any? %>

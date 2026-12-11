@@ -390,8 +390,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (target?.isConnected) requestAnimationFrame(() => target.focus());
   });
   document.getElementById("restore-content-form")?.addEventListener("submit", () => { dirty = false; });
-  window.addEventListener("beforeunload", event => { if (dirty) { event.preventDefault(); event.returnValue = ""; } });
-  save.onclick = async () => {
+  if (save) window.addEventListener("beforeunload", event => { if (dirty) { event.preventDefault(); event.returnValue = ""; } });
+  if (save) save.onclick = async () => {
     if (busy) return;
     showError("");
     if (!validateFields()) return;

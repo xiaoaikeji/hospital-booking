@@ -84,14 +84,14 @@
     <section class="card h-100" aria-labelledby="reservation-payment-title">
       <div class="card-header"><h2 class="card-title" id="reservation-payment-title">费用与支付</h2><span class="badge bg-<%= reservation[:payment_color] %>-lt ms-auto"><%= reservation[:payment_label] %></span></div>
       <div class="card-body"><table class="table table-transparent table-sm mb-0" aria-label="费用明细"><tbody>
-        <tr><td class="text-secondary ps-0">服务金额</td><td class="text-end pe-0">¥<%= reservation[:amount] %></td></tr>
-        <tr><td class="text-secondary ps-0">优惠减免</td><td class="text-end pe-0">¥0.00</td></tr>
-        <tr><td class="fw-semibold ps-0">应付金额</td><td class="fw-semibold text-end pe-0">¥<%= reservation[:amount] %></td></tr>
+        <tr><td class="text-secondary ps-0">服务金额</td><td class="text-end pe-0"><%= reservation[:amount] %> 元</td></tr>
+        <tr><td class="text-secondary ps-0">优惠减免</td><td class="text-end pe-0">0 元</td></tr>
+        <tr><td class="fw-semibold ps-0">应付金额</td><td class="fw-semibold text-end pe-0"><%= reservation[:amount] %> 元</td></tr>
       </tbody></table></div>
       <div class="card-body border-top"><div class="datagrid">
         <div class="datagrid-item"><div class="datagrid-title">支付方式</div><div class="datagrid-content"><%= @paid_at ? "微信支付" : "尚未支付" %></div></div>
         <div class="datagrid-item"><div class="datagrid-title">支付时间</div><div class="datagrid-content"><%= @paid_at&.strftime("%Y-%m-%d %H:%M") || "—" %></div></div>
-        <% if reservation[:status] == "cancelled" %><div class="datagrid-item"><div class="datagrid-title">退款金额</div><div class="datagrid-content">¥<%= reservation[:amount] %></div></div><% end %>
+        <% if reservation[:status] == "cancelled" %><div class="datagrid-item"><div class="datagrid-title">退款金额</div><div class="datagrid-content"><%= reservation[:amount] %> 元</div></div><% end %>
       </div></div>
     </section>
   </div>
