@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass, customAppearance } from '@/store/appearance.js'
 import { openBooking } from '@/utils/booking-navigation.js'
 
 const props = defineProps({
@@ -19,7 +20,8 @@ function open(target) {
 </script>
 
 <template>
-  <view class="doctor-card" aria-role="link" :aria-label="doctor.name + '的医生主页'" @tap="open('doctor')">
+  <view class="doctor-card" :class="appearanceClass"
+    aria-role="link" :aria-label="doctor.name + '的医生主页'" @tap="open('doctor')">
     <view class="doctor-summary">
       <image class="doctor-portrait" :src="doctor.portrait" mode="aspectFill" :aria-label="doctor.name" />
       <view class="doctor-text">
@@ -28,6 +30,7 @@ function open(target) {
           <text v-if="doctor.title" class="doctor-rank">{{ doctor.title }}</text>
         </view>
         <text v-for="line in doctor.credentials" :key="line" class="credential">{{ line }}</text>
+        <text v-if="customAppearance && doctor.biography" class="credential biography">{{ doctor.biography }}</text>
         <text v-if="unscheduled" class="credential">当日暂无排班</text>
         <text v-else-if="shifts.length" class="credential">出诊：{{ shifts.join('、') }}</text>
       </view>
@@ -54,4 +57,21 @@ function open(target) {
 .specialty-summary { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 24rpx; line-height: 36rpx; }
 .specialty-label { color: #68aada; }
 .specialty-arrow { flex: none; width: 0; height: 0; border-inline: 12rpx solid transparent; border-top: 14rpx solid #9bc9e7; }
+.appearance-themed { border-radius: var(--appearance-radius); }
+.appearance-themed .doctor-name { font-size: 32rpx; }
+.appearance-themed .doctor-rank { color: #795a37; background: #f6eedf; }
+.appearance-themed .credential { color: #666; font-weight: 400; overflow-wrap: anywhere; }
+.appearance-themed .biography {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  white-space: pre-line;
+}
+.appearance-themed .booking-action { background: var(--appearance-action); }
+.appearance-themed .specialty { min-height: 48rpx; }
+.appearance-themed .specialty-label { color: var(--appearance-accent); }
+.appearance-themed .specialty-summary { text-overflow: ellipsis; }
+.appearance-themed .specialty-arrow { border-top-color: #8faae0; }
+.appearance-c .specialty-arrow { border-top-color: #ab985f; }
 </style>

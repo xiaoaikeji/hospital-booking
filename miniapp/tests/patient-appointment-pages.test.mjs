@@ -13,6 +13,7 @@ test('a reply arriving after the visit ends gives way to the next reminder', asy
   let respond
   const reminder = runInNewContext(setup + '\nvisible = true; ({ refreshReminder, reminder })', {
     ref: value => ({ value }), signedIn: { value: true }, profile: { value: null }, demoMode: false,
+    visitReminderEnabled: { value: true },
     elapsedTime: () => elapsed,
     requestForUser: () => new Promise(resolve => { respond = resolve }),
     setTimeout: (callback, delay) => { timer = { callback, delay } }, clearTimeout() {},
@@ -30,6 +31,30 @@ test('a reply arriving after the visit ends gives way to the next reminder', asy
   await retry
   assert.equal(reminder.reminder.value.order_no, 'second')
   assert.equal(timer.delay, 1798000)
+})
+
+test('turning off the home reminder discards an in-flight reply and skips new requests', async () => {
+  const visitReminderEnabled = { value: true }
+  let requests = 0
+  let respond
+  let refreshSettings
+  const home = runInNewContext(setup + '\nvisible = true; ({ refreshReminder, reminder })', {
+    ref: value => ({ value }), signedIn: { value: true }, profile: { value: null }, demoMode: false,
+    visitReminderEnabled, elapsedTime: () => 0,
+    requestForUser: () => {
+      requests++
+      return new Promise(resolve => { respond = resolve })
+    },
+    watch(sources, callback) { if (sources.includes(visitReminderEnabled)) refreshSettings = callback },
+    clearTimeout() {}, onShow() {}, onHide() {}, onUnload() {}, onPullDownRefresh() {},
+  })
+  const pending = home.refreshReminder()
+  visitReminderEnabled.value = false
+  await refreshSettings()
+  respond({ server_time: 0, reminder: { order_no: 'first', expires_at: new Date(1000).toISOString() } })
+  await pending
+  assert.equal(home.reminder.value, null)
+  assert.equal(requests, 1)
 })
 
 test('load more sends the last displayed order to the patient records API', async () => {

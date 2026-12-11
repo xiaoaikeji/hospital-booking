@@ -6,7 +6,8 @@ import { demoMode, profile, readProfile, signedIn, signOut, updateProfile } from
 import { checkAppAccess } from '@/utils/app-access.js'
 import { hospitalLocation } from '@/utils/hospital-location.js'
 import { hospitalProfile, pageLinks } from '@/store/app-configuration.js'
-import { secondAppearance } from '@/config/appearance.js'
+import { appearanceClass, customTabBar, thirdAppearance } from '@/store/appearance.js'
+import { appointmentFilters } from './appointment-filters.js'
 
 const myPage = '/pages/ucenter/index'
 const defaultAvatar = '/static/ucenter/wechat-avatar.svg'
@@ -35,6 +36,12 @@ watch(() => profile.value?.user_no, closeNickname)
 
 const services = computed(() => pageLinks.value.profile_menu.filter(link =>
   link.link_type !== 'hospital_route' || hospitalLocation(hospitalProfile.value)))
+const recordsPath = '/pages/ucenter/appointments'
+const isRecordsLink = link => link.link_type === 'page' && link.url?.split('?')[0] === recordsPath
+const showRecordShortcuts = computed(() => thirdAppearance.value && services.value.some(isRecordsLink))
+const serviceLinks = computed(() => showRecordShortcuts.value
+  ? services.value.filter(link => !isRecordsLink(link))
+  : services.value)
 
 function saveProfile(change) {
   const owner = profile.value?.user_no
@@ -122,7 +129,7 @@ function confirmLogout() {
 </script>
 
 <template>
-  <view class="profile-page">
+  <view class="profile-page" :class="appearanceClass">
     <custom-page-header />
     <view class="user-heading">
       <button v-if="canEdit" class="profile-avatar-button" open-type="chooseAvatar" hover-class="none" aria-label="更换头像"
@@ -140,10 +147,20 @@ function confirmLogout() {
     <input v-if="canEdit && (choosingNickname || pendingNickname)" v-model="nicknameDraft" class="nickname-keyboard" type="nickname"
       aria-label="选择或填写昵称" confirm-type="done" :maxlength="100" :focus="choosingNickname" :adjust-position="false"
       @blur="finishNickname" @nicknamereview="nicknameReviewed" />
-    <view v-if="services.length || signedIn" class="services-panel">
-      <view class="services-title">就医服务</view>
+    <view v-if="showRecordShortcuts" class="record-shortcuts">
+      <view class="record-heading">我的预约挂号</view>
+      <view class="record-grid">
+        <navigator v-for="filter in appointmentFilters" :key="filter.key" class="record-item"
+          :url="filter.key ? recordsPath + '?status=' + filter.key : recordsPath">
+          <view class="record-icon" :class="'record-' + filter.icon" aria-hidden="true"><view class="record-mark" /></view>
+          <text>{{ filter.label }}</text>
+        </navigator>
+      </view>
+    </view>
+    <view v-if="serviceLinks.length || signedIn" class="services-panel">
+      <view v-if="!thirdAppearance" class="services-title">就医服务</view>
       <view class="service-list">
-        <custom-page-link v-for="service in services" :key="service.id" :link="service">
+        <custom-page-link v-for="service in serviceLinks" :key="service.id" :link="service">
           <view class="service">
             <image v-if="service.image_url" class="service-icon" :src="service.image_url" mode="aspectFit" />
             <view v-else class="service-icon" aria-hidden="true" />
@@ -156,7 +173,7 @@ function confirmLogout() {
         </view>
       </view>
     </view>
-    <custom-appearance-tab-bar v-if="secondAppearance" :current="myPage" />
+    <custom-appearance-tab-bar v-if="customTabBar" :current="myPage" />
   </view>
 </template>
 
@@ -179,4 +196,33 @@ function confirmLogout() {
 .door { position: absolute; left: 10rpx; top: 13rpx; width: 23rpx; height: 36rpx; border: 4rpx solid; border-right: 0; border-radius: 5rpx 0 0 5rpx; }
 .arrow { position: absolute; left: 20rpx; top: 27rpx; width: 26rpx; height: 14rpx; border-radius: 2rpx; background: currentColor; }
 .arrow::after { content: ''; position: absolute; top: -9rpx; right: -14rpx; border-block: 16rpx solid transparent; border-left: 18rpx solid currentColor; }
+.appearance-themed.profile-page {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #97bee0, var(--appearance-surface) 72%);
+}
+.appearance-themed .services-panel { margin-bottom: auto; border-radius: var(--appearance-radius); }
+.appearance-themed .service-list { width: auto; margin-right: 58rpx; }
+.appearance-themed .service { gap: 24rpx; padding: 4rpx; }
+.appearance-themed .services-title::before { background: var(--appearance-action); }
+.appearance-c.profile-page { background: linear-gradient(180deg, #cec4a4, var(--appearance-surface) 42%); }
+.appearance-c .user-heading { color: #403823; }
+.appearance-c .services-panel {
+  min-height: auto;
+  margin-top: 24rpx;
+  padding: 46rpx 26rpx;
+}
+.appearance-c .service-list { margin: 0; }
+.record-shortcuts { margin: 64rpx 32rpx 0; padding: 30rpx; border-radius: 20rpx; background: #fff; }
+.record-heading { margin-bottom: 30rpx; font-size: 28rpx; }
+.record-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8rpx; }
+.record-item { display: flex; flex-direction: column; align-items: center; gap: 16rpx; padding: 12rpx 0; font-size: 25rpx; }
+.record-icon { position: relative; width: 49rpx; height: 54rpx; border-radius: 11rpx; background: #898882; }
+.record-icon::before { content: ''; position: absolute; top: -4rpx; left: 12rpx; width: 25rpx; height: 11rpx; border-radius: 7rpx; background: #c8c7c1; }
+.record-mark { position: absolute; top: 23rpx; left: 16rpx; color: #fff; }
+.record-all .record-mark { width: 19rpx; height: 4rpx; background: currentColor; box-shadow: 0 -7rpx, 0 7rpx; }
+.record-waiting .record-mark { width: 12rpx; height: 11rpx; border-left: 4rpx solid; border-bottom: 4rpx solid; }
+.record-done .record-mark { width: 16rpx; height: 8rpx; border-bottom: 4rpx solid; border-left: 4rpx solid; transform: rotate(-45deg); }
+.record-cancelled .record-mark, .record-cancelled .record-mark::before { width: 18rpx; height: 4rpx; background: currentColor; transform: rotate(45deg); }
+.record-cancelled .record-mark::before { content: ''; position: absolute; transform: rotate(90deg); }
 </style>

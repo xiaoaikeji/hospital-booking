@@ -1,4 +1,6 @@
 <script setup>
+import { appearanceClass, appearanceTabBar, thirdAppearance } from '@/store/appearance.js'
+import { doctorTeamUrl } from '@/config/appearance.js'
 import { computed, reactive, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import DoctorCard from './components/doctor_card.vue'
@@ -23,6 +25,8 @@ const filters = computed(() => {
 const selection = reactive({ department: '', sort: '' })
 const doctorQuery = ref('')
 const openFilter = ref('')
+const openedFromTab = ref(false)
+const teamTab = computed(() => openedFromTab.value && appearanceTabBar.value.some(tab => tab.url === doctorTeamUrl))
 const selected = key => filters.value[key].find(option => option.value === selection[key]) ?? filters.value[key][0]
 const department = computed(() => selected('department').value)
 const query = computed(() => directoryDemoMode ? null : { q: doctorQuery.value, department_id: department.value, sort: selection.sort })
@@ -46,7 +50,8 @@ function selectOption(option) {
   }
   openFilter.value = ''
 }
-onLoad(({ q = '' }) => {
+onLoad(({ q = '', tab }) => {
+  openedFromTab.value = tab === '1'
   if (typeof q !== 'string') return
 
   try {
@@ -59,9 +64,9 @@ onShow(checkAppAccess)
 </script>
 
 <template>
-  <view class="doctors-page">
+  <view class="doctors-page" :class="appearanceClass">
     <view class="doctor-toolbar">
-      <custom-page-header title="医生" back />
+      <custom-page-header :title="thirdAppearance || teamTab ? '医生团队' : '医生'" :back="!teamTab" />
       <view class="doctor-filters">
         <view v-for="(options, key) in filters" :key="key" class="filter-label" aria-role="button"
           @tap="openFilter = openFilter === key ? '' : key">
@@ -85,6 +90,7 @@ onShow(checkAppAccess)
         {{ !directoryDemoMode && status === 'loading' ? '正在读取医生资料' : '暂无医生' }}
       </view>
     </view>
+    <custom-appearance-tab-bar v-if="teamTab" :current="doctorTeamUrl" />
   </view>
 </template>
 
@@ -101,4 +107,6 @@ onShow(checkAppAccess)
 .filter-option.selected { color: #66a9d8; }
 .doctor-results { flex: 1; padding: 12rpx 32rpx 32rpx; background: linear-gradient(180deg, #71b3e7, #f4f4f6 75%); }
 .empty-results { padding-top: 64rpx; text-align: center; color: #536777; font-size: 26rpx; }
+.appearance-themed .doctor-results { background: var(--appearance-background); }
+.appearance-c .filter-option.selected { color: var(--appearance-accent); }
 </style>

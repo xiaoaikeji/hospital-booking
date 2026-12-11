@@ -6,7 +6,8 @@ import { doctors as demoDoctors, findDoctor as findDemoDoctor } from '@/mock/doc
 import { API_ORIGIN } from '@/request/http.js'
 
 const demoDepartments = [{ id: '', name: '耳鼻喉科', depth: 0 }]
-const demoDiseases = clinics.map(({ name, icon }) => ({ id: icon, name, image_url: '/static/home/' + icon + '.svg' }))
+const demoDiseases = clinics.map(({ name, icon }) => ({ id: icon, name, parent_id: demoDepartments[0].id,
+  image_url: '/static/home/' + icon + '.svg' }))
 export const directoryDemoMode = demoMode || !API_ORIGIN
 export const bookingDepartments = computed(() => directoryDemoMode ? demoDepartments : bookingDirectory.value.departments.filter(entry => entry.depth === 0))
 export const bookingDiseases = computed(() => directoryDemoMode ? demoDiseases : bookingDirectory.value.departments.filter(entry => entry.depth === 1))

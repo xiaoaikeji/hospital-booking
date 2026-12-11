@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass, thirdAppearance } from '@/store/appearance.js'
 import { computed, ref, watch } from 'vue'
 import { getAvailableSlots } from '@/mock/appointments.js'
 import { getBookingSlots } from '@/mock/booking-schedule.js'
@@ -91,7 +92,7 @@ function confirm() {
 </script>
 
 <template>
-  <view class="backdrop">
+  <view class="backdrop" :class="appearanceClass">
     <view class="dismiss-area" @tap="$emit('cancel')" @touchmove.stop.prevent />
     <view class="slot-sheet" aria-role="dialog" aria-label="选择预约时段">
       <view class="sheet-heading">
@@ -135,7 +136,9 @@ function confirm() {
       </scroll-view>
       <view class="sheet-actions">
         <button class="cancel" @tap="$emit('cancel')">取消</button>
-        <button class="confirm" :class="{ disabled: !canConfirm }" :disabled="!canConfirm" @tap="confirm">确定<text v-if="canConfirm"> ({{ day.label }} {{ chosenSlot.label }})</text></button>
+        <button class="confirm" :class="{ disabled: !canConfirm }" :disabled="!canConfirm" @tap="confirm">
+          {{ thirdAppearance && !canConfirm ? '请选择时段' : '确定' }}<text v-if="canConfirm"> ({{ day.label }} {{ chosenSlot.label }})</text>
+        </button>
       </view>
     </view>
   </view>
@@ -182,4 +185,10 @@ function confirm() {
 .confirm.disabled { background: #e9e9e9; color: #606060; }
 .slot::after, .confirm::after, .cancel::after { border: 0; }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.appearance-themed .slot-sheet { border-radius: 28rpx 28rpx 0 0; }
+.appearance-themed .day.active { border-color: var(--appearance-accent); color: var(--appearance-accent); }
+.appearance-themed .slot.chosen, .appearance-themed .confirm:not([disabled]) { background: var(--appearance-action); border-color: var(--appearance-action); }
+.appearance-c .slot:not(.chosen):not(.full) { color: #51472f; background: #f6f2e8; border-color: #e8dfc9; }
+.appearance-c .slot:not(.chosen):not(.full) .remaining { color: var(--appearance-accent); }
+.appearance-c .confirm.disabled { background: #e4dbbf; color: #685b38; }
 </style>

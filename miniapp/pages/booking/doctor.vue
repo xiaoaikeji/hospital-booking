@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { directoryDemoMode, findBookingDoctor } from '@/store/booking-directory.js'
@@ -36,7 +37,7 @@ function book() {
 </script>
 
 <template>
-  <view class="profile">
+  <view class="profile" :class="appearanceClass">
     <view class="header"><custom-page-header title="医生主页" back /></view>
     <view v-if="doctor" class="profile-content">
       <view class="profile-card" aria-role="link" :aria-label="'预约' + doctor.name" @tap="book">
@@ -98,4 +99,11 @@ function book() {
 .book { position: fixed; left: 52rpx; right: 52rpx; bottom: calc(50rpx + env(safe-area-inset-bottom)); border-radius: 16rpx; color: #fff; background: #5da6e6; font-size: 26rpx; line-height: 68rpx; }
 .book::after { border: 0; }
 .unavailable { padding: 40rpx; text-align: center; color: #888; }
+.appearance-themed .profile-content { background: var(--appearance-background); }
+.appearance-themed .profile-card { border-radius: var(--appearance-radius); background: #fff; }
+.appearance-themed .identity { background: linear-gradient(90deg, #fff, var(--appearance-tint)); }
+.appearance-themed .book { background: var(--appearance-action); }
+.appearance-c .header { background: #fff; }
+.appearance-c .section-title, .appearance-c .chevron { color: var(--appearance-accent); }
+.appearance-c .next-shift { background: #f4efe1; }
 </style>

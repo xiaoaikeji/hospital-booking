@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
 import { patientLabel } from '@/store/app-configuration.js'
 import { computed, ref } from 'vue'
 
@@ -14,7 +15,7 @@ const hasChoice = computed(() => props.patients.some(patient => patient.id === c
 </script>
 
 <template>
-  <view class="mask">
+  <view class="mask" :class="appearanceClass">
     <view class="backdrop" @tap="emit('cancel')" @touchmove.stop.prevent />
     <view class="sheet" aria-role="dialog" :aria-label="`选择${patientLabel}`">
       <view class="sheet-title">选择{{ patientLabel }}</view>
@@ -61,4 +62,7 @@ const hasChoice = computed(() => props.patients.some(patient => patient.id === c
 .confirm { flex: 2; background: #5ba7e5; color: white; }
 .confirm[disabled] { background: #d8d8d8; color: white; }
 @keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.appearance-themed .sheet { border-radius: 28rpx 28rpx 0 0; }
+.appearance-themed .edit, .appearance-themed .add { color: var(--appearance-accent); }
+.appearance-themed .radio.active, .appearance-themed .confirm:not([disabled]) { background: var(--appearance-action); border-color: var(--appearance-action); }
 </style>

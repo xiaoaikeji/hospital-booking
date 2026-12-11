@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
 import { computed, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { clinics } from '@/mock/clinics.js'
@@ -46,7 +47,7 @@ onShow(() => {
 </script>
 
 <template>
-  <view class="schedule-page">
+  <view class="schedule-page" :class="appearanceClass">
     <view class="schedule-header">
       <custom-page-header :title="title" back />
       <picker v-if="!fromDemo && (diseases.length > 1 || diseaseId)" :range="diseases" range-key="name"
@@ -72,4 +73,6 @@ onShow(() => {
 .disease-filter { padding: 16rpx 32rpx; font-size: 28rpx; color: #376881; }
 .schedule-results { flex: 1; padding: 12rpx 32rpx 32rpx; background: linear-gradient(180deg,#a4cff1,#f4f4f6 69%); }
 .empty-results { padding: 64rpx 24rpx; text-align: center; color: #536777; font-size: 26rpx; }
+.appearance-themed .schedule-results { background: var(--appearance-background); }
+.appearance-themed .disease-filter { color: var(--appearance-accent); }
 </style>

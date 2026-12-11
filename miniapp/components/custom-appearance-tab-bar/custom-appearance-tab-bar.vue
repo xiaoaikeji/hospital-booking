@@ -1,24 +1,35 @@
 <script setup>
-import { secondTabBar } from '@/config/appearance.js'
+import { appearanceClass, appearanceTabBar, thirdAppearance } from '@/store/appearance.js'
+import { doctorTeamUrl } from '@/config/appearance.js'
 import { requestTabLogin } from '@/utils/guest-tab.js'
 import { openPageLink } from '@/utils/page-link.js'
 
 const props = defineProps({ current: { type: String, required: true } })
 
 function open(item) {
+  if (item.url === doctorTeamUrl) {
+    if (item.url !== props.current) openPageLink({ ...item, url: item.url + '?tab=1' })
+    return
+  }
   if (item.url !== props.current) return openPageLink(item)
   if (item.url !== '/pages/index/index') requestTabLogin(item.url)
+}
+
+function icon(item) {
+  const active = item.url === props.current
+  if (active && thirdAppearance.value) return '/static/tabbar/third/' + item.icon + '.png'
+  return '/static/tabbar/' + item.icon + (active ? '-active' : '') + '.png'
 }
 </script>
 
 <template>
   <view class="tab-bar-space" />
-  <view class="tab-bar">
-    <button v-for="item in secondTabBar" :key="item.url" class="tab-item"
+  <view class="tab-bar" :class="appearanceClass">
+    <button v-for="item in appearanceTabBar" :key="item.url" class="tab-item"
       :class="{ 'tab-selected': item.url === current }" :aria-label="item.label"
       :aria-current="item.url === current ? 'page' : undefined" hover-class="tab-pressed" @tap="open(item)">
       <image class="tab-icon" mode="aspectFit" aria-hidden="true"
-        :src="'/static/tabbar/' + item.icon + (item.url === current ? '-active' : '') + '.png'" />
+        :src="icon(item)" />
       <text class="tab-label">{{ item.label }}</text>
     </button>
   </view>
@@ -57,6 +68,8 @@ function open(item) {
 }
 .tab-item::after { border: 0; }
 .tab-selected { color: #557bc7; }
+.appearance-c .tab-selected { color: var(--appearance-accent, #786438); }
+.appearance-c .tab-pressed { background: #f7f3e9; }
 .tab-pressed { background: #f6f8fb; }
 .tab-icon { width: 52rpx; height: 52rpx; }
 .tab-label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

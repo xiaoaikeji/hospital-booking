@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
 import { computed, ref } from 'vue'
 import { onUnload } from '@dcloudio/uni-app'
 import { submitFeedback } from '@/mock/feedback.js'
@@ -83,7 +84,7 @@ async function submit() {
 </script>
 
 <template>
-  <view class="feedback-page">
+  <view class="feedback-page" :class="appearanceClass">
     <view class="feedback-header"><custom-page-header title="意见反馈" back /></view>
     <view class="feedback-form">
       <view class="feedback-label">反馈问题和意见<text class="required">*</text></view>
@@ -149,4 +150,7 @@ async function submit() {
 .notice-actions button::after { border: 0; }
 .notice-cancel { color: #666; }
 .notice-agree { border-left: 1rpx solid #e8e8e8; color: #498fd1; }
+.appearance-themed.feedback-page { background: var(--appearance-surface); }
+.appearance-themed .feedback-card, .appearance-themed .notice { border-radius: var(--appearance-radius); }
+.appearance-themed .feedback-submit:not([disabled]) { background: var(--appearance-action); }
 </style>

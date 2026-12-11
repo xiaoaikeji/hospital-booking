@@ -12,7 +12,7 @@ export function recordStatusLabel(record, now) {
   return demoMode ? statusLabels[bookingStatus(record, now)] : record.statusLabel
 }
 
-export function useAppointmentRecords(orderNo) {
+export function useAppointmentRecords(orderNo, statusFilter) {
   const records = ref([])
   const now = ref(Date.now())
   const error = ref('')
@@ -33,8 +33,13 @@ export function useAppointmentRecords(orderNo) {
     if (Number.isFinite(next)) timer = setTimeout(updateClock, next - now.value)
   }
   async function getPage(number, before) {
-    if (!demoMode) return loadAppointmentPage(number, before)
-    const all = listAppointments(profile.value?.user_no)
+    const status = statusFilter?.value
+    if (!demoMode) return loadAppointmentPage(number, before, status)
+    const all = listAppointments(profile.value?.user_no).filter(row => {
+      if (!status) return true
+      const current = bookingStatus(row)
+      return status === 'cancelled' ? ['canceled', 'refunded'].includes(current) : current === status
+    })
     const start = before ? all.findIndex(row => row.no === before) + 1 : (number - 1) * 20
     return { rows: all.slice(start, start + 20), more: all.length > start + 20 }
   }
@@ -105,6 +110,11 @@ export function useAppointmentRecords(orderNo) {
     error.value = ''
     loading.value = false
     if (visible && active) refresh()
+  }, { flush: 'sync' })
+  if (statusFilter) watch(statusFilter, () => {
+    stop()
+    records.value = []
+    if (visible) refresh()
   }, { flush: 'sync' })
   onShow(() => { visible = true; refresh() })
   onHide(() => { visible = false; stop() })

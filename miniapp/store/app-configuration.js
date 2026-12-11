@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { name as defaultAppName } from '@/manifest.json'
 import { demoPageLinks } from '@/mock/page-links.js'
 import { loadAppConfiguration } from '@/request/http.js'
+import { applyPresentation } from '@/store/appearance.js'
 
 const appConfiguration = ref(null)
 export const configurationStatus = ref('loading')
@@ -31,6 +32,7 @@ function notifyAppDisabled() {
 
 export function markAppDisabled() {
   revision++
+  applyPresentation(null)
   appConfiguration.value = null
   scheduleCurrent.value = false
   bookingClock.value = null
@@ -49,6 +51,7 @@ export function refreshAppConfiguration({ fresh = false } = {}) {
     if (started !== revision) return
     scheduleCurrent.value = status === 'ready'
     if (status === 'ready') {
+      applyPresentation(config)
       appConfiguration.value = config
       if (Number.isFinite(config.server_time) && Number.isFinite(config.schedule_refresh_at)) {
         // A reply sampled during this request may arrive after a cutoff we have already reached.
@@ -60,6 +63,7 @@ export function refreshAppConfiguration({ fresh = false } = {}) {
         bookingClock.value = null
       }
     }
+    if (status === 'demo' || status === 'disabled') applyPresentation(null)
     if (status === 'disabled') {
       appConfiguration.value = null
       bookingClock.value = null
@@ -89,6 +93,7 @@ export const hospitalProfile = computed(() => appConfiguration.value?.hospital ?
 export const consultation = computed(() => appConfiguration.value?.appointment ?? {})
 export const patientLabel = computed(() => appConfiguration.value?.appointment?.patient_label || '就诊人')
 export const bookingNotice = computed(() => appConfiguration.value?.appointment?.booking_notice ?? '')
+export const visitReminderEnabled = computed(() => appConfiguration.value?.appointment?.visit_reminder_enabled ?? true)
 export const showUnscheduledDoctors = computed(() => appConfiguration.value?.appointment?.show_unscheduled_doctors ?? true)
 export const bookingSymptomsRequired = computed(() => appConfiguration.value?.appointment?.require_booking_remark ?? false)
 export const displayFreeFeeWhenFeeIsZero = computed(() => appConfiguration.value?.appointment?.display_free_fee_when_fee_is_zero ?? true)

@@ -4,13 +4,20 @@ let firstVisit = true
 </script>
 
 <script setup>
+import { appearanceClass, thirdAppearance } from '@/store/appearance.js'
 import { patientLabel } from '@/store/app-configuration.js'
 import { computed, ref } from 'vue'
-import { onReachBottom, onUnload } from '@dcloudio/uni-app'
+import { onLoad, onReachBottom, onUnload } from '@dcloudio/uni-app'
 import { demoMode } from '@/store/session.js'
 import { recordStatus, recordStatusLabel, useAppointmentRecords } from './appointment-records.js'
+import { appointmentFilters } from './appointment-filters.js'
 
-const { records, now, error, loading: fetching, refresh, hasMore, loadingMore, more } = useAppointmentRecords()
+const filter = ref('')
+onLoad(({ status }) => {
+  if (appointmentFilters.some(item => item.key === status)) filter.value = status
+})
+const activeFilter = computed(() => thirdAppearance.value ? filter.value : '')
+const { records, now, error, loading: fetching, refresh, hasMore, loadingMore, more } = useAppointmentRecords(undefined, activeFilter)
 onReachBottom(more)
 const cards = computed(() => records.value.map(item => ({
   ...item, status: recordStatus(item, now.value), statusLabel: recordStatusLabel(item, now.value),
@@ -28,8 +35,15 @@ onUnload(() => clearTimeout(timer))
 </script>
 
 <template>
-  <view class="appointments-page">
-    <view class="appointments-header"><custom-page-header title="预约记录" back /></view>
+  <view class="appointments-page" :class="appearanceClass">
+    <view class="appointments-header">
+      <custom-page-header title="预约记录" back />
+      <view v-if="thirdAppearance" class="record-filters">
+        <button v-for="item in appointmentFilters" :key="item.key" class="record-filter"
+          :class="{ 'active-filter': item.key === filter }" :aria-pressed="item.key === filter"
+          @tap="filter = item.key">{{ item.label }}</button>
+      </view>
+    </view>
     <view v-if="loading || fetching" class="record-loading" role="status">
       <view class="spinner">
         <view v-for="i in 12" :key="i" class="spoke" :style="{ transform: 'rotate(' + i * 30 + 'deg)', opacity: i / 12 }" />
@@ -87,4 +101,14 @@ onUnload(() => clearTimeout(timer))
 .empty-card { display: flex; flex-direction: column; align-items: center; box-sizing: border-box; margin: 30rpx; padding-top: 68rpx; min-height: 540rpx; border-radius: 16rpx; background: #fff; }
 .empty-illustration { display: block; width: 372rpx; height: 333rpx; }
 .empty-message { margin-top: 6rpx; color: #aaa; font-size: 30rpx; line-height: 46rpx; }
+.appearance-themed.appointments-page { background: var(--appearance-surface); }
+.appearance-themed .record, .appearance-themed .empty-card { border-radius: var(--appearance-radius); }
+.appearance-themed .load-more { color: var(--appearance-accent); background: var(--appearance-tint); }
+.record-filters { display: flex; padding: 0 12rpx; }
+.record-filter { flex: 1; padding: 0 4rpx; margin: 0; border-radius: 0; background: #fff; color: #5d5b54; line-height: 72rpx; font-size: 26rpx; }
+.record-filter::after { border: 0; }
+.record-filter.active-filter { color: var(--appearance-accent); box-shadow: inset 0 -4rpx var(--appearance-action); }
+.appearance-c .doctor { border-color: var(--appearance-action); }
+.appearance-c .detail-link, .appearance-c .pay-link, .appearance-c .confirmed { color: var(--appearance-accent); }
+.appearance-c .pay-link { border-color: var(--appearance-action); }
 </style>

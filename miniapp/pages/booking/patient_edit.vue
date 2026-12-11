@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
 import { patientLabel } from '@/store/app-configuration.js'
 import { getCurrentInstance, ref, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
@@ -92,7 +93,7 @@ async function remove() {
 </script>
 
 <template>
-  <view class="booking-form">
+  <view class="booking-form" :class="appearanceClass">
     <view class="header"><custom-page-header :title="`编辑${patientLabel}`" back /></view>
     <view v-if="loading" class="unavailable">正在读取{{ patientLabel }}资料…</view>
     <view v-else-if="loadError" class="unavailable">

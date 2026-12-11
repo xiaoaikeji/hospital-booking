@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
 import { computed, ref, watch } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { configurationStatus, hospitalProfile } from '@/store/app-configuration.js'
@@ -20,7 +21,7 @@ onShow(checkAppAccess)
 </script>
 
 <template>
-  <view class="hospital-page">
+  <view class="hospital-page" :class="appearanceClass">
     <view class="hospital-header"><custom-page-header title="医院介绍" back /></view>
     <view v-if="hasIdentity || hasContact" class="hospital-card">
       <view v-if="hasIdentity" class="hospital-identity" :class="{ 'wide-image': showImage && imageRatio >= 1.5 }">
@@ -81,4 +82,7 @@ onShow(checkAppAccess)
 .intro-title { padding-top: 26rpx; font-size: max(32rpx, 17px); font-weight: 600; }
 .hospital-introduction { padding: 12rpx 0 28rpx; color: #444; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .hospital-status { padding: 28rpx 26rpx; color: #666; }
+.appearance-themed.hospital-page { background: var(--appearance-surface); }
+.appearance-themed .hospital-card { border-radius: var(--appearance-radius); }
+.appearance-themed .route-link { color: var(--appearance-accent); background: var(--appearance-tint); }
 </style>

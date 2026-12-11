@@ -2,8 +2,9 @@
 import { computed, ref, watch } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { demoMode, readProfile, retryEntryReports, signedIn, signIn } from '@/store/session.js'
-import { resumeBooking } from '@/utils/booking-navigation.js'
+import { leaveLogin, resumeBooking } from '@/utils/booking-navigation.js'
 import { loginFailureState } from '@/utils/login-context.js'
+import { appearanceClass, customAppearance } from '@/store/appearance.js'
 
 import { openEnterpriseChat } from '@/utils/consultation.js'
 
@@ -11,9 +12,24 @@ const continueConsultation = ref(false)
 const feedback = ref('')
 const busy = ref(false)
 const profileRetry = ref(false)
+const privacyVisible = ref(false)
+const privacyName = ref('《用户隐私保护指引》')
+const privacySupported = computed(() => customAppearance.value && !demoMode && typeof wx !== 'undefined' &&
+  typeof wx.getPrivacySetting === 'function' && typeof wx.openPrivacyContract === 'function')
 let target = {}
 let leaving = false
-onLoad(options => { target = options })
+onLoad(options => {
+  target = options
+})
+watch(privacySupported, supported => {
+  if (supported) {
+    wx.getPrivacySetting({ success: settings => {
+      if (!leaving && privacySupported.value) showPrivacy(settings)
+    } })
+  } else {
+    privacyVisible.value = false
+  }
+}, { immediate: true })
 onUnload(() => { leaving = true })
 watch(signedIn, active => {
   if (!active) profileRetry.value = false
@@ -35,6 +51,10 @@ async function login() {
       await readProfile()
       retryEntryReports()
     } else {
+      if (privacySupported.value) {
+        const settings = await new Promise((resolve, reject) => wx.getPrivacySetting({ success: resolve, fail: reject }))
+        if (leaving || showPrivacy(settings)) return
+      }
       await signIn()
     }
     profileRetry.value = false
@@ -51,10 +71,25 @@ async function login() {
     busy.value = false
   }
 }
+
+function showPrivacy({ needAuthorization, privacyContractName }) {
+  privacyName.value = privacyContractName || '《用户隐私保护指引》'
+  privacyVisible.value = needAuthorization === true
+  return privacyVisible.value
+}
+
+function openPrivacy() {
+  wx.openPrivacyContract({ fail: () => uni.showToast({ title: '暂时无法打开隐私保护指引', icon: 'none' }) })
+}
+
+function rejectPrivacy() {
+  privacyVisible.value = false
+  leaveLogin()
+}
 </script>
 
 <template>
-  <view class="login-page">
+  <view class="login-page" :class="appearanceClass">
     <custom-page-header title="授权登录" back />
     <view class="login-content">
       <image class="hospital-logo" src="/static/ucenter/hospital-logo.jpg" mode="aspectFit" aria-label="医院标志" />
@@ -66,6 +101,19 @@ async function login() {
         <text class="permission-note">登录后可查看本人资料，继续预约。</text>
         <button class="login-button" :disabled="busy" @tap="login">{{ buttonText }}</button>
         <text v-if="feedback" class="permission-result" role="status">{{ feedback }}</text>
+      </view>
+    </view>
+    <view v-if="privacyVisible" class="privacy-mask" @touchmove.stop.prevent>
+      <view class="privacy-dialog" aria-role="dialog" aria-label="用户隐私保护提示">
+        <text class="privacy-title">用户隐私保护提示</text>
+        <view class="privacy-copy">
+          使用相关服务前，请阅读
+          <text class="privacy-link" aria-role="link" @tap="openPrivacy">{{ privacyName }}</text>。
+          您可以同意后继续，也可以返回。
+        </view>
+        <button class="privacy-agree" open-type="agreePrivacyAuthorization"
+          @agreeprivacyauthorization="privacyVisible = false">同意并继续</button>
+        <button class="privacy-reject" @tap="rejectPrivacy">不同意</button>
       </view>
     </view>
   </view>
@@ -81,4 +129,30 @@ async function login() {
 .login-button { width: 100%; height: 70rpx; margin-top: 84rpx; border-radius: 35rpx; background: #5ba6e7; color: #fff; font-size: 27rpx; line-height: 70rpx; }
 .login-button::after { border: 0; }
 .permission-result { display: block; margin-top: 24rpx; color: #536777; font-size: 26rpx; line-height: 38rpx; }
+.appearance-themed .login-button { min-height: 72rpx; background: var(--appearance-action); line-height: 72rpx; }
+.appearance-themed .permission-note { color: #6d6d6d; }
+.privacy-mask {
+  position: fixed;
+  z-index: 8;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(18, 21, 25, .43);
+}
+.privacy-dialog {
+  box-sizing: border-box;
+  width: 560rpx;
+  max-width: 86vw;
+  padding: 49rpx 52rpx 36rpx;
+  border-radius: var(--appearance-radius);
+  background: linear-gradient(180deg, #e8effc, #f9fafc);
+}
+.privacy-title { display: block; text-align: center; color: #252b34; font-size: 32rpx; font-weight: 600; }
+.privacy-copy { margin: 36rpx 0; color: #444e5f; font-size: 27rpx; line-height: 1.75; overflow-wrap: anywhere; }
+.privacy-link { color: var(--appearance-accent); font-weight: 600; }
+.privacy-agree, .privacy-reject { margin: 0; font-size: 27rpx; line-height: 72rpx; }
+.privacy-agree { border-radius: 18rpx; color: #fff; background: var(--appearance-action); }
+.privacy-reject { margin-top: 18rpx; color: #2e3541; background: transparent; }
+.privacy-agree::after, .privacy-reject::after { border: 0; }
 </style>

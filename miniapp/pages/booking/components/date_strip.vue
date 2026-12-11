@@ -1,4 +1,6 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
+
 const props = defineProps({
   schedule: { type: Array, required: true },
   selected: { type: String, default: '' },
@@ -9,7 +11,8 @@ const initialAnchor = props.selected && props.selected !== props.schedule[0]?.da
 </script>
 
 <template>
-  <scroll-view scroll-x class="date-strip" :scroll-into-view="initialAnchor" :show-scrollbar="false">
+  <scroll-view scroll-x class="date-strip" :class="appearanceClass"
+    :scroll-into-view="initialAnchor" :show-scrollbar="false">
     <view class="date-options" :class="{ compact }">
       <view v-for="item in schedule" :key="item.date" :id="'day-' + item.date" class="date-option"
         :class="{ 'date-selected': item.date === selected }" role="button" @tap="$emit('select', item)">
@@ -26,4 +29,7 @@ const initialAnchor = props.selected && props.selected !== props.schedule[0]?.da
 .date-selected { background: #5da8e4; color: #fff; }
 .calendar-date { font-size: 22rpx; font-weight: 300; line-height: 30rpx; }
 .date-options.compact { padding-top: 10rpx; padding-bottom: 15rpx; }
+.appearance-themed .date-option { border-radius: 12rpx; background: #edf2fb; }
+.appearance-themed .date-selected { background: var(--appearance-action); }
+.appearance-c .date-option:not(.date-selected) { background: #f4efe2; }
 </style>

@@ -1,6 +1,8 @@
 import { signedIn } from '@/store/session.js'
 import { canUseApp } from '@/utils/app-access.js'
-import { secondAppearance } from '@/config/appearance.js'
+import { watch } from 'vue'
+import { customTabBar } from '@/store/appearance.js'
+import { nativeTabs } from '@/config/appearance.js'
 
 let activeTab = ''
 let publicEntry = ''
@@ -12,8 +14,19 @@ export function switchFromHomeCard(url) {
   uni.switchTab({ url, fail: () => { publicEntry = '' } })
 }
 
+function syncNativeTabBar() {
+  if (customTabBar.value) uni.hideTabBar({ animation: false })
+  else uni.showTabBar({ animation: false })
+}
+
+watch(customTabBar, () => {
+  const pages = getCurrentPages()
+  const route = pages[pages.length - 1]?.route
+  if (nativeTabs.some(tab => tab.url === '/' + route)) syncNativeTabBar()
+})
+
 export function handleTabShow(url) {
-  if (secondAppearance) uni.hideTabBar({ animation: false })
+  syncNativeTabBar()
   const changed = activeTab !== url
   const fromHomeCard = publicEntry === url
   activeTab = url

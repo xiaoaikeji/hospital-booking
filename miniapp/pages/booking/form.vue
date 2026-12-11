@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
 import { computed, nextTick, ref, watch } from 'vue'
 import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import { bookingDiseases, bookingDepartments, directoryDemoMode, findBookingDoctor } from '@/store/booking-directory.js'
@@ -419,7 +420,7 @@ async function handleBookingError(error) {
 </script>
 
 <template>
-  <view class="booking-form">
+  <view class="booking-form" :class="appearanceClass">
     <view class="header"><custom-page-header title="预约挂号" back /></view>
     <view v-if="doctor" class="form-content">
       <view class="panel service-panel">

@@ -1,4 +1,5 @@
 <script setup>
+import { appearanceClass } from '@/store/appearance.js'
 import { patientLabel } from '@/store/app-configuration.js'
 import { computed, ref, watch } from 'vue'
 import { onHide, onLoad, onShow, onUnload } from '@dcloudio/uni-app'
@@ -204,7 +205,7 @@ function viewRecords() {
 </script>
 
 <template>
-  <view class="detail-page">
+  <view class="detail-page" :class="appearanceClass">
     <view class="header"><custom-page-header title="预约详情" back /></view>
     <view v-if="loading" class="missing" role="status">加载中...</view>
     <view v-else-if="error" class="missing" aria-role="button" @tap="refresh">{{ error }}</view>
@@ -328,4 +329,8 @@ function viewRecords() {
 .choices { display: flex; border-top: 1rpx solid #eee; }
 .choices button { flex: 1; margin: 0; line-height: 82rpx; font-size: 28rpx; background: white; color: #666; border-radius: 0; }
 .choices .accept { color: #448dc6; border-left: 1rpx solid #eee; }
+.appearance-themed.detail-page, .appearance-themed .footer { background: var(--appearance-surface); }
+.appearance-themed .card, .appearance-themed .dialog { border-radius: var(--appearance-radius); }
+.appearance-themed .primary { background: var(--appearance-action); }
+.appearance-themed .section-title::before { background: var(--appearance-accent); }
 </style>

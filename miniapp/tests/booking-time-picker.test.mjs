@@ -428,7 +428,7 @@ function clockStore(loadAppConfiguration, deviceNow) {
   const source = readFileSync(new URL('../store/app-configuration.js', import.meta.url), 'utf8')
     .replace(/^import .*\n/gm, '').replace(/^export /gm, '')
   return new Script(`${source}\n;({ bookingClock, bookingNow, bookingSchedule, configurationStatus, refreshAppConfiguration })`)
-    .runInNewContext({ computed, ref, loadAppConfiguration, Date: { now: deviceNow } })
+    .runInNewContext({ computed, ref, loadAppConfiguration, applyPresentation() {}, Date: { now: deviceNow } })
 }
 
 test('after a booking only the new schedule response can publish the last seat', async () => {

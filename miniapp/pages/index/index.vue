@@ -3,12 +3,12 @@ import { ref, watch } from 'vue'
 import { onHide, onUnload, onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { checkAppAccess } from '@/utils/app-access.js'
 import { handleTabShow } from '@/utils/guest-tab.js'
-import { secondAppearance } from '@/config/appearance.js'
+import { customAppearance, customTabBar } from '@/store/appearance.js'
 import HomeFirst from './components/home_first.vue'
 import HomeSecond from './components/home_second.vue'
 
 import { signedIn, profile, demoMode, requestForUser } from '@/store/session.js'
-import { elapsedTime } from '@/store/app-configuration.js'
+import { elapsedTime, visitReminderEnabled } from '@/store/app-configuration.js'
 import { listAppointments, bookingStatus } from '@/mock/appointments.js'
 
 const reminder = ref(null)
@@ -22,7 +22,7 @@ function clearReminder() {
 }
 async function refreshReminder() {
   clearReminder()
-  if (!visible || !signedIn.value) return
+  if (!visible || !signedIn.value || !visitReminderEnabled.value) return
   const started = revision
   const requestedAt = elapsedTime()
   try {
@@ -49,7 +49,7 @@ async function refreshReminder() {
     }
   } catch { /* A failed refresh leaves the reminder hidden. */ }
 }
-watch([signedIn, () => profile.value?.user_no], refreshReminder, { flush: 'sync' })
+watch([signedIn, () => profile.value?.user_no, visitReminderEnabled], refreshReminder, { flush: 'sync' })
 function hide() {
   visible = false
   clearReminder()
@@ -74,9 +74,7 @@ onPullDownRefresh(async () => {
 </script>
 
 <template>
-  <template v-if="secondAppearance">
-    <HomeSecond :reminder="reminder" />
-    <custom-appearance-tab-bar current="/pages/index/index" />
-  </template>
+  <HomeSecond v-if="customAppearance" :reminder="reminder" />
   <HomeFirst v-else :reminder="reminder" />
+  <custom-appearance-tab-bar v-if="customTabBar" current="/pages/index/index" />
 </template>

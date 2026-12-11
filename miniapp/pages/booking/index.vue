@@ -11,7 +11,8 @@ import { bookingDepartments, bookingDoctors, directoryDemoMode } from '@/store/b
 import { configurationStatus, showUnscheduledDoctors } from '@/store/app-configuration.js'
 import { handleTabShow, requestTabLogin } from '@/utils/guest-tab.js'
 import { checkAppAccess } from '@/utils/app-access.js'
-import { secondAppearance } from '@/config/appearance.js'
+import { appearanceClass, customAppearance, customTabBar, thirdAppearance } from '@/store/appearance.js'
+import DepartmentBrowser from './components/department_browser.vue'
 
 const modes = [
   { key: 'department', label: '按科室' },
@@ -40,9 +41,10 @@ onTabItemTap(() => requestTabLogin('/pages/booking/index'))
 </script>
 
 <template>
-  <view class="booking-page">
+  <view class="booking-page" :class="appearanceClass">
     <view class="booking-header"><custom-page-header title="预约挂号" /></view>
-    <view class="booking-content">
+    <view v-if="thirdAppearance" class="third-booking-content"><DepartmentBrowser /></view>
+    <view v-else class="booking-content">
       <view class="filter-panel" :class="{ 'department-panel': mode === 'department' }">
         <view class="mode-tabs">
           <view v-for="item in modes" :key="item.key" class="mode-tab" :class="{ selected: mode === item.key }" @tap="mode = item.key">{{ item.label }}</view>
@@ -53,7 +55,7 @@ onTabItemTap(() => requestTabLogin('/pages/booking/index'))
             @tap="openBooking('schedule', { department_id: department.id })">
             <view class="department-name">
               <image v-if="department.image_url" class="department-icon" :src="department.image_url" mode="aspectFit" aria-hidden="true" />
-              <text v-else class="department-icon department-icon-text" aria-hidden="true">{{ department.icon || Array.from(department.name)[0] }}</text>
+              <text v-else-if="!customAppearance" class="department-icon department-icon-text" aria-hidden="true">{{ department.icon || Array.from(department.name)[0] }}</text>
               <text>{{ department.name }}</text>
             </view>
             <view class="department-arrow" />
@@ -87,7 +89,7 @@ onTabItemTap(() => requestTabLogin('/pages/booking/index'))
         </view>
       </view>
     </view>
-    <custom-appearance-tab-bar v-if="secondAppearance" current="/pages/booking/index" />
+    <custom-appearance-tab-bar v-if="customTabBar" current="/pages/booking/index" />
   </view>
 </template>
 
@@ -113,4 +115,17 @@ onTabItemTap(() => requestTabLogin('/pages/booking/index'))
 .search-clear { display: flex; align-items: center; justify-content: flex-end; width: 48rpx; height: 100%; }
 .doctor-list { padding-top: 2rpx; }
 .empty-results { padding: 64rpx 24rpx; text-align: center; color: #536777; font-size: 26rpx; }
+.appearance-themed .booking-content { background: var(--appearance-background); padding-bottom: 62rpx; }
+.appearance-themed .filter-panel { flex-shrink: 0; border-radius: var(--appearance-radius); }
+.appearance-themed .mode-tabs { background: var(--appearance-tint); }
+.appearance-themed .mode-tab { color: var(--appearance-accent); }
+.appearance-themed .mode-tab.selected { border-radius: 18rpx 18rpx 0 0; color: #fff; background: var(--appearance-action); }
+.appearance-themed .department-row { box-sizing: border-box; min-height: 89rpx; height: auto; padding-block: 15rpx; }
+.appearance-themed .department-panel .mode-tabs { margin-bottom: 18rpx; }
+.appearance-themed .department-arrow { color: #242424; }
+.appearance-themed .search-field { background: #f5f5f6; }
+.appearance-themed .doctor-list { padding-top: 2rpx; }
+.appearance-c.booking-page { height: 100vh; min-height: 0; overflow: hidden; }
+.appearance-c .booking-header { flex: none; }
+.third-booking-content { position: relative; flex: 1; min-height: 0; background: #f6f6f7; }
 </style>

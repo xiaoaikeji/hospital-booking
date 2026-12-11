@@ -6,3 +6,7 @@
 .panel-title::before { content: ''; width: 8rpx; height: 26rpx; border-radius: 5rpx; background: #7299ee; }
 .submit { margin: 0; border-radius: 16rpx; background: #5da6e6; color: #fff; font-size: 26rpx; line-height: 64rpx; }
 .submit::after { border: 0; }
+.appearance-themed.booking-form { background: var(--appearance-surface); }
+.appearance-themed .panel { border-radius: var(--appearance-radius); }
+.appearance-themed .panel-title::before { background: var(--appearance-accent); }
+.appearance-themed .submit:not([disabled]) { background: var(--appearance-action); }
