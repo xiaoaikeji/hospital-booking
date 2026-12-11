@@ -104,7 +104,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     assert_equal "A", defaults["appearance"]
     assert_equal %w[home booking profile], defaults.fetch("tab_bar").pluck("icon")
     input = MiniProgramPresentation.for(first).settings
-    input["tabs"].each_value { |row| row["enabled"] = "1" }
+    input["tabs"].each_value { |row| row["enabled"] = row["enabled"] ? "1" : "0" }
     input["tabs"]["profile"].merge!("label" => "个人中心", "sort_order" => "0")
     input["tabs"]["home"]["sort_order"] = "2"
     input["tabs"]["booking"]["enabled"] = "0"
@@ -140,6 +140,48 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /至少显示一个/
     assert_equal result["tab_bar"], config(first)["tab_bar"]
     assert_equal 2, Log.where(action: "app.page_presentation", target_type: "App", target_id: first.id).count
+  end
+
+  test "the optional doctor team page preserves legacy settings and is scoped to the app" do
+    legacy_tabs = {
+      "home" => { "label" => "门诊首页", "enabled" => true, "sort_order" => 4 },
+      "booking" => { "label" => "挂号", "enabled" => true, "sort_order" => 10 },
+      "profile" => { "label" => "个人中心", "enabled" => false, "sort_order" => 20 }
+    }
+    app = App.create!(provider: "wechat", appid: "wx-legacy-menu", status: "active",
+      page_presentation: { "appearance" => "B", "tabs" => legacy_tabs })
+    other = App.create!(provider: "wechat", appid: "wx-default-menu", status: "active")
+    sign_in_as("super_admin")
+    assert_no_changes -> { app.reload.attributes.slice("page_presentation", "lock_version") } do
+      get admins_mini_program_appearance_path(app_id: app.id)
+      assert_response :ok
+      assert_select "input#team-label[value='医生团队']"
+      assert_select "input#team-order[value='15']"
+      assert_select "input[aria-label='显示医生团队入口'][checked]", count: 0
+      current = config(app)
+      assert_equal "B", current["appearance"]
+      assert_equal %w[门诊首页 挂号], current["tab_bar"].pluck("label")
+    end
+
+    form_tabs = legacy_tabs.deep_dup
+    form_tabs.each_value { |row| row["enabled"] = row["enabled"] ? "1" : "0" }
+    path = admins_app_page_presentation_path(app)
+    save = ->(rows) do
+      patch path, params: { presentation: { appearance: "B", lock_version: app.reload.lock_version, tabs: rows } }
+      assert_redirected_to admins_mini_program_appearance_path(app_id: app.id)
+    end
+    save.call(form_tabs.merge("team" => { "label" => "医生团队", "enabled" => "1", "sort_order" => "15" },
+      "profile" => form_tabs["profile"].merge("enabled" => "1")))
+    result = config(app)["tab_bar"]
+    assert_equal %w[home booking team profile], result.pluck("icon")
+    assert_equal({ "label" => "医生团队", "url" => "/pages/booking/doctors", "link_type" => "page", "icon" => "team" }, result.third)
+    assert_equal %w[home booking profile], config(other)["tab_bar"].pluck("icon")
+
+    save.call(form_tabs.merge("team" => { "label" => "找医生", "enabled" => "1", "sort_order" => "0" }))
+    save.call(form_tabs)
+    assert_equal %w[找医生 门诊首页 挂号], config(app)["tab_bar"].pluck("label")
+    save.call(form_tabs.merge("team" => { "label" => "找医生", "enabled" => "0", "sort_order" => "0" }))
+    assert_equal %w[门诊首页 挂号], config(app)["tab_bar"].pluck("label")
   end
 
   test "the appearance sidebar opens directly with zero or one WeChat mini program" do

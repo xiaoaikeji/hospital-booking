@@ -35,8 +35,8 @@
           <div class="row gx-3 small text-secondary d-none d-sm-flex pb-2" aria-hidden="true">
             <span class="col-3">入口</span><span class="col-5">显示名称</span><span class="col-2">排序</span><span class="col-2 text-end">显示</span>
           </div>
-          <% MiniProgramPresentation::TAB_PATHS.each do |key, path| %>
-            <% title = Link::TAB_DESTINATIONS.fetch(path) %>
+          <% MiniProgramPresentation::TABS.each do |key, tab| %>
+            <% title = tab.label %>
             <% row = @presentation.tabs&.fetch(key, {}) || {} %>
             <% name = "presentation[tabs][#{key}]" %>
             <div class="border-top py-2" role="group" aria-label="<%= title %>">

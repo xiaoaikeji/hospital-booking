@@ -9,9 +9,13 @@ module Admins
     end
 
     def update
-      tab_keys = MiniProgramPresentation::TAB_PATHS.keys.index_with { %i[label sort_order enabled] }
+      tab_keys = MiniProgramPresentation::TABS.keys.index_with { %i[label sort_order enabled] }
       input = params.expect(presentation: [:appearance, :lock_version, { tabs: tab_keys }])
       @presentation = MiniProgramPresentation.new(input.except(:lock_version).to_h)
+      # An editor opened before the team entry was added only submits the original three rows.
+      if @presentation.tabs && !@presentation.tabs.key?("team")
+        @presentation.tabs["team"] = MiniProgramPresentation.for(@app).tabs.fetch("team")
+      end
       @presentation_version = input[:lock_version]
       unless @presentation.valid?
         return render :show, status: :unprocessable_content

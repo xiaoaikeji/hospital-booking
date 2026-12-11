@@ -2,36 +2,43 @@ class MiniProgramPresentation
   include ActiveModel::Model
 
   APPEARANCES = %w[A B].freeze
-  TAB_PATHS = {
-    "home" => "/pages/index/index", "booking" => "/pages/booking/index", "profile" => "/pages/ucenter/index"
+  Tab = Data.define(:url, :label, :link_type, :sort_order, :default_enabled)
+  TABS = {
+    "home" => Tab.new("/pages/index/index", "首页", "tab", 0, true),
+    "booking" => Tab.new("/pages/booking/index", "预约挂号", "tab", 10, true),
+    "team" => Tab.new("/pages/booking/doctors", "医生团队", "page", 15, false),
+    "profile" => Tab.new("/pages/ucenter/index", "我的", "tab", 20, true)
   }.freeze
   MAX_LABEL = 12
   attr_accessor :appearance, :tabs
 
   def self.for(app)
-    return new(app.page_presentation) if app.page_presentation.present?
-
-    defaults = TAB_PATHS.each_with_index.to_h do |(key, path), index|
-      [key, { "label" => Link::TAB_DESTINATIONS.fetch(path), "enabled" => true, "sort_order" => index * 10 }]
+    stored = app.page_presentation
+    saved_tabs = stored.fetch("tabs", {})
+    rows = TABS.to_h do |key, tab|
+      row = saved_tabs.fetch(key) do
+        { "label" => tab.label, "enabled" => tab.default_enabled, "sort_order" => tab.sort_order }
+      end
+      [key, row]
     end
-    new(appearance: "A", tabs: defaults)
+    new(appearance: stored.fetch("appearance", "A"), tabs: rows)
   end
 
   validate do
     errors.add(:base, "请选择有效的外观") unless APPEARANCES.include?(appearance)
-    unless tabs.is_a?(Hash) && tabs.keys.sort == TAB_PATHS.keys.sort
+    unless tabs.is_a?(Hash) && tabs.keys.sort == TABS.keys.sort
       errors.add(:base, "请填写完整的底部导航")
       next
     end
-    TAB_PATHS.each do |key, path|
+    TABS.each do |key, tab|
       row = tabs[key]
       unless row.is_a?(Hash) && [true, false, "1", "0"].include?(row["enabled"]) &&
           row["label"].is_a?(String) && row["label"].strip.length.in?(1..MAX_LABEL) &&
           row["sort_order"].to_s.match?(/\A\d{1,3}\z/)
-        errors.add(:base, "#{Link::TAB_DESTINATIONS.fetch(path)}的名称须为 1 至 #{MAX_LABEL} 个字符，排序须为 0 至 999 的整数")
+        errors.add(:base, "#{tab.label}的名称须为 1 至 #{MAX_LABEL} 个字符，排序须为 0 至 999 的整数")
       end
     end
-    errors.add(:base, "请至少显示一个底部导航入口") if errors.empty? && TAB_PATHS.keys.none? { |key| enabled?(key) }
+    errors.add(:base, "请至少显示一个底部导航入口") if errors.empty? && TABS.keys.none? { |key| enabled?(key) }
   end
 
   def enabled?(key) = [true, "1"].include?(tabs&.dig(key, "enabled"))
@@ -44,10 +51,11 @@ class MiniProgramPresentation
   end
 
   def public_values
-    visible = TAB_PATHS.keys.select { |key| enabled?(key) }
-    ordered = visible.sort_by { |key| [tabs.fetch(key).fetch("sort_order"), TAB_PATHS.keys.index(key)] }
+    visible = TABS.keys.select { |key| enabled?(key) }
+    ordered = visible.sort_by { |key| [tabs.fetch(key).fetch("sort_order"), TABS.keys.index(key)] }
     tab_bar = ordered.map do |key|
-      { label: tabs.fetch(key).fetch("label"), url: TAB_PATHS.fetch(key), link_type: "tab", icon: key }
+      tab = TABS.fetch(key)
+      { label: tabs.fetch(key).fetch("label"), url: tab.url, link_type: tab.link_type, icon: key }
     end
     { appearance: appearance, tab_bar: tab_bar }
   end
