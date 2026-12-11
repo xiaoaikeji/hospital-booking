@@ -1,17 +1,13 @@
 <script setup>
 import { computed } from 'vue'
 import { bookingDiseases, directoryDemoMode, homepageDoctors as doctors } from '@/store/booking-directory.js'
-import { bookingMode } from '@/pages/booking/booking-mode.js'
-import { switchFromHomeCard } from '@/utils/guest-tab.js'
 import { openBooking } from '@/utils/booking-navigation.js'
 import { appName, bookingNotice, hospitalProfile, pageLinks } from '@/store/app-configuration.js'
 import { callHospital } from '@/utils/call-hospital.js'
 import { entries } from '../home-first-mock.js'
+import { openHomeDisease, openHomeRegistration, openHomeReminder } from '../home-actions.js'
 
 defineProps({ reminder: Object })
-function openReminder(reminder) {
-  uni.navigateTo({ url: '/pages/ucenter/appointment_detail?no=' + encodeURIComponent(reminder.order_no) })
-}
 const banners = computed(() => pageLinks.value.home_banner)
 const homeTitle = computed(() => hospitalProfile.value.company_name?.trim() || appName.value)
 const homePhone = computed(() => hospitalProfile.value.show_phone_on_homepage ? hospitalProfile.value.mobile?.trim() : '')
@@ -26,18 +22,8 @@ const hasCapsule = capsule.height > 0 && capsule.top >= statusBarHeight
 const navigationHeight = hasCapsule ? capsule.height + 2 * (capsule.top - statusBarHeight) : 44
 const titleSpace = hasCapsule ? capsule.left - 4 : windowWidth - 88
 
-function openDisease(disease) {
-  openBooking('schedule', directoryDemoMode
-    ? { clinic: disease.id }
-    : { department_id: disease.parent_id, disease_id: disease.id })
-}
-
 function openEntry(entry) {
-  if (entry.id === 'registration') {
-    bookingMode.value = 'department'
-    switchFromHomeCard(entry.url)
-    return
-  }
+  if (entry.id === 'registration') return openHomeRegistration()
   uni.navigateTo({ url: entry.url })
 }
 </script>
@@ -62,7 +48,7 @@ function openEntry(entry) {
         <view v-if="banners.length === 1" class="banner-dot" />
       </view>
 
-      <view v-if="reminder" class="visit-reminder" aria-role="link" hover-class="reminder-pressed" @tap="openReminder(reminder)">
+      <view v-if="reminder" class="visit-reminder" aria-role="link" hover-class="reminder-pressed" @tap="openHomeReminder(reminder)">
         <view class="reminder-heading">
           <text class="reminder-title">就诊提醒</text>
           <view class="reminder-link">查看预约<view class="chevron" aria-hidden="true" /></view>
@@ -101,7 +87,7 @@ function openEntry(entry) {
         <text class="section-title">专病门诊</text>
         <view class="clinic-grid">
           <view v-for="disease in bookingDiseases" :key="disease.id" class="clinic-item"
-            aria-role="link" :aria-label="disease.name" @tap="openDisease(disease)">
+            aria-role="link" :aria-label="disease.name" @tap="openHomeDisease(disease)">
             <image v-if="disease.image_url" class="clinic-icon" :src="disease.image_url" mode="aspectFit" />
             <text v-else class="clinic-icon clinic-initial">{{ disease.icon || Array.from(disease.name)[0] }}</text>
             <text class="clinic-name">{{ disease.name }}</text>

@@ -1,0 +1,226 @@
+<script setup>
+import { computed } from 'vue'
+import { bookingDiseases, directoryDemoMode, homepageDoctors as doctors } from '@/store/booking-directory.js'
+import { appName, bookingNotice, hospitalProfile, pageLinks } from '@/store/app-configuration.js'
+import { openBooking } from '@/utils/booking-navigation.js'
+import { callHospital } from '@/utils/call-hospital.js'
+import { openHomeDisease, openHomeRegistration, openHomeReminder } from '../home-actions.js'
+
+defineProps({ reminder: Object })
+
+const banners = computed(() => pageLinks.value.home_banner)
+const title = computed(() => hospitalProfile.value.company_name?.trim() || appName.value)
+const phone = computed(() => hospitalProfile.value.show_phone_on_homepage ? hospitalProfile.value.mobile?.trim() : '')
+const notices = computed(() => [
+  { title: '医院公告', text: hospitalProfile.value.announcement },
+  { title: '预约须知', text: bookingNotice.value },
+].filter(({ text }) => typeof text === 'string' && text.trim()))
+
+const { statusBarHeight = 0, windowWidth } = uni.getWindowInfo()
+const capsule = uni.getMenuButtonBoundingClientRect()
+const hasCapsule = capsule.height > 0 && capsule.top >= statusBarHeight
+const headerHeight = hasCapsule ? capsule.height + 2 * (capsule.top - statusBarHeight) : 44
+const headerInset = hasCapsule ? windowWidth - capsule.left + 6 : 0
+
+function openDoctor(target, doctor) {
+  openBooking(target, { id: doctor.id, demo: directoryDemoMode })
+}
+</script>
+
+<template>
+  <view class="home-page">
+    <view class="home-header" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="header-row" :style="{ height: headerHeight + 'px', padding: '0 ' + headerInset + 'px' }">
+        <text class="hospital-title">{{ title }}</text>
+      </view>
+    </view>
+
+    <view class="home-content">
+      <swiper v-if="banners.length" class="home-banner" :indicator-dots="banners.length > 1"
+        indicator-active-color="#fff" :autoplay="banners.length > 1" :circular="banners.length > 1" :interval="5000">
+        <swiper-item v-for="banner in banners" :key="banner.id">
+          <custom-page-link :link="banner">
+            <image class="banner-image" :src="banner.image_url" mode="scaleToFill" :aria-label="banner.name" />
+          </custom-page-link>
+        </swiper-item>
+      </swiper>
+
+      <view class="entry-grid">
+        <view class="entry registration" aria-role="button" aria-label="门诊挂号" @tap="openHomeRegistration">
+          <view class="entry-copy">
+            <text class="entry-title">门诊挂号</text>
+            <text class="entry-description">足不出户轻松挂号</text>
+          </view>
+          <image class="entry-icon" src="/static/home/second/registration.png" mode="aspectFit" aria-hidden="true" />
+        </view>
+        <hospital-consultation>
+          <view class="entry consultation">
+            <view class="entry-copy">
+              <text class="entry-title">在线咨询</text>
+              <text class="entry-description">一对一在线咨询</text>
+            </view>
+            <image class="entry-icon" src="/static/home/second/consultation.png" mode="aspectFit" aria-hidden="true" />
+          </view>
+        </hospital-consultation>
+      </view>
+
+      <view class="reminder" :aria-role="reminder ? 'link' : undefined" @tap="reminder && openHomeReminder(reminder)">
+        <text class="reminder-title">就诊提醒</text>
+        <text class="reminder-text">{{ reminder?.text || '暂无预约信息，请先进行预约挂号！' }}</text>
+      </view>
+
+      <view v-if="notices.length || phone" class="hospital-info">
+        <view v-for="notice in notices" :key="notice.title" class="hospital-notice">
+          <text class="notice-title">{{ notice.title }}</text>
+          <text class="notice-text">{{ notice.text }}</text>
+        </view>
+        <view v-if="phone" class="hospital-phone" aria-role="button" @tap="callHospital(phone)">
+          <text>联系电话</text><text>{{ phone }}</text>
+        </view>
+      </view>
+
+      <view v-if="bookingDiseases.length" class="disease-grid">
+        <view v-for="disease in bookingDiseases" :key="disease.id" class="disease"
+          aria-role="link" :aria-label="disease.name" @tap="openHomeDisease(disease)">
+          <view class="disease-icon">
+            <image v-if="disease.image_url" class="disease-art" :src="disease.image_url" mode="aspectFit" aria-hidden="true" />
+            <text v-else class="disease-initial" aria-hidden="true">{{ disease.icon || disease.name[0] }}</text>
+          </view>
+          <text class="disease-label">{{ disease.name }}</text>
+        </view>
+      </view>
+
+      <view class="doctors-section">
+        <view class="doctors-heading">
+          <text>医生推荐</text>
+          <navigator class="doctors-more" url="/pages/booking/doctors">全部医生</navigator>
+        </view>
+        <view v-for="doctor in doctors" :key="doctor.id" class="doctor-card">
+          <view class="doctor-head">
+            <view class="doctor-profile" aria-role="link" :aria-label="doctor.name" @tap="openDoctor('doctor', doctor)">
+              <view class="portrait-wrap">
+                <image class="portrait" :src="doctor.portrait" mode="aspectFill" aria-hidden="true" />
+              </view>
+              <view class="doctor-info">
+                <view class="doctor-identity">
+                  <text class="doctor-name">{{ doctor.name }}</text>
+                  <text v-if="doctor.title" class="doctor-title">{{ doctor.title }}</text>
+                </view>
+                <text v-if="doctor.biography" class="doctor-summary">{{ doctor.biography }}</text>
+              </view>
+            </view>
+            <button class="book-button" :aria-label="'挂号 ' + doctor.name" @tap="openDoctor('form', doctor)">挂号</button>
+          </view>
+          <text v-if="doctor.introduction" class="doctor-specialty" @tap="openDoctor('doctor', doctor)">{{ doctor.introduction }}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style scoped>
+.home-page { min-height: 100vh; color: #111; background: #f4f4f4; }
+.home-header { position: sticky; z-index: 2; top: 0; background: #fff; }
+.header-row { display: flex; align-items: center; justify-content: center; }
+.hospital-title {
+  overflow: hidden;
+  color: #080808;
+  font-size: 29rpx;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.home-content { padding: 22rpx 22rpx 40rpx; }
+.home-banner, .entry, .reminder, .disease-grid, .hospital-info, .doctor-card {
+  overflow: hidden;
+  border-radius: 22rpx;
+  background: #fff;
+}
+.home-banner { width: 100%; height: 320rpx; margin-bottom: 22rpx; }
+.banner-image { display: block; width: 100%; height: 100%; }
+.entry-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20rpx; margin-bottom: 22rpx; }
+.entry {
+  box-sizing: border-box;
+  min-height: 159rpx;
+  padding: 20rpx 23rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+}
+.registration { background: linear-gradient(180deg, #dce7f8, #c8dcf2); }
+.consultation { background: linear-gradient(180deg, #fdfbe5, #f6f1c9); }
+.entry-copy { min-width: 0; }
+.entry-title { display: block; color: #1c2d5e; font-size: 38rpx; line-height: 1.25; }
+.entry-description { display: block; margin-top: 8rpx; color: #5b6f89; font-size: 23rpx; line-height: 1.3; }
+.consultation .entry-description { color: #856638; }
+.entry-icon { flex: none; width: 79rpx; height: 79rpx; border-radius: 50%; }
+.reminder {
+  box-sizing: border-box;
+  min-height: 85rpx;
+  padding: 12rpx 23rpx;
+  margin-bottom: 22rpx;
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+.reminder-title { flex: none; color: #557bc7; font-size: 37rpx; font-weight: 900; transform: skewX(-10deg); }
+.reminder-text { min-width: 0; color: #767676; font-size: 24rpx; line-height: 1.4; }
+.hospital-info { margin-bottom: 22rpx; padding: 20rpx 24rpx; }
+.hospital-notice + .hospital-notice, .hospital-notice + .hospital-phone { margin-top: 16rpx; }
+.notice-title, .notice-text { display: block; }
+.notice-title { margin-bottom: 6rpx; font-weight: 600; }
+.notice-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hospital-phone { display: flex; justify-content: space-between; gap: 12rpx; }
+.disease-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 24rpx; padding: 26rpx 0 38rpx; }
+.disease { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8rpx; text-align: center; }
+.disease-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 89rpx;
+  height: 89rpx;
+  border-radius: 22rpx;
+  background: linear-gradient(180deg, #96bff5, #77b4f0);
+}
+.disease-art { width: 66rpx; height: 66rpx; }
+.disease-initial { color: #fff; font-size: 38rpx; line-height: 89rpx; }
+.disease-label { max-width: 100%; overflow-wrap: anywhere; font-size: 28rpx; line-height: 36rpx; }
+.doctors-heading { display: flex; align-items: center; justify-content: space-between; padding: 28rpx 10rpx 23rpx 24rpx; font-size: 28rpx; }
+.doctors-more { padding: 8rpx 0 8rpx 12rpx; color: #747474; font-size: 21rpx; }
+.doctor-card { padding: 22rpx 23rpx; margin-bottom: 18rpx; }
+.doctor-card:last-child { margin-bottom: 0; }
+.doctor-head, .doctor-profile, .doctor-identity { display: flex; align-items: center; }
+.doctor-head { gap: 24rpx; }
+.doctor-profile { flex: 1; min-width: 0; gap: 15rpx; }
+.portrait-wrap { flex: none; }
+.portrait { display: block; width: 100rpx; height: 100rpx; border-radius: 50%; }
+.doctor-info { flex: 1; min-width: 0; }
+.doctor-identity { gap: 15rpx; }
+.doctor-name { flex: none; font-size: 32rpx; line-height: 1.25; }
+.doctor-title {
+  min-width: 0;
+  padding: 5rpx 10rpx;
+  border-radius: 9rpx;
+  background: #f5eddd;
+  color: #805f37;
+  font-size: 23rpx;
+  line-height: 1.3;
+}
+.doctor-summary, .doctor-specialty, .doctor-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.doctor-summary { display: block; margin-top: 10rpx; color: #646464; font-size: 28rpx; line-height: 34rpx; }
+.doctor-specialty { display: block; margin-top: 11rpx; padding: 12rpx 22rpx; border-radius: 12rpx; background: #f4f5f5; color: #343434; font-size: 28rpx; line-height: 39rpx; }
+.book-button {
+  flex: none;
+  min-width: 118rpx;
+  margin: 0;
+  padding: 0 18rpx;
+  border: 2rpx solid #6582ca;
+  border-radius: 11rpx;
+  background: #fff;
+  color: #557bc7;
+  font-size: 30rpx;
+  line-height: 55rpx;
+}
+.book-button::after { border: 0; }
+</style>

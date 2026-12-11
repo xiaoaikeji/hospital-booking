@@ -16,6 +16,15 @@
 		{ "path": "pages/common/webview", "style": { "navigationBarTitleText": "网页" } },
 		{ "path": "pages/common/service_paused", "style": { "navigationBarTitleText": "服务状态" } }
 	],
+	"condition": {
+		"current": 0,
+		"list": [
+			{ "name": "首页款式与咨询", "path": "pages/index/index" },
+			{ "name": "日期条与医生卡", "path": "pages/booking/schedule" },
+			{ "name": "体验预约与选择面板", "path": "pages/ucenter/login", "query": "target=form&id=1&demo=1" },
+			{ "name": "预约记录页头", "path": "pages/ucenter/appointments" }
+		]
+	},
 	"tabBar": {
 		"color": "#999999",
 		"selectedColor": "#60A7D8",

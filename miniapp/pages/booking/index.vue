@@ -11,6 +11,7 @@ import { bookingDepartments, bookingDoctors, directoryDemoMode } from '@/store/b
 import { configurationStatus, showUnscheduledDoctors } from '@/store/app-configuration.js'
 import { handleTabShow, requestTabLogin } from '@/utils/guest-tab.js'
 import { checkAppAccess } from '@/utils/app-access.js'
+import { secondAppearance } from '@/config/appearance.js'
 
 const modes = [
   { key: 'department', label: '按科室' },
@@ -86,6 +87,7 @@ onTabItemTap(() => requestTabLogin('/pages/booking/index'))
         </view>
       </view>
     </view>
+    <custom-appearance-tab-bar v-if="secondAppearance" current="/pages/booking/index" />
   </view>
 </template>
 

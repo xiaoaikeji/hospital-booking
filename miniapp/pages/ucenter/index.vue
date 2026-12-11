@@ -6,6 +6,7 @@ import { demoMode, profile, readProfile, signedIn, signOut, updateProfile } from
 import { checkAppAccess } from '@/utils/app-access.js'
 import { hospitalLocation } from '@/utils/hospital-location.js'
 import { hospitalProfile, pageLinks } from '@/store/app-configuration.js'
+import { secondAppearance } from '@/config/appearance.js'
 
 const myPage = '/pages/ucenter/index'
 const defaultAvatar = '/static/ucenter/wechat-avatar.svg'
@@ -155,6 +156,7 @@ function confirmLogout() {
         </view>
       </view>
     </view>
+    <custom-appearance-tab-bar v-if="secondAppearance" :current="myPage" />
   </view>
 </template>
 

@@ -3,7 +3,9 @@ import { ref, watch } from 'vue'
 import { onHide, onUnload, onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { checkAppAccess } from '@/utils/app-access.js'
 import { handleTabShow } from '@/utils/guest-tab.js'
+import { secondAppearance } from '@/config/appearance.js'
 import HomeFirst from './components/home_first.vue'
+import HomeSecond from './components/home_second.vue'
 
 import { signedIn, profile, demoMode, requestForUser } from '@/store/session.js'
 import { elapsedTime } from '@/store/app-configuration.js'
@@ -72,5 +74,9 @@ onPullDownRefresh(async () => {
 </script>
 
 <template>
-  <HomeFirst :reminder="reminder" />
+  <template v-if="secondAppearance">
+    <HomeSecond :reminder="reminder" />
+    <custom-appearance-tab-bar current="/pages/index/index" />
+  </template>
+  <HomeFirst v-else :reminder="reminder" />
 </template>

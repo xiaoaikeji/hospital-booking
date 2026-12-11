@@ -1,5 +1,6 @@
 import { signedIn } from '@/store/session.js'
 import { canUseApp } from '@/utils/app-access.js'
+import { secondAppearance } from '@/config/appearance.js'
 
 let activeTab = ''
 let publicEntry = ''
@@ -12,6 +13,7 @@ export function switchFromHomeCard(url) {
 }
 
 export function handleTabShow(url) {
+  if (secondAppearance) uni.hideTabBar({ animation: false })
   const changed = activeTab !== url
   const fromHomeCard = publicEntry === url
   activeTab = url
