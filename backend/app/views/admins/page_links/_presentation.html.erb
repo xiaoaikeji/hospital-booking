@@ -1,49 +1,64 @@
-<%= form_with url: admins_app_page_presentation_path(app, position: @position), method: :patch, class: "list-group-item" do %>
-  <%= hidden_field_tag "presentation[lock_version]", @presentation_version || app.lock_version %>
-  <%= render "admins/shared/form_errors", record: presentation %>
-  <div class="row g-2 align-items-center">
-    <div id="app-appearance-label" class="col-12 col-md-2 col-xl-1 text-secondary">当前外观</div>
-    <div class="col-auto">
-      <div class="form-selectgroup" role="radiogroup" aria-labelledby="app-appearance-label">
-        <% MiniProgramPresentation::APPEARANCES.each do |value| %>
-          <label class="form-selectgroup-item">
-            <%= radio_button_tag "presentation[appearance]", value, presentation.appearance == value, class: "form-selectgroup-input" %>
-            <span class="form-selectgroup-label">外观 <%= value %></span>
-          </label>
-        <% end %>
+<% content_for :head do %><%= javascript_include_tag "admins/page_presentation", defer: true %><% end %>
+<div class="modal modal-blur fade" id="page-presentation" tabindex="-1" aria-labelledby="page-presentation-title" aria-describedby="page-presentation-app" aria-hidden="true"
+     <%= tag.attributes(data: { return_url: admins_page_links_path(app_id: app.id, position: @position, **list_page_params) }) if presentation.errors.any? %>>
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <%= form_with url: admins_app_page_presentation_path(app, position: @position), method: :patch, class: "modal-content" do %>
+      <div class="modal-header">
+        <div class="min-w-0">
+          <h2 class="modal-title" id="page-presentation-title">外观与导航</h2>
+          <div class="small text-secondary text-break" id="page-presentation-app"><%= app.display_name %></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
       </div>
-    </div>
-    <div class="col-auto">
-      <%= render "admins/shared/submit_button", label: "保存", icon: :save, button_class: "btn btn-primary" %>
-    </div>
-  </div>
-  <details class="mt-2" <%= "open" if presentation.errors.any? %>>
-    <summary class="text-secondary">底部导航</summary>
-    <div class="row g-3 my-1">
-      <% MiniProgramPresentation::TAB_PATHS.each do |key, path| %>
-        <% row = presentation.tabs&.fetch(key, {}) || {} %>
-        <% name = "presentation[tabs][#{key}]" %>
-        <fieldset class="col-12 col-md-4">
-          <legend class="form-label"><%= Link::TAB_DESTINATIONS.fetch(path) %></legend>
-          <div class="row g-2 align-items-end">
-            <div class="col-7">
-              <%= label_tag "#{key}-label", "显示名称", class: "form-label" %>
-              <%= text_field_tag "#{name}[label]", row["label"], id: "#{key}-label", class: "form-control", maxlength: MiniProgramPresentation::MAX_LABEL %>
-            </div>
-            <div class="col-5">
-              <%= label_tag "#{key}-order", "排序", class: "form-label" %>
-              <%= number_field_tag "#{name}[sort_order]", row["sort_order"], id: "#{key}-order", class: "form-control", min: 0, max: 999 %>
-            </div>
-            <label class="col-12">
-              <span class="form-check form-switch mb-0">
-                <%= hidden_field_tag "#{name}[enabled]", "0", id: nil %>
-                <%= check_box_tag "#{name}[enabled]", "1", presentation.enabled?(key), class: "form-check-input" %>
-                <span class="form-check-label">显示</span>
-              </span>
-            </label>
+      <div class="modal-body">
+        <%= hidden_field_tag "presentation[lock_version]", @presentation_version || app.lock_version %>
+        <%= render "admins/shared/form_errors", record: presentation %>
+        <fieldset class="mb-4">
+          <legend class="form-label">当前外观</legend>
+          <div class="form-selectgroup">
+            <% MiniProgramPresentation::APPEARANCES.each do |value| %>
+              <label class="form-selectgroup-item">
+                <%= radio_button_tag "presentation[appearance]", value, presentation.appearance == value, class: "form-selectgroup-input" %>
+                <span class="form-selectgroup-label">外观 <%= value %></span>
+              </label>
+            <% end %>
           </div>
         </fieldset>
-      <% end %>
-    </div>
-  </details>
-<% end %>
+
+        <h3 class="h4 mb-2">底部导航</h3>
+        <div class="row gx-3 small text-secondary d-none d-sm-flex pb-2" aria-hidden="true">
+          <span class="col-3">入口</span><span class="col-5">显示名称</span><span class="col-2">排序</span><span class="col-2 text-end">显示</span>
+        </div>
+        <% MiniProgramPresentation::TAB_PATHS.each do |key, path| %>
+          <% title = Link::TAB_DESTINATIONS.fetch(path) %>
+          <% row = presentation.tabs&.fetch(key, {}) || {} %>
+          <% name = "presentation[tabs][#{key}]" %>
+          <div class="border-top py-2" role="group" aria-label="<%= title %>">
+            <div class="row gx-3 gy-2 align-items-center">
+              <span class="col-8 col-sm-3 fw-medium"><%= title %></span>
+              <div class="col-4 col-sm-2 order-sm-last d-flex justify-content-end">
+                <label class="form-check form-switch mb-0">
+                  <%= hidden_field_tag "#{name}[enabled]", "0", id: nil %>
+                  <%= check_box_tag "#{name}[enabled]", "1", presentation.enabled?(key), class: "form-check-input", aria: { label: "显示#{title}入口" } %>
+                  <span class="form-check-label d-sm-none">显示</span>
+                </label>
+              </div>
+              <div class="col-7 col-sm-5">
+                <%= label_tag "#{key}-label", "显示名称", class: "form-label d-sm-none" %>
+                <%= text_field_tag "#{name}[label]", row["label"], id: "#{key}-label", class: "form-control", required: true, maxlength: MiniProgramPresentation::MAX_LABEL, aria: { label: "#{title}的显示名称" } %>
+              </div>
+              <div class="col-5 col-sm-2">
+                <%= label_tag "#{key}-order", "排序", class: "form-label d-sm-none" %>
+                <%= number_field_tag "#{name}[sort_order]", row["sort_order"], id: "#{key}-order", class: "form-control", required: true, min: 0, max: 999, aria: { label: "#{title}的排序" } %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+      <div class="modal-footer justify-content-center gap-3">
+        <button type="button" class="btn" data-bs-dismiss="modal"><%= render "layouts/admins/icon", name: :close %>取消</button>
+        <%= render "admins/shared/submit_button", label: "保存", icon: :save %>
+      </div>
+    <% end %>
+  </div>
+</div>

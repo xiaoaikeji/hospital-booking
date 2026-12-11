@@ -10,6 +10,12 @@ else
   "下方显示通用配置中的启用项。新增专属#{item_label}后，此位置将改用本小程序的配置。"
 end %>
 <%= render layout: "admins/shared/list_page_header", locals: { title: "小程序页面配置", icon: :device_mobile } do %>
+  <% if @app %>
+    <button type="button" class="btn text-nowrap" data-bs-toggle="modal" data-bs-target="#page-presentation" aria-haspopup="dialog">
+      <%= render "layouts/admins/icon", name: :settings %>外观与导航
+      <span class="border-start ps-2 ms-2"><span class="visually-hidden">当前外观 </span><%= MiniProgramPresentation.for(@app).appearance %></span>
+    </button>
+  <% end %>
   <%= link_to new_admins_page_link_path(context), class: "btn btn-primary text-nowrap" do %><%= render "layouts/admins/icon", name: :plus %>新增<%= item_label %><% end %>
 <% end %>
 
@@ -17,14 +23,12 @@ end %>
   <div class="list-group list-group-flush">
     <%= render "admins/shared/list_filter_row", label: "配置范围", key: :app_id, options: @scope_options,
       selected: @app&.id, include_all: false, row_class: "text-break", filter_url: ->(changes) { admins_page_links_path(context.merge(changes)) } %>
-    <%= render "presentation", app: @app, presentation: @presentation if @app %>
     <%= render "admins/shared/list_filter_row", label: "展示位置", key: :position, options: Link::POSITIONS,
       selected: @position, include_all: false, filter_url: ->(changes) { admins_page_links_path(context.merge(changes)) } %>
   </div>
 </section>
 
 <section class="<%= class_names("card page-link-list-card", "flex-fill" => @links.empty?) %>" aria-label="页面配置列表">
-  <%= render "admins/shared/filter_reset", url: admins_page_links_path if @app || @position != "home_banner" %>
   <div class="card-header flex-shrink-0 d-flex flex-wrap gap-2">
     <div class="flex-grow-1 min-w-0">
       <h2 class="card-title d-flex flex-wrap align-items-center gap-2">
@@ -88,6 +92,8 @@ end %>
     <%= render "admins/shared/pagination", pagy: @pagy, url: ->(page) { admins_page_links_path(context.merge(page: page)) } %>
   <% end %>
 </section>
+
+<%= render "presentation", app: @app, presentation: @presentation if @app %>
 
 <% @links.each do |link| %>
   <% if link.image.attached? %><%= render "admins/shared/image_modal", image: { asset: image_admins_page_link_path(link), title: link.name }, modal_id: dom_id(link, :image) %><% end %>
