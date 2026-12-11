@@ -15,7 +15,7 @@
       <%= hidden_field_tag "presentation[lock_version]", @presentation_version || @app.lock_version %>
       <%= render "admins/shared/form_errors", record: @presentation %>
       <div class="row g-4">
-        <fieldset class="col-12 col-lg-5 col-xl-4">
+        <fieldset class="col-12 col-xl-6">
           <legend class="form-label mb-3">当前外观</legend>
           <div class="mini-program-appearance-previews d-grid gap-3">
             <% MiniProgramPresentation::APPEARANCES.each do |value| %>
@@ -29,7 +29,7 @@
             <% end %>
           </div>
         </fieldset>
-        <fieldset class="col-12 col-lg-7 col-xl-8">
+        <fieldset class="col-12 col-xl-6">
           <legend class="form-label mb-3">底部导航</legend>
           <div class="row gx-3 small text-secondary d-none d-sm-flex pb-2" aria-hidden="true">
             <span class="col-3">入口</span><span class="col-5">显示名称</span><span class="col-2">排序</span><span class="col-2 text-end">显示</span>

@@ -1,7 +1,7 @@
 class MiniProgramPresentation
   include ActiveModel::Model
 
-  APPEARANCES = %w[A B].freeze
+  APPEARANCES = %w[A B C].freeze
   Tab = Data.define(:url, :label, :link_type, :sort_order, :default_enabled)
   TABS = {
     "home" => Tab.new("/pages/index/index", "首页", "tab", 0, true),

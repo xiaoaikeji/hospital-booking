@@ -83,7 +83,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     assert_equal({ "home_banner" => [], "profile_menu" => [] }, config(douyin).fetch("links"))
   end
 
-  test "appearance and navigation belong to the selected WeChat app across both appearances" do
+  test "appearance and navigation belong to the selected WeChat app across appearances" do
     first = App.create!(provider: "wechat", appid: "wx-first-appearance", status: "active")
     second = App.create!(provider: "wechat", appid: "wx-second-appearance", status: "active")
     menu = Link.create!(position: "profile_menu", name: "通用菜单")
@@ -128,6 +128,11 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     patch path, params: { presentation: input.merge("appearance" => "A") }
     assert_match(/已变更/, flash[:alert])
     assert_equal "B", config(first)["appearance"]
+    input.merge!("appearance" => "C", "lock_version" => first.reload.lock_version)
+    patch path, params: { presentation: input }
+    assert_response :see_other
+    assert_equal ["C", result["tab_bar"], result["links"]], config(first).values_at("appearance", "tab_bar", "links")
+    assert_equal "A", config(second)["appearance"]
     input.merge!("appearance" => "A", "lock_version" => first.reload.lock_version)
     patch path, params: { presentation: input }
     assert_response :see_other
@@ -139,7 +144,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "[role=alert]", /至少显示一个/
     assert_equal result["tab_bar"], config(first)["tab_bar"]
-    assert_equal 2, Log.where(action: "app.page_presentation", target_type: "App", target_id: first.id).count
+    assert_equal 3, Log.where(action: "app.page_presentation", target_type: "App", target_id: first.id).count
   end
 
   test "the optional doctor team page preserves legacy settings and is scoped to the app" do
@@ -220,7 +225,7 @@ class PageLinksTest < ActionDispatch::IntegrationTest
     refute config(douyin).key?("appearance")
     input = MiniProgramPresentation.for(app).settings.merge("lock_version" => app.lock_version)
     input["tabs"].delete("booking")
-    patch admins_app_page_presentation_path(app), params: { presentation: input.merge("appearance" => "C") }
+    patch admins_app_page_presentation_path(app), params: { presentation: input.merge("appearance" => "unknown") }
     assert_response :unprocessable_content
     assert_select "[role=alert]", /有效的外观/
     assert_equal({}, app.reload.page_presentation)
