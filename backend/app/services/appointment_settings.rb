@@ -96,7 +96,8 @@ class AppointmentSettings
   end
 
   def public_values
-    PUBLIC_SWITCH_DEFAULTS.keys.index_with { |field| enabled?(field) }.merge(NOTICE_FIELD => booking_notice, "patient_label" => patient_label).merge(consultation.compact)
+    [ *PUBLIC_SWITCH_DEFAULTS.keys, "visit_reminder_enabled" ].index_with { |field| enabled?(field) }
+      .merge(NOTICE_FIELD => booking_notice, "patient_label" => patient_label).merge(consultation.compact)
   end
 
   def revision

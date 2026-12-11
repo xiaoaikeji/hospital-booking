@@ -637,6 +637,24 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "patient list applies the appointment status before pagination and stays scoped to the account" do
+    submit
+    first = Appointment.sole
+    completed = first.dup
+    completed.update!(order_no: Appointment.generate_order_no, daily_number: 2,
+      idempotency_key: SecureRandom.uuid, status: "completed", completed_at: Time.current)
+
+    get @path, params: { status: "confirmed" }, headers: @owner_headers
+    assert_response :success
+    assert_equal [first.order_no], response.parsed_body.fetch("appointments").pluck("order_no")
+    get @path, params: { status: "completed" }, headers: @owner_headers
+    assert_equal [completed.order_no], response.parsed_body.fetch("appointments").pluck("order_no")
+    get @path, params: { status: "completed", before: completed.order_no }, headers: @owner_headers
+    assert_empty response.parsed_body.fetch("appointments")
+    get @path, params: { status: "confirmed" }, headers: @other_headers
+    assert_empty response.parsed_body.fetch("appointments")
+  end
+
   test "home reminder finds a family booking beyond page one and observes its original end" do
     submit(patient_name: "样单妈妈")
     mom = Appointment.sole
@@ -650,6 +668,10 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     get @path, headers: @owner_headers, params: { page: 2 }
     assert_equal mom.order_no, response.parsed_body["appointments"].sole.fetch("order_no")
     route = reminder_api_mini_program_appointments_path(@mini_program.appid)
+    config_path = api_app_configuration_path(@mini_program.provider, @mini_program.appid)
+    get config_path
+    assert_response :success
+    assert_equal true, response.parsed_body.dig("appointment", "visit_reminder_enabled")
     travel_to @day.in_time_zone.change(hour: 9, min: 10)
     @settings.update!(settings: @settings.settings.merge("visit_reminder_text" => "{patient} · {slot}"))
     get route, headers: @owner_headers
@@ -676,6 +698,9 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     get route, headers: @owner_headers
     assert_equal next_visit.order_no, response.parsed_body.dig("reminder", "order_no")
     @settings.update!(settings: @settings.settings.merge("visit_reminder_enabled" => false))
+    get config_path
+    assert_response :success
+    assert_equal false, response.parsed_body.dig("appointment", "visit_reminder_enabled")
     get route, headers: @owner_headers
     assert_nil response.parsed_body["reminder"]
   end

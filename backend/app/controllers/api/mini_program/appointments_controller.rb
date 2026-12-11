@@ -3,6 +3,7 @@ module Api
     class AppointmentsController < BaseController
       INDEX_FIELDS = %i[order_no doctor_name patient_name appointment_date slot_label status].freeze
       DETAIL_FIELDS = %i[patient_mobile patient_gender patient_age paid_amount_cents hospital_snapshot remark].freeze
+      PATIENT_LIST_STATUSES = %w[confirmed completed cancelled].freeze
       before_action :load_appointment, except: %i[index create reminder]
 
       rescue_from ActiveRecord::RecordNotFound do
@@ -14,6 +15,8 @@ module Api
 
       def index
         records = @user.appointments.current.newest_first
+        status = params[:status].to_s
+        records = records.where(status: status) if PATIENT_LIST_STATUSES.include?(status)
         if params.key?(:before)
           # A removed row can still mark where its owner stopped reading.
           boundary = @user.appointments.select(:created_at, :id).with_order_no(params.expect(:before)).take!
