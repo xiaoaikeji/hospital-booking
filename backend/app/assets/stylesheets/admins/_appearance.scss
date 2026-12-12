@@ -63,7 +63,22 @@
   }
 }
 
-.mini-program-appearance-previews {
-  max-width: 32rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+.mini-program-presentation {
+  container-type: inline-size;
+}
+
+.mini-program-editor {
+  display: grid;
+  gap: 1.5rem;
+
+  .mini-program-appearance-previews { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  @container (min-width: 52rem) {
+    grid-template-columns: min(46%, 42rem) 1fr;
+
+    fieldset + fieldset {
+      padding-inline-start: 1.5rem;
+      border-inline-start: 1px solid var(--tblr-border-color);
+    }
+  }
 }
