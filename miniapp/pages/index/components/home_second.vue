@@ -39,6 +39,17 @@ function openDoctor(target, doctor) {
 
     <HomeThirdIntro v-if="thirdAppearance" :banners="banners" />
     <view class="home-content">
+      <hospital-consultation v-if="thirdAppearance">
+        <view class="consultation-card">
+          <view class="consultation-icon" aria-hidden="true"><view class="consultation-bubble" /></view>
+          <view class="consultation-copy">
+            <text class="consultation-title">在线咨询</text>
+            <text class="consultation-caption">一对一在线咨询</text>
+          </view>
+          <view class="consultation-arrow" aria-hidden="true" />
+        </view>
+      </hospital-consultation>
+
       <swiper v-if="!thirdAppearance && banners.length" class="home-banner" :indicator-dots="banners.length > 1"
         indicator-active-color="#fff" :autoplay="banners.length > 1" :circular="banners.length > 1" :interval="5000">
         <swiper-item v-for="banner in banners" :key="banner.id">
@@ -120,13 +131,6 @@ function openDoctor(target, doctor) {
           <text v-if="doctor.introduction" class="doctor-specialty" @tap="openDoctor('doctor', doctor)">{{ doctor.introduction }}</text>
         </view>
       </view>
-      <hospital-consultation v-if="thirdAppearance">
-        <view class="home-consultation hospital-info-card">
-          <text class="hospital-info-title">在线咨询</text>
-          <text class="hospital-info-text">一对一在线咨询</text>
-          <view class="hospital-info-chevron" aria-hidden="true" />
-        </view>
-      </hospital-consultation>
     </view>
   </view>
 </template>
@@ -269,5 +273,70 @@ function openDoctor(target, doctor) {
 .appearance-c .hospital-info-title { transform: none; font-size: 28rpx; font-weight: 600; }
 .appearance-c .hospital-info-chevron, .appearance-c .book-button { border-color: var(--appearance-action); }
 .appearance-c .hospital-info-pressed { background: #f5efdf; }
-.home-consultation { margin-top: 22rpx; }
+.consultation-card {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  box-sizing: border-box;
+  min-height: 110rpx;
+  margin-bottom: 22rpx;
+  padding: 16rpx 24rpx;
+  border: 1rpx solid #e6d9bc;
+  border-radius: var(--appearance-radius);
+  background: linear-gradient(100deg, #fffdf8, #f5edda);
+}
+.consultation-icon {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 66rpx;
+  height: 66rpx;
+  border-radius: 18rpx;
+  background: var(--appearance-tint);
+  color: var(--appearance-accent);
+}
+.consultation-bubble {
+  position: relative;
+  width: 32rpx;
+  height: 23rpx;
+  margin-top: -4rpx;
+  border: 3rpx solid currentColor;
+  border-radius: 8rpx;
+}
+.consultation-bubble::before {
+  position: absolute;
+  bottom: -6rpx;
+  left: 5rpx;
+  width: 7rpx;
+  height: 7rpx;
+  border: solid currentColor;
+  border-width: 0 0 3rpx 3rpx;
+  background: var(--appearance-tint);
+  transform: skewY(-34deg);
+  content: '';
+}
+.consultation-bubble::after {
+  position: absolute;
+  top: 9rpx;
+  left: 6rpx;
+  width: 4rpx;
+  height: 4rpx;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 8rpx 0 currentColor, 16rpx 0 currentColor;
+  content: '';
+}
+.consultation-copy { flex: 1; min-width: 0; }
+.consultation-title, .consultation-caption { display: block; line-height: 1.45; }
+.consultation-title { color: #43351f; font-size: 29rpx; font-weight: 600; }
+.consultation-caption { margin-top: 3rpx; color: #6a5b44; font-size: 23rpx; }
+.consultation-arrow {
+  flex: none;
+  width: 12rpx;
+  height: 12rpx;
+  border: solid var(--appearance-accent);
+  border-width: 3rpx 3rpx 0 0;
+  transform: rotate(45deg);
+}
 </style>

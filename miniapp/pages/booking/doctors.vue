@@ -4,6 +4,7 @@ import { doctorTeamUrl } from '@/config/appearance.js'
 import { computed, reactive, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import DoctorCard from './components/doctor_card.vue'
+import TeamDoctorCard from './components/team_doctor_card.vue'
 import { useDoctorList } from './doctor-list.js'
 import { bookingDepartments, bookingDoctors, directoryDemoMode } from '@/store/booking-directory.js'
 import { checkAppAccess } from '@/utils/app-access.js'
@@ -66,25 +67,33 @@ onShow(checkAppAccess)
 <template>
   <view class="doctors-page" :class="appearanceClass">
     <view class="doctor-toolbar">
-      <custom-page-header :title="thirdAppearance || teamTab ? '医生团队' : '医生'" :back="!teamTab" />
+      <custom-page-header title="医生团队" :back="!teamTab" />
       <view class="doctor-filters">
         <view v-for="(options, key) in filters" :key="key" class="filter-label" aria-role="button"
+          :class="{ active: openFilter === key || selected(key).value !== '' }" :aria-expanded="openFilter === key"
           @tap="openFilter = openFilter === key ? '' : key">
-          {{ selected(key).label }}<view class="filter-arrow" :class="{ raised: openFilter === key }" />
+          <text class="filter-text">{{ selected(key).label }}</text>
+          <view class="filter-arrow" :class="{ raised: openFilter === key }" />
         </view>
       </view>
       <view v-if="openFilter" class="filter-menu">
         <view v-for="option in filters[openFilter]" :key="option.value" class="filter-option"
           :class="{ selected: selected(openFilter).value === option.value }" @tap="selectOption(option)">
           <text>{{ option.label }}</text>
-          <icon v-if="selected(openFilter).value === option.value" type="success_no_circle" size="22rpx" color="#66a9d8" />
+          <view v-if="selected(openFilter).value === option.value" class="filter-check" aria-hidden="true" />
         </view>
       </view>
     </view>
     <view v-if="openFilter" class="filter-backdrop" aria-label="收起筛选" @tap="openFilter = ''" @touchmove.stop.prevent />
     <view class="doctor-results">
-      <DoctorCard v-for="doctor in filteredDoctors" :key="doctor.id" :doctor="doctor" :demo="directoryDemoMode"
-        :department-id="directoryDemoMode ? '' : department" />
+      <template v-if="thirdAppearance">
+        <DoctorCard v-for="doctor in filteredDoctors" :key="doctor.id" :doctor="doctor" :demo="directoryDemoMode"
+          :department-id="directoryDemoMode ? '' : department" />
+      </template>
+      <template v-else>
+        <TeamDoctorCard v-for="doctor in filteredDoctors" :key="doctor.id" :doctor="doctor"
+          :department-id="directoryDemoMode ? '' : department" />
+      </template>
       <view v-if="!directoryDemoMode && status === 'error'" class="empty-results" aria-role="button" @tap="refresh()">医生资料暂不可用，点击重试</view>
       <view v-else-if="!filteredDoctors.length" class="empty-results" role="status">
         {{ !directoryDemoMode && status === 'loading' ? '正在读取医生资料' : '暂无医生' }}
@@ -95,18 +104,22 @@ onShow(checkAppAccess)
 </template>
 
 <style scoped>
-.doctors-page { display: flex; flex-direction: column; min-height: 100vh; background: #fff; }
+.doctors-page { display: flex; flex-direction: column; min-height: 100vh; background: #fff; color: #111; }
 .doctor-toolbar { position: sticky; top: 0; z-index: 2; background: #fff; }
-.doctor-filters { display: flex; height: 80rpx; }
-.filter-label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8rpx; color: #111; font-size: 28rpx; }
-.filter-arrow { width: 11rpx; height: 11rpx; margin-top: -6rpx; border-right: 2rpx solid; border-bottom: 2rpx solid; transform: rotate(45deg); }
+.doctor-filters { display: flex; align-items: center; height: 88rpx; border-bottom: 1rpx solid #edf0f3; }
+.filter-label { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 12rpx; padding: 0 20rpx; font-size: 28rpx; }
+.filter-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.filter-arrow { flex: none; width: 11rpx; height: 11rpx; margin-top: -6rpx; border-right: 2rpx solid; border-bottom: 2rpx solid; transform: rotate(45deg); }
 .filter-arrow.raised { margin-top: 6rpx; transform: rotate(225deg); }
 .filter-backdrop { position: fixed; z-index: 1; inset: 0; background: rgba(0,0,0,.40); }
-.filter-menu { position: absolute; top: 100%; left: 0; right: 0; background: #fff; }
-.filter-option { box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; height: 101rpx; padding: 0 32rpx; border-top: 1rpx solid #eee; color: #111; font-size: 28rpx; }
-.filter-option.selected { color: #66a9d8; }
-.doctor-results { flex: 1; padding: 12rpx 32rpx 32rpx; background: linear-gradient(180deg, #71b3e7, #f4f4f6 75%); }
+.filter-menu { position: absolute; top: 100%; left: 0; right: 0; max-height: 55vh; overflow-y: auto; background: #fff; }
+.filter-option { box-sizing: border-box; display: flex; justify-content: space-between; gap: 20rpx; align-items: center; min-height: 101rpx; padding: 16rpx 32rpx; border-top: 1rpx solid #eee; overflow-wrap: anywhere; font-size: 28rpx; }
+.filter-label.active, .filter-option.selected { color: #2877b7; }
+.filter-check { flex: none; width: 10rpx; height: 20rpx; margin-right: 6rpx; border: solid currentColor; border-width: 0 3rpx 3rpx 0; transform: rotate(45deg); }
+.doctor-results { flex: 1; padding: 0 32rpx 32rpx; }
 .empty-results { padding-top: 64rpx; text-align: center; color: #536777; font-size: 26rpx; }
-.appearance-themed .doctor-results { background: var(--appearance-background); }
-.appearance-c .filter-option.selected { color: var(--appearance-accent); }
+.appearance-themed .doctor-results { padding: 4rpx 22rpx 32rpx; background: #f4f4f4; }
+.appearance-themed .filter-label.active, .appearance-themed .filter-option.selected { color: var(--appearance-accent); }
+.appearance-c .doctor-filters { height: 80rpx; border-bottom: 0; }
+.appearance-c .doctor-results { padding: 12rpx 32rpx 32rpx; background: var(--appearance-background); }
 </style>

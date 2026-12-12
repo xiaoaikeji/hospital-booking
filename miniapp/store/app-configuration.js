@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { name as defaultAppName } from '@/manifest.json'
 import { demoPageLinks } from '@/mock/page-links.js'
 import { loadAppConfiguration } from '@/request/http.js'
-import { applyPresentation } from '@/store/appearance.js'
+import { applyPresentation, clearPresentationForPause } from '@/store/appearance.js'
 
 const appConfiguration = ref(null)
 export const configurationStatus = ref('loading')
@@ -32,7 +32,7 @@ function notifyAppDisabled() {
 
 export function markAppDisabled() {
   revision++
-  applyPresentation(null)
+  if (configurationStatus.value !== 'disabled') clearPresentationForPause()
   appConfiguration.value = null
   scheduleCurrent.value = false
   bookingClock.value = null
@@ -63,8 +63,9 @@ export function refreshAppConfiguration({ fresh = false } = {}) {
         bookingClock.value = null
       }
     }
-    if (status === 'demo' || status === 'disabled') applyPresentation(null)
+    if (status === 'demo') applyPresentation(null)
     if (status === 'disabled') {
+      if (configurationStatus.value !== 'disabled') clearPresentationForPause()
       appConfiguration.value = null
       bookingClock.value = null
       configurationStatus.value = 'disabled'

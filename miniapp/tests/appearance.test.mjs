@@ -28,7 +28,7 @@ test('startup reuses only the last confirmed presentation for this backend and A
     removeStorageSync: key => storage.delete(key),
   }
   function open(appid, origin = 'fixture') {
-    return runInNewContext(store + '\n;({ applyPresentation, thirdAppearance, appearanceTabBar, customTabBar })', {
+    return runInNewContext(store + '\n;({ applyPresentation, clearPresentationForPause, pausedAppearanceClass, thirdAppearance, appearanceTabBar, customTabBar })', {
       uni, API_ORIGIN: origin, wechatAppId: () => appid, normalizePresentation, needsCustomTabBar,
       shallowRef: value => ({ value }), computed: read => ({ get value() { return read() } }),
     })
@@ -39,7 +39,8 @@ test('startup reuses only the last confirmed presentation for this backend and A
   assert.equal(open('two').customTabBar.value, false)
   assert.equal(open('one', 'another').customTabBar.value, false)
   const app = open('one')
-  app.applyPresentation(null)
+  app.clearPresentationForPause()
+  assert.equal(app.pausedAppearanceClass.value, 'appearance-themed appearance-c')
   assert.equal(app.thirdAppearance.value, false)
   assert.equal(open('one').customTabBar.value, false)
 })

@@ -19,8 +19,14 @@ const presentation = shallowRef(initialPresentation())
 export const thirdAppearance = computed(() => presentation.value.appearance === 'C')
 export const customAppearance = computed(() => presentation.value.appearance !== 'A')
 export const appearanceClass = computed(() => thirdAppearance.value ? 'appearance-themed appearance-c' : customAppearance.value ? 'appearance-themed' : '')
+export const pausedAppearanceClass = shallowRef('')
 export const appearanceTabBar = computed(() => presentation.value.tab_bar)
 export const customTabBar = computed(() => needsCustomTabBar(presentation.value))
+
+export function clearPresentationForPause() {
+  pausedAppearanceClass.value = appearanceClass.value
+  applyPresentation(null)
+}
 
 export function applyPresentation(config) {
   const next = normalizePresentation(config)

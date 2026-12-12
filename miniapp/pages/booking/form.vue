@@ -470,7 +470,6 @@ async function handleBookingError(error) {
       <view v-if="demoMode" class="demo-note">本地模拟预约，请使用虚构就诊资料</view>
       <button v-if="checkingBinding || binding" class="submit" hover-class="none" disabled>{{ binding ? '验证中…' : '正在核对预约…' }}</button>
       <view v-else-if="canAuthorizePhone" id="phone-binding">
-        <view class="binding-note">医院要求先验证账号手机号。本次联系电话可填写家属号码。</view>
         <custom-phone-authorization label="验证账号手机号" @authorized="verifyPhone" @denied="phoneDenied" @failed="canAuthorizePhone && notify('手机号授权失败，请重试')">
           <view class="submit bind-button">验证账号手机号</view>
         </custom-phone-authorization>
@@ -505,7 +504,6 @@ async function handleBookingError(error) {
 .save-patient { margin-top: 18rpx; color: #666; font-size: 24rpx; }
 .save-patient checkbox { transform: scale(.8); }
 .demo-note { margin: 24rpx 0 10rpx; color: #777; font-size: 22rpx; text-align: center; }
-.binding-note { margin: 16rpx 0; color: #536777; font-size: 25rpx; }
 .bind-button { text-align: center; }
 .symptoms { padding-top: 34rpx; }
 .description { display: block; box-sizing: border-box; width: 100%; height: 150rpx; margin-top: 10rpx; padding: 26rpx; border: 2rpx solid #ddd; border-radius: 8rpx; font-size: 28rpx; }
