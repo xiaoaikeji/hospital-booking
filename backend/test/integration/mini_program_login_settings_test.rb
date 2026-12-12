@@ -57,7 +57,8 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     get edit_admins_system_settings_appointment_path(tab: "consultation")
     assert_select "#appointment_consult_requires_login:not([checked])", count: 1
     get config_path
-    assert_equal defaults.merge("booking_notice" => notice, "patient_label" => "就诊人"), response.parsed_body.fetch("appointment")
+    public_fields = { "booking_notice" => notice, "patient_label" => "就诊人", "visit_reminder_enabled" => true }
+    assert_equal defaults.merge(public_fields), response.parsed_body.fetch("appointment")
 
     updated = defaults.transform_values { |enabled| !enabled }
     input = updated.transform_values { |enabled| enabled ? "1" : "0" }.merge(
@@ -72,7 +73,7 @@ class MiniProgramLoginSettingsTest < ActionDispatch::IntegrationTest
     assert_equal existing.merge(updated), row.reload.settings
     assert_audit "appointment.update", "success", row, *updated.keys
     get config_path
-    assert_equal updated.merge("booking_notice" => notice, "patient_label" => "就诊人"), response.parsed_body.fetch("appointment")
+    assert_equal updated.merge(public_fields), response.parsed_body.fetch("appointment")
 
     patch admins_system_settings_appointment_path, params: { appointment: input.merge(require_mobile_auth: "0") }
     assert_response :unprocessable_content
