@@ -6,7 +6,7 @@ import { demoMode, profile, readProfile, signedIn, signOut, updateProfile } from
 import { checkAppAccess } from '@/utils/app-access.js'
 import { hospitalLocation } from '@/utils/hospital-location.js'
 import { hospitalProfile, pageLinks } from '@/store/app-configuration.js'
-import { appearanceClass, customTabBar, thirdAppearance } from '@/store/appearance.js'
+import { appearanceClass, customTabBar, homeTabHidden, thirdAppearance } from '@/store/appearance.js'
 import { appointmentFilters } from './appointment-filters.js'
 
 const myPage = '/pages/ucenter/index'
@@ -130,7 +130,7 @@ function confirmLogout() {
 
 <template>
   <view class="profile-page" :class="appearanceClass">
-    <custom-page-header />
+    <custom-page-header :back="homeTabHidden" />
     <view class="user-heading">
       <button v-if="canEdit" class="profile-avatar-button" open-type="chooseAvatar" hover-class="none" aria-label="更换头像"
         :disabled="saving || !profile" @chooseavatar="chooseAvatar">

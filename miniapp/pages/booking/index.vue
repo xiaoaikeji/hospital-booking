@@ -11,7 +11,7 @@ import { bookingDepartments, bookingDoctors, directoryDemoMode } from '@/store/b
 import { configurationStatus, showUnscheduledDoctors } from '@/store/app-configuration.js'
 import { handleTabShow, requestTabLogin } from '@/utils/guest-tab.js'
 import { checkAppAccess } from '@/utils/app-access.js'
-import { appearanceClass, customAppearance, customTabBar, thirdAppearance } from '@/store/appearance.js'
+import { appearanceClass, customAppearance, customTabBar, homeTabHidden, thirdAppearance } from '@/store/appearance.js'
 import DepartmentBrowser from './components/department_browser.vue'
 
 const modes = [
@@ -42,7 +42,7 @@ onTabItemTap(() => requestTabLogin('/pages/booking/index'))
 
 <template>
   <view class="booking-page" :class="appearanceClass">
-    <view class="booking-header"><custom-page-header title="预约挂号" /></view>
+    <view class="booking-header"><custom-page-header title="预约挂号" :back="homeTabHidden" /></view>
     <view v-if="thirdAppearance" class="third-booking-content"><DepartmentBrowser /></view>
     <view v-else class="booking-content">
       <view class="filter-panel" :class="{ 'department-panel': mode === 'department' }">

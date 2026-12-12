@@ -1,5 +1,5 @@
 <script setup>
-import { appearanceClass, appearanceTabBar, thirdAppearance } from '@/store/appearance.js'
+import { appearanceClass, appearanceTabBar, homeTabHidden, thirdAppearance } from '@/store/appearance.js'
 import { doctorTeamUrl } from '@/config/appearance.js'
 import { computed, reactive, ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
@@ -67,7 +67,7 @@ onShow(checkAppAccess)
 <template>
   <view class="doctors-page" :class="appearanceClass">
     <view class="doctor-toolbar">
-      <custom-page-header title="医生团队" :back="!teamTab" />
+      <custom-page-header title="医生团队" :back="!teamTab || homeTabHidden" />
       <view class="doctor-filters">
         <view v-for="(options, key) in filters" :key="key" class="filter-label" aria-role="button"
           :class="{ active: openFilter === key || selected(key).value !== '' }" :aria-expanded="openFilter === key"
