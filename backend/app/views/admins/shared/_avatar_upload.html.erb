@@ -15,7 +15,7 @@
       <%= render "admins/shared/field_help", label: "查看#{label}要求", text: "支持 JPG、PNG 和 WebP，单张最多 #{limit} MB。#{size_hint}" %>
     </div>
     <div class="position-relative d-inline-block">
-      <%= form.file_field :image, accept: "image/jpeg,image/png,image/webp", class: "btn-check",
+      <%= form.file_field :image, accept: "image/jpeg,image/png,image/webp", class: "btn-check visually-hidden",
         aria: { label: "选择或更换#{label}", invalid: (true if invalid), describedby: ("image-error" if invalid) } %>
       <%= form.label :image, class: class_names("btn avatar avatar-upload avatar-xl p-0 overflow-hidden cursor-pointer", shape_class, "border-danger" => invalid),
         data: { image_trigger: true } do %>
