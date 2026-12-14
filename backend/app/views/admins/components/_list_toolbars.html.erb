@@ -1,7 +1,7 @@
 <% preview_params = { tab: "list_examples", example: "toolbars" } %>
 <% active_filters = { status: @toolbar_status, q: @toolbar_query.presence }.compact.merge(@toolbar_ranges) %>
 <% filter_url = ->(changes) { admins_components_path(preview_params.merge(active_filters).merge(changes).compact) } %>
-<% empty = @toolbar_records.empty? %>
+<% empty = @date_errors.empty? && @toolbar_records.empty? %>
 <% content_for :fill_content, "true" if empty %>
 
 <%= render layout: "admins/shared/list_page_header", locals: { title: "预约列表", icon: :calendar, heading: :h2 } do %>
@@ -10,7 +10,11 @@
     <%= render "layouts/admins/icon", name: :plus %>新增预约
   </button>
   <button type="button" class="btn btn-outline-secondary flex-shrink-0 text-nowrap" data-bs-toggle="modal" data-bs-target="#component-notice"><%= render "layouts/admins/icon", name: :import %>导入</button>
-  <%= link_to admins_components_path(tab: "filters_export", anchor: "export-selection"), class: "btn btn-outline-secondary flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :export %>导出<% end %>
+  <% if @date_errors.any? %>
+    <button type="button" disabled class="btn btn-outline-secondary flex-shrink-0 text-nowrap"><%= render "layouts/admins/icon", name: :export %>导出</button>
+  <% else %>
+    <%= link_to admins_components_path(tab: "filters_export", anchor: "export-selection"), class: "btn btn-outline-secondary flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :export %>导出<% end %>
+  <% end %>
 <% end %>
 
 <section class="card mb-3 flex-shrink-0" aria-label="预约筛选条件">
@@ -21,13 +25,13 @@
 
 <section class="<%= class_names("card", "flex-fill" => empty) %>" aria-label="预约列表示例">
   <div class="card-header flex-shrink-0">
-    <%= form_with url: admins_components_path, method: :get, class: "list-search", html: { role: "search", aria: { label: "搜索预约" } } do |form| %>
+    <%= form_with url: admins_components_path, method: :get, class: "list-search", data: { date_search: true }, html: { role: "search", aria: { label: "搜索预约" } } do |form| %>
       <% preview_params.merge(status: @toolbar_status).compact.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
       <div class="list-keyword">
         <%= form.search_field :q, value: @toolbar_query, class: "form-control text-truncate", placeholder: "预约号 / #{patient_label} / 电话", aria: { label: "预约号 / #{patient_label} / 电话" } %>
       </div>
       <% { date_range: "就诊日期", created_date_range: "下单日期" }.each do |field, prefix| %>
-        <%= render "admins/shared/list_date_range", id: "toolbar-#{field.to_s.dasherize}", name: field, label: prefix, value: @toolbar_ranges[field] %>
+        <%= render "admins/shared/list_date_range", id: "toolbar-#{field.to_s.dasherize}", name: field, label: prefix, value: @toolbar_ranges[field], error: @date_errors[field] %>
       <% end %>
       <div class="list-search-actions">
         <button type="submit" class="btn flex-shrink-0 text-nowrap"><%= render "layouts/admins/icon", name: :search %>搜索</button>
@@ -35,12 +39,13 @@
           <%= link_to admins_components_path(preview_params), class: "btn flex-shrink-0 text-nowrap" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
         <% end %>
       </div>
+      <%= render "admins/shared/list_date_feedback" %>
     <% end %>
   </div>
 
   <% if empty %>
     <%= render "admins/shared/list_empty", icon: :calendar, title: "没有找到匹配的预约", description: "试试其他关键词，或重置筛选。" %>
-  <% else %>
+  <% elsif @date_errors.empty? %>
     <%= render "toolbar_records", records: @toolbar_records %>
   <% end %>
 </section>

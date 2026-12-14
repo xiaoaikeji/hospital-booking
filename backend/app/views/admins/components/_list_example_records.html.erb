@@ -12,17 +12,17 @@
 
 <section class="<%= class_names('card', 'flex-fill' => empty) %>" aria-label="<%= logs ? '操作日志示例' : '用户列表示例' %>">
   <div class="card-header flex-shrink-0">
-    <%= form_with url: admins_components_path, method: :get, class: (logs ? "row g-3 align-items-center flex-grow-1" : "list-search"), html: { role: "search" } do |form| %>
+    <%= form_with url: admins_components_path, method: :get, class: (logs ? "row g-2 align-items-center w-100" : "list-search"), data: { date_search: (true if logs) }, html: { role: "search" } do |form| %>
       <% base_params.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
-      <div class="<%= logs ? 'col-12 col-sm-6 col-md-4 col-xl-3' : 'list-keyword' %>">
+      <div class="<%= logs ? 'col-12 col-sm-6 col-md-4 col-xl-2' : 'list-keyword' %>">
         <%= form.search_field :q, value: @list_query, class: "form-control", placeholder: (logs ? "操作人" : "用户编号 / 姓名 / 手机号"), aria: { label: (logs ? "搜索操作人" : "搜索用户") } %>
       </div>
       <% if logs %>
-        <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
           <%= form.select :operation, options_for_select([["全部操作", ""]] + @list_options.fetch(:operation).map { |value, label| [label, value] }, @list_filters[:operation]), {}, class: "form-select", data: { enhanced_select: "single" }, aria: { label: "操作类型" } %>
         </div>
         <div class="col-12 col-sm-6 col-md-4 col-xl-3">
-          <%= render "admins/shared/date_field", id: "sample-log-date-range", name: :date_range, value: @date_range, prefix: "操作", selection_mode: "multiple-ranged", placeholder: "起止日期", clearable: false %>
+          <%= render "admins/shared/list_date_range", id: "sample-log-date-range", name: :date_range, value: @date_range, label: "操作", error: @date_errors[:date_range] %>
         </div>
       <% else %>
         <% @list_filters.each do |key, value| %><%= hidden_field_tag key, value, id: nil %><% end %>
@@ -32,14 +32,17 @@
         <% if filtered %>
           <%= link_to admins_components_path(base_params), class: "btn" do %><%= render "layouts/admins/icon", name: :rotate %>重置筛选<% end %>
         <% end %>
-        <% if logs %><span class="text-secondary"><strong class="text-body"><%= @list_records.size %></strong> 条日志</span><% end %>
+        <% if logs && @date_errors.empty? %><span class="text-secondary"><strong class="text-body"><%= @list_records.size %></strong> 条日志</span><% end %>
       </div></div>
+      <% if @date_errors.present? %>
+        <div class="col-12"><%= render "admins/shared/list_date_feedback" %></div>
+      <% end %>
     <% end %>
   </div>
 
   <% if empty %>
     <%= render "admins/shared/list_empty", icon: (logs ? :chart : :users), title: (filtered ? "没有找到匹配的#{logs ? '日志' : '用户'}" : "暂无用户"), description: (filtered ? "试试其他关键词，或重置筛选。" : "用户信息添加后，会显示在这里。") %>
-  <% else %>
+  <% elsif @date_errors.blank? %>
     <table class="table table-fixed card-table table-vcenter table-hover admin-list-table mb-0">
       <thead><tr>
         <th scope="col" class="list-column-id px-2">ID</th><th scope="col" class="px-2"><%= logs ? "操作人" : "姓名" %></th>

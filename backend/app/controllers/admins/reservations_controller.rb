@@ -214,18 +214,7 @@ module Admins
 
     def load_list_filters
       @filters = list_filters
-      @date_errors = {}
-      @date_ranges = {}
-      @filters.slice(:date_range, :created_date_range).each do |field, input|
-        range = list_date_range(input.to_s.tr("至", "–"))
-        if range.begin && range.end && range.begin > range.end
-          @date_errors[field] = "结束日期不能早于开始日期"
-        else
-          @date_ranges[field] = range
-        end
-      rescue ActionController::BadRequest
-        @date_errors[field] = "请输入有效日期，例如 2026-12-02 或 2026-12-02 至 2026-12-16"
-      end
+      @date_ranges = list_date_ranges(@filters.slice(:date_range, :created_date_range))
     end
 
     def list_filters

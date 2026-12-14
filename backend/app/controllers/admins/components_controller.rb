@@ -50,7 +50,10 @@ module Admins
         { id: 2, name: "李先生", mobile: "13800006291", service: "专业护理", amount: "380.00", status: "已确认", status_key: "confirmed", color: "primary" },
         { id: 3, name: "张女士", mobile: "13800006364", service: "深度体验", amount: "580.00", status: "已完成", status_key: "completed", color: "success" }
       ]
-      prepare_list_example if @tab == "list_examples"
+      if @tab == "list_examples"
+        prepare_list_example
+        render :index, status: :unprocessable_content if @date_errors.present?
+      end
       if @tab == "filters_export"
         prepare_export_example
       elsif @tab == "messages"
@@ -129,7 +132,7 @@ module Admins
       end
       if @list_example == "logs"
         @date_range = params.permit(:date_range)[:date_range].presence
-        records = [] unless list_date_range(@date_range).cover?(@preview_date)
+        records = [] unless list_filter_days(@date_range)&.cover?(@preview_date)
       end
       query = @list_query.downcase
       @list_records = records.select do |record|
@@ -142,8 +145,10 @@ module Admins
       @toolbar_status_options = ReservationPreviewsController::STATUSES.transform_values(&:first)
       @toolbar_status = params[:status].presence_in(@toolbar_status_options.keys)
       @toolbar_query = params[:q].to_s.strip
-      @toolbar_ranges = %i[date_range created_date_range].index_with { |field| params[field].to_s.strip }.compact_blank
-      date_limits = @toolbar_ranges.transform_values { |range| range.scan(/\d{4}-\d{2}-\d{2}/).minmax }
+      @toolbar_ranges = params.permit(:date_range, :created_date_range).to_h.symbolize_keys.compact_blank
+      date_limits = list_date_ranges(@toolbar_ranges)
+      return if @date_errors.any?
+
       notes = [
         "客户希望先电话确认到店路线和停车位置，预计提前十分钟抵达。如果当天排期有调整，请在出发前联系客户确认新的服务时间，并提醒随行家属带齐预约所需资料。",
         "预约前需要电话确认。",
@@ -158,8 +163,8 @@ module Admins
         number = "#{created.strftime('%y%m%d')}#{format('%06d', record[:id])}"
         next unless [ number, name, record[:mobile] ].any? { |value| value.include?(@toolbar_query) }
 
-        dates = { date_range: appointment.to_date.iso8601, created_date_range: created.to_date.iso8601 }
-        next unless date_limits.all? { |field, (first, last)| !first || dates.fetch(field).between?(first, last) }
+        dates = { date_range: appointment.to_date, created_date_range: created.to_date }
+        next unless date_limits.all? { |field, range| range.cover?(dates.fetch(field)) }
 
         record.merge(name: name, date: appointment.strftime("%Y-%m-%d %H:%M"), created_date: created.strftime("%Y-%m-%d %H:%M"),
           number: number, note: notes.fetch(index),

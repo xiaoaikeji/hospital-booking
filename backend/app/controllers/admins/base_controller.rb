@@ -44,7 +44,7 @@ module Admins
     def list_date_range(value)
       return Range.new(nil, nil) if value.blank?
 
-      parts = value.to_s.split("–", 3).map(&:strip)
+      parts = value.to_s.split(/[–至]/, 3).map(&:strip)
       raise ActionController::BadRequest, "日期范围无效" if parts.size > 2 || parts.all?(&:blank?)
 
       days = parts.map do |part|
@@ -56,6 +56,25 @@ module Admins
       days.first..days.last
     rescue Date::Error
       raise ActionController::BadRequest, "日期格式无效"
+    end
+
+    # 单日期框和多日期框保留各自的原文。无效条件不参与查询，也不能按无筛选处理。
+    def list_date_ranges(inputs)
+      @date_errors = {}
+      inputs.each_with_object({}) do |(field, value), ranges|
+        range = list_date_range(value)
+        if range.begin && range.end && range.begin > range.end
+          @date_errors[field] = "结束日不能早于开始日"
+        else
+          ranges[field] = range
+        end
+      rescue ActionController::BadRequest => error
+        @date_errors[field] = error.cause.is_a?(Date::Error) ? "日期不存在，请重新选择" : "请填写有效日期或起止范围"
+      end
+    end
+
+    def list_filter_days(value)
+      list_date_ranges(date_range: value)[:date_range]
     end
 
     def verify_enabled_admin

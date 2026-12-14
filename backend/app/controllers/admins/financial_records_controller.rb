@@ -36,7 +36,9 @@ module Admins
         rows = rows.where(search_columns.map { |column| "#{column} LIKE :term" }.join(" OR "), term: term)
       end
       records = Appointment.from(rows, :appointments)
-      days = list_date_range(@filters[:date_range])
+      days = list_filter_days(@filters[:date_range])
+      return render :index, status: :unprocessable_content unless days
+
       records = records.where("recorded_at >= ?", days.begin.in_time_zone.utc) if days.begin
       records = records.where("recorded_at < ?", days.end.tomorrow.in_time_zone.utc) if days.end
       records = records.order(Arel.sql("recorded_at DESC NULLS LAST"), id: :desc)

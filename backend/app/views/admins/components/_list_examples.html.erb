@@ -1,5 +1,5 @@
 <% toolbars = @list_example == "toolbars"; logs = @list_example == "logs" %>
-<% empty = !toolbars && @list_records.empty? %>
+<% empty = !toolbars && @date_errors.blank? && @list_records.empty? %>
 <% content_for :fill_content, "true" if empty %>
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">

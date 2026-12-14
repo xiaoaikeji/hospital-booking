@@ -247,3 +247,70 @@
     .directory-action-cell { grid-column: 1 / -1; padding-top: 0; }
   }
 }
+
+/* 校验信息独占一行，不参与输入框所在行的高度计算。 */
+[data-date-search] .list-feedback {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem 1.5rem;
+  min-width: 0;
+  margin-top: .25rem;
+  padding: .5rem .875rem;
+  border-radius: var(--tblr-border-radius);
+  background: rgba(var(--tblr-danger-rgb), .055);
+  color: var(--tblr-body-color);
+}
+.list-feedback .feedback-title,
+.list-feedback .feedback-item {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  line-height: 1.5;
+  min-height: 1.75rem;
+}
+.list-feedback .feedback-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+/* 整块仅在提交后接收焦点，快捷链接仍有独立键盘焦点框。 */
+.list-feedback:focus {
+  outline: 2px solid transparent;
+  box-shadow: inset 3px 0 0 var(--tblr-danger);
+}
+.list-feedback .feedback-title svg { color: var(--tblr-danger); }
+.list-feedback .feedback-item a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  flex-shrink: 0;
+  font-weight: 500;
+  color: #075aab;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+[data-bs-theme="dark"] .list-feedback .feedback-item a { color: #8ec5ff; }
+.list-feedback .feedback-item a:hover { text-decoration-thickness: 2px; }
+.list-feedback .feedback-item a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.list-feedback.is-pending { background: var(--tblr-bg-surface-secondary); }
+.list-feedback.is-pending .feedback-title svg { display: none; }
+[data-date-search] .list-date input.is-invalid {
+  background-image: none;
+  padding-inline: .25rem !important;
+  border-color: #c73942;
+}
+@media (max-width: 575.98px) {
+  [data-date-search] .list-feedback {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: .5rem .75rem;
+  }
+  .list-feedback .feedback-item a { min-height: 2.25rem; }
+}

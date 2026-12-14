@@ -843,6 +843,29 @@ class MiniProgramAppointmentsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "reservation search groups invalid dates once without reporting an empty result" do
+    sign_in Admin.create!(username: "fixture_search_feedback", role: "operator")
+    [ { date_range: "2026-02-29" }, { created_date_range: "abc" },
+      { date_range: "2026-12-30 至 2026-12-01", created_date_range: "2026-02-29" } ].each do |filters|
+      get admins_reservations_path, params: filters
+      assert_response :unprocessable_content
+      assert_select ".list-search .list-feedback", count: 1
+      assert_select ".list-feedback .feedback-item", count: filters.size
+      assert_select ".list-date .invalid-feedback, .empty-title, .pagination, tbody tr", count: 0
+      assert_select "input[aria-invalid=true]", count: filters.size
+      filters.each do |key, value|
+        assert_select "input[aria-invalid=true][name=?][value=?][aria-describedby=?]", key.to_s, value, "reservation-#{key}-error"
+        assert_select ".list-feedback a[href=?]", "#reservation-#{key}"
+        assert_select ".list-feedback #reservation-#{key}-error", count: 1
+      end
+      assert_select "button[data-bs-target='#reservation-export'][disabled]"
+    end
+    get admins_reservations_path, params: { date_range: "2026-12-10" }
+    assert_response :ok
+    assert_select ".list-feedback, input[aria-invalid=true]", count: 0
+    assert_select ".empty-title", text: "暂无预约"
+  end
+
   private
 
   def headers_for(user, app)

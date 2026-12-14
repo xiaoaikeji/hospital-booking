@@ -13,7 +13,9 @@ module Admins
       @filters.delete(:source) unless SOURCES.key?(@filters[:source])
       @filters.delete(:status) unless STATUSES.key?(@filters[:status])
       scope = scope.where(@filters.slice(:source, :status))
-      days = list_date_range(@filters[:date_range])
+      days = list_filter_days(@filters[:date_range])
+      return render :index, status: :unprocessable_content unless days
+
       scope = scope.where(created_at: days.begin.in_time_zone..) if days.begin
       scope = scope.where(created_at: ...days.end.tomorrow.in_time_zone) if days.end
       @pagy, @logs = pagy(scope.order(created_at: :desc, id: :desc))

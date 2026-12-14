@@ -22,7 +22,9 @@ module Admins
       if @date_range.nil? && (@filters[:from] || @filters[:to])
         @date_range = [ @filters[:from], @filters[:to] ].join(" – ")
       end
-      days = list_date_range(@date_range)
+      days = list_filter_days(@date_range)
+      return render :index, status: :unprocessable_content unless days
+
       scope = scope.where(created_at: days.begin.in_time_zone..) if days.begin
       scope = scope.where(created_at: ...days.end.tomorrow.in_time_zone) if days.end
 
