@@ -29,9 +29,9 @@
 ### 同一套挂号服务，三种首页
 
 <p align="center">
-  <img width="25%" src="backend/app/assets/images/admins/mini_program_appearances/home-a.webp" alt="外观 A，医院公告、预约须知与常用入口">
-  <img width="25%" src="backend/app/assets/images/admins/mini_program_appearances/home-b.webp" alt="外观 B，门诊挂号、在线咨询与就诊提醒">
-  <img width="25%" src="backend/app/assets/images/admins/mini_program_appearances/home-c.webp" alt="外观 C，专病入口和推荐医生">
+  <img width="23%" src="backend/app/assets/images/admins/mini_program_appearances/home-a.webp" alt="外观 A，医院公告、预约须知与常用入口">&emsp;
+  <img width="23%" src="backend/app/assets/images/admins/mini_program_appearances/home-b.webp" alt="外观 B，门诊挂号、在线咨询与就诊提醒">&emsp;
+  <img width="23%" src="backend/app/assets/images/admins/mini_program_appearances/home-c.webp" alt="外观 C，专病入口和推荐医生">
 </p>
 
 <p align="center"><sub>A · 公告与须知　　B · 挂号与咨询　　C · 专病与医生</sub></p>
@@ -41,9 +41,9 @@
 患者可以按科室、病种或出诊日期找医生，也可以直接搜索姓名。点进医生主页，「最近可约」会列出未来 14 天内最早能约的班次或时段。
 
 <p align="center">
-  <img width="25%" src="docs/screenshots/doctors.png" alt="医生团队，按科室筛选或按挂号费排序">
-  <img width="25%" src="docs/screenshots/time-slots.png" alt="分时预约，选中林医生上午 08:30 至 09:00 的时段">
-  <img width="25%" src="docs/screenshots/account.png" alt="我的，查看预约记录、医生团队和常用服务">
+  <img width="23%" src="docs/screenshots/doctors.png" alt="医生团队，按科室筛选或按挂号费排序">&emsp;
+  <img width="23%" src="docs/screenshots/time-slots.png" alt="分时预约，选中林医生上午 08:30 至 09:00 的时段">&emsp;
+  <img width="23%" src="docs/screenshots/account.png" alt="我的，查看预约记录、医生团队和常用服务">
 </p>
 
 <p align="center"><sub>医生团队　·　选择半小时时段　·　个人中心</sub></p>
@@ -54,9 +54,9 @@
 患者选择陈医生 10:00–10:30 的号，提交后进入「待支付」。微信确认收款 10 元后，小程序显示「预约成功」，患者可以在「我的」查看就诊时间和地址。
 
 <p align="center">
-  <img width="25%" src="docs/screenshots/paid-slot.png" alt="陈医生 12 月 14 日 10:00 至 10:30 有 3 个余号">
-  <img width="25%" src="docs/screenshots/paid-pending.png" alt="待支付 10 元，详情显示付款倒计时">
-  <img width="25%" src="docs/screenshots/paid-confirmed.png" alt="原预约付款确认，显示预约成功和实付金额">
+  <img width="23%" src="docs/screenshots/paid-slot.png" alt="陈医生 12 月 14 日 10:00 至 10:30 有 3 个余号">&emsp;
+  <img width="23%" src="docs/screenshots/paid-pending.png" alt="待支付 10 元，详情显示付款倒计时">&emsp;
+  <img width="23%" src="docs/screenshots/paid-confirmed.png" alt="原预约付款确认，显示预约成功和实付金额">
 </p>
 
 <p align="center"><sub>选择时段　·　待支付　·　收款确认后预约成功</sub></p>
@@ -69,13 +69,17 @@
 
 打开首页就能看到今天谁出诊，还有多少患者待接诊。这里也列出新增预约、微信实收和退号待审，前台可以直接打开接诊名单或待审列表。
 
-![后台首页，今日门诊、预约趋势、接诊名单、医生排班和退号待审核](docs/screenshots/dashboard.png)
+<table><tr><td>
+  <img width="100%" src="docs/screenshots/dashboard.png" alt="后台首页，今日门诊、预约趋势、接诊名单、医生排班和退号待审核">
+</td></tr></table>
 
 ### 预约名单与接诊
 
 按预约号、就诊人或联系电话查单，也可以按日期、科室、医生和状态筛选。患者到院后，前台按当天的预约日号找到记录，登记就诊后预约转为「已完成」。
 
-![预约列表中的免费退号、收费退号与待支付取消记录](docs/screenshots/reservations.png)
+<table><tr><td>
+  <img width="100%" src="docs/screenshots/reservations.png" alt="预约列表中的免费退号、收费退号与待支付取消记录">
+</td></tr></table>
 
 图中三笔预约都已取消，只有中间一笔退了钱。另两笔分别是免费号和未付款的预约。点「查看」可以核对每笔预约的办理经过。
 
@@ -83,7 +87,9 @@
 
 在「运营管理 → 小程序外观」选择应用，切换首页外观，调整底部入口的名称、顺序和显示状态。例如，可以在「预约挂号」与「我的」之间加上「医生团队」。
 
-![后台按应用切换外观与设置底部导航](docs/screenshots/appearance.png)
+<table><tr><td>
+  <img width="100%" src="docs/screenshots/appearance.png" alt="后台按应用切换外观与设置底部导航">
+</td></tr></table>
 
 ## 核心功能
 
@@ -99,9 +105,9 @@
 林医生 08:30–09:00 共放 3 个号。患者约走 1 个，申请退号后仍剩 2 个。医院审核通过，余号恢复到 3 个。若此时已过截止时间，其他患者也无法再约这一段。
 
 <p align="center">
-  <img width="25%" src="docs/screenshots/free-before.png" alt="林医生 08:30 时段，预约后剩 2 个号">
-  <img width="25%" src="docs/screenshots/free-pending.png" alt="免费预约进入退号审核中，仍保留预约">
-  <img width="25%" src="docs/screenshots/free-after.png" alt="同一时段退号后恢复为 3 个余号">
+  <img width="23%" src="docs/screenshots/free-before.png" alt="林医生 08:30 时段，预约后剩 2 个号">&emsp;
+  <img width="23%" src="docs/screenshots/free-pending.png" alt="免费预约进入退号审核中，仍保留预约">&emsp;
+  <img width="23%" src="docs/screenshots/free-after.png" alt="同一时段退号后恢复为 3 个余号">
 </p>
 
 <p align="center"><sub>预约后余 2 号　·　退号审核中　·　审核同意后余 3 号</sub></p>
@@ -122,7 +128,9 @@
 <details>
 <summary>查看医生排班日历和各班次余号</summary>
 
-![林医生排班日历，12 月 13 日上午 24 个号中还有 23 个可约](docs/screenshots/schedule.png)
+<table><tr><td>
+  <img width="100%" src="docs/screenshots/schedule.png" alt="林医生排班日历，12 月 13 日上午 24 个号中还有 23 个可约">
+</td></tr></table>
 
 </details>
 
@@ -158,7 +166,9 @@
 
 周一 23:55 下单，周二 00:05 付款，周三到院并登记。成功预约计入周一，微信收款计入周二，实际接诊计入周三。对于预约成功后又退号的记录，历史成功数仍会计入，当前有效数会扣除。
 
-![后台预约统计，按下单日查看历史成功笔数和当前有效预约](docs/screenshots/statistics.png)
+<table><tr><td>
+  <img width="100%" src="docs/screenshots/statistics.png" alt="后台预约统计，按下单日查看历史成功笔数和当前有效预约">
+</td></tr></table>
 
 </details>
 
