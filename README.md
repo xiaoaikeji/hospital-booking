@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/Rails-8.1-D30001" alt="Rails 8.1">
   <img src="https://img.shields.io/badge/PostgreSQL-18-336791" alt="PostgreSQL 18">
   <img src="https://img.shields.io/badge/uni--app-Vue_3-008566" alt="uni-app · Vue 3">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB" alt="MIT License"></a>
 </p>
 
 <p align="center">
@@ -327,7 +328,9 @@ flowchart LR
 
 ## 开源协议
 
-仓库暂未声明项目整体许可证。随附组件的许可见 [后台界面组件](backend/vendor/licenses/tabler/)、[Leaflet](backend/vendor/assets/leaflet/LICENSE) 和 [gcoord](backend/vendor/assets/gcoord/LICENSE)。
+本项目采用 [MIT License](LICENSE)。
+
+随附的第三方组件遵循各自的许可证，详见[后台界面组件](backend/vendor/licenses/tabler/)、[Leaflet](backend/vendor/assets/leaflet/LICENSE) 和 [gcoord](backend/vendor/assets/gcoord/LICENSE)。
 
 ## 参与贡献
 
