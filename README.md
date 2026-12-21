@@ -70,17 +70,13 @@
 
 打开首页就能看到今天谁出诊，还有多少患者待接诊。这里也列出新增预约、微信实收和退号待审，前台可以直接打开接诊名单或待审列表。
 
-<table><tr><td>
-  <img width="100%" src="docs/screenshots/dashboard.png" alt="后台首页，今日门诊、预约趋势、接诊名单、医生排班和退号待审核">
-</td></tr></table>
+[![后台首页，今日门诊、预约趋势、接诊名单、医生排班和退号待审核](docs/screenshots/browser/dashboard.png)](docs/screenshots/dashboard.png)
 
 ### 预约名单与接诊
 
 按预约号、就诊人或联系电话查单，也可以按日期、科室、医生和状态筛选。患者到院后，前台按当天的预约日号找到记录，登记就诊后预约转为「已完成」。
 
-<table><tr><td>
-  <img width="100%" src="docs/screenshots/reservations.png" alt="预约列表中的免费退号、收费退号与待支付取消记录">
-</td></tr></table>
+[![预约列表中的免费退号、收费退号与待支付取消记录](docs/screenshots/browser/reservations.png)](docs/screenshots/reservations.png)
 
 图中三笔预约都已取消，只有中间一笔退了钱。另两笔分别是免费号和未付款的预约。点「查看」可以核对每笔预约的办理经过。
 
@@ -88,9 +84,7 @@
 
 在「运营管理 → 小程序外观」选择应用，切换首页外观，调整底部入口的名称、顺序和显示状态。例如，可以在「预约挂号」与「我的」之间加上「医生团队」。
 
-<table><tr><td>
-  <img width="100%" src="docs/screenshots/appearance.png" alt="后台按应用切换外观与设置底部导航">
-</td></tr></table>
+[![后台按应用切换外观与设置底部导航](docs/screenshots/browser/appearance.png)](docs/screenshots/appearance.png)
 
 ## 核心功能
 
@@ -129,9 +123,7 @@
 <details>
 <summary>查看医生排班日历和各班次余号</summary>
 
-<table><tr><td>
-  <img width="100%" src="docs/screenshots/schedule.png" alt="林医生排班日历，12 月 13 日上午 24 个号中还有 23 个可约">
-</td></tr></table>
+[![林医生排班日历，12 月 13 日上午 24 个号中还有 23 个可约](docs/screenshots/browser/schedule.png)](docs/screenshots/schedule.png)
 
 </details>
 
@@ -167,9 +159,7 @@
 
 周一 23:55 下单，周二 00:05 付款，周三到院并登记。成功预约计入周一，微信收款计入周二，实际接诊计入周三。对于预约成功后又退号的记录，历史成功数仍会计入，当前有效数会扣除。
 
-<table><tr><td>
-  <img width="100%" src="docs/screenshots/statistics.png" alt="后台预约统计，按下单日查看历史成功笔数和当前有效预约">
-</td></tr></table>
+[![后台预约统计，按下单日查看历史成功笔数和当前有效预约](docs/screenshots/browser/statistics.png)](docs/screenshots/statistics.png)
 
 </details>
 
