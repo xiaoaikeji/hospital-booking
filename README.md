@@ -30,9 +30,9 @@
 ### 同一套挂号服务，三种首页
 
 <p align="center">
-  <img width="23%" src="backend/app/assets/images/admins/mini_program_appearances/home-a.webp" alt="外观 A，医院公告、预约须知与常用入口">&emsp;
-  <img width="23%" src="backend/app/assets/images/admins/mini_program_appearances/home-b.webp" alt="外观 B，门诊挂号、在线咨询与就诊提醒">&emsp;
-  <img width="23%" src="backend/app/assets/images/admins/mini_program_appearances/home-c.webp" alt="外观 C，专病入口和推荐医生">
+  <a href="backend/app/assets/images/admins/mini_program_appearances/home-a.webp"><img width="28%" src="docs/screenshots/phone/home-a.webp" alt="外观 A，医院公告、预约须知与常用入口"></a>
+  <a href="backend/app/assets/images/admins/mini_program_appearances/home-b.webp"><img width="28%" src="docs/screenshots/phone/home-b.webp" alt="外观 B，门诊挂号、在线咨询与就诊提醒"></a>
+  <a href="backend/app/assets/images/admins/mini_program_appearances/home-c.webp"><img width="28%" src="docs/screenshots/phone/home-c.webp" alt="外观 C，专病入口和推荐医生"></a>
 </p>
 
 <p align="center"><sub>A · 公告与须知　　B · 挂号与咨询　　C · 专病与医生</sub></p>
@@ -42,9 +42,9 @@
 患者可以按科室、病种或出诊日期找医生，也可以直接搜索姓名。点进医生主页，「最近可约」会列出未来 14 天内最早能约的班次或时段。
 
 <p align="center">
-  <img width="23%" src="docs/screenshots/doctors.png" alt="医生团队，按科室筛选或按挂号费排序">&emsp;
-  <img width="23%" src="docs/screenshots/time-slots.png" alt="分时预约，选中林医生上午 08:30 至 09:00 的时段">&emsp;
-  <img width="23%" src="docs/screenshots/account.png" alt="我的，查看预约记录、医生团队和常用服务">
+  <a href="docs/screenshots/doctors.png"><img width="28%" src="docs/screenshots/phone/doctors.webp" alt="医生团队，按科室筛选或按挂号费排序"></a>
+  <a href="docs/screenshots/time-slots.png"><img width="28%" src="docs/screenshots/phone/time-slots.webp" alt="分时预约，选中林医生上午 08:30 至 09:00 的时段"></a>
+  <a href="docs/screenshots/account.png"><img width="28%" src="docs/screenshots/phone/account.webp" alt="我的，查看预约记录、医生团队和常用服务"></a>
 </p>
 
 <p align="center"><sub>医生团队　·　选择半小时时段　·　个人中心</sub></p>
@@ -55,9 +55,9 @@
 患者选择陈医生 10:00–10:30 的号，提交后进入「待支付」。微信确认收款 10 元后，小程序显示「预约成功」，患者可以在「我的」查看就诊时间和地址。
 
 <p align="center">
-  <img width="23%" src="docs/screenshots/paid-slot.png" alt="陈医生 12 月 14 日 10:00 至 10:30 有 3 个余号">&emsp;
-  <img width="23%" src="docs/screenshots/paid-pending.png" alt="待支付 10 元，详情显示付款倒计时">&emsp;
-  <img width="23%" src="docs/screenshots/paid-confirmed.png" alt="原预约付款确认，显示预约成功和实付金额">
+  <a href="docs/screenshots/paid-slot.png"><img width="28%" src="docs/screenshots/phone/paid-slot.webp" alt="陈医生 12 月 14 日 10:00 至 10:30 有 3 个余号"></a>
+  <a href="docs/screenshots/paid-pending.png"><img width="28%" src="docs/screenshots/phone/paid-pending.webp" alt="待支付 10 元，详情显示付款倒计时"></a>
+  <a href="docs/screenshots/paid-confirmed.png"><img width="28%" src="docs/screenshots/phone/paid-confirmed.webp" alt="原预约付款确认，显示预约成功和实付金额"></a>
 </p>
 
 <p align="center"><sub>选择时段　·　待支付　·　收款确认后预约成功</sub></p>
@@ -100,9 +100,9 @@
 林医生 08:30–09:00 共放 3 个号。患者约走 1 个，申请退号后仍剩 2 个。医院审核通过，余号恢复到 3 个。若此时已过截止时间，其他患者也无法再约这一段。
 
 <p align="center">
-  <img width="23%" src="docs/screenshots/free-before.png" alt="林医生 08:30 时段，预约后剩 2 个号">&emsp;
-  <img width="23%" src="docs/screenshots/free-pending.png" alt="免费预约进入退号审核中，仍保留预约">&emsp;
-  <img width="23%" src="docs/screenshots/free-after.png" alt="同一时段退号后恢复为 3 个余号">
+  <a href="docs/screenshots/free-before.png"><img width="28%" src="docs/screenshots/phone/free-before.webp" alt="林医生 08:30 时段，预约后剩 2 个号"></a>
+  <a href="docs/screenshots/free-pending.png"><img width="28%" src="docs/screenshots/phone/free-pending.webp" alt="免费预约进入退号审核中，仍保留预约"></a>
+  <a href="docs/screenshots/free-after.png"><img width="28%" src="docs/screenshots/phone/free-after.webp" alt="同一时段退号后恢复为 3 个余号"></a>
 </p>
 
 <p align="center"><sub>预约后余 2 号　·　退号审核中　·　审核同意后余 3 号</sub></p>
